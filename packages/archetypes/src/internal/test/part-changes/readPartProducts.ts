@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { portSites } from "../parts/portSites";
 import { showExact } from "./exactValue";
 import type { IPartProducts } from "./IPartProducts";
 import { listPublicNames } from "./listPublicNames";
@@ -96,9 +97,27 @@ export function readPartProducts(
       return { ports: null, controls: null };
     }
     const sites = places?.filter((place) => place.kind === undefined).map(({ id }) => id);
-    const ports = [...new Set(listPublicNames(use.part, "ports", sites))];
-    const controls = [...listPublicNames(use.part, "controls")];
-    const reader = take(compiler.parts.prepare(ID, { ports, controls }));
+    let ports = [...new Set(listPublicNames(use.part, "ports", sites))];
+    let controls = [...listPublicNames(use.part, "controls")];
+    let prepared = compiler.parts.prepare(ID, { ports, controls });
+    if (!prepared.success && prepared.errors.length > 0 && prepared.errors.every(
+      (error) => error.kind === "reference" && /^Unknown public (?:port|control) "[^"]+" on model "thing"\.$/.test(error.reason),
+    )) {
+      const missingPorts = new Set(
+        prepared.errors
+          .filter((error) => error.reason.startsWith("Unknown public port "))
+          .map((error) => String(error.value)),
+      );
+      const missingControls = new Set(
+        prepared.errors
+          .filter((error) => error.reason.startsWith("Unknown public control "))
+          .map((error) => String(error.value)),
+      );
+      ports = ports.filter((name) => !missingPorts.has(name));
+      controls = controls.filter((name) => !missingControls.has(name));
+      prepared = compiler.parts.prepare(ID, { ports, controls });
+    }
+    const reader = take(prepared);
     if (reader === null) {
       unavailable.push("ports", "controls");
       return { ports: null, controls: null };
@@ -115,6 +134,59 @@ export function readPartProducts(
     }
   };
 
+  const posed = pose();
+  const posedSites = (): IPartProducts["sites"] => {
+    const restSites = places && places.filter((place) => place.kind === undefined);
+    if (
+      restSites === null ||
+      Object.keys(state).length === 0 ||
+      errors.length > 0 ||
+      use === null ||
+      use.part.type !== "assembly"
+    ) {
+      return restSites;
+    }
+    const probed = portSites(use.part);
+    const sitePortNames = restSites
+      .map(({ id }) => `site:${id}`)
+      .filter((name) => name in (probed.ports ?? {}));
+    if (sitePortNames.length === 0) return restSites;
+    const probeId = `${ID}:sites`;
+    const probeRoot: IAutoMoviePartModel = AutoMovieArchetypePart.model(
+      probeId,
+      { ...use, part: probed },
+    );
+    const replaced = compiler.parts.replace([
+      ...dependencies,
+      AutoMovieArchetypePart.model(ID, use),
+      probeRoot,
+    ]);
+    if (!replaced.success) return restSites;
+    const controls = [...listPublicNames(use.part, "controls")];
+    const reader = compiler.parts.prepare(probeId, { ports: sitePortNames, controls });
+    if (!reader.success || reader.value === null) return restSites;
+    try {
+      const read = reader.value.pose(state);
+      if (!read.success || read.value === null || read.value.ports === undefined) return restSites;
+      const frames = read.value.ports;
+      return restSites.map((place) => {
+        const frame = frames[`site:${place.id}`];
+        if (frame === undefined) return place;
+        const [x, y, z] = frame.xyz;
+        const [rx, ry, rz, rw] = frame.xyzw;
+        return {
+          ...place,
+          frame: {
+            translation: { x, y, z },
+            rotation: { x: rx, y: ry, z: rz, w: rw },
+            scale: place.frame.scale,
+          },
+        };
+      });
+    } finally {
+      reader.value.close();
+    }
+  };
   return {
     bounds: extent && {
       ...extent,
@@ -127,8 +199,8 @@ export function readPartProducts(
     solids: solids && Object.fromEntries(
       Object.entries(solids).map(([id, shapes]) => [id, shapes.map(standSolid)]),
     ),
-    ...pose(),
-    sites: places && places.filter((place) => place.kind === undefined),
+    ...posed,
+    sites: posedSites(),
     joints,
     couplings: couplings ?? null,
     symmetries: symmetries ?? null,

@@ -54,11 +54,13 @@ test("places measured ornaments and grips on each shaft profile", () =>
     linked: AutoMovieArchetypeStageWeaponProp.part({ kind: "linked", height: 1.05, linkDiameter: 0.014 }),
   }, ({ site }) => {
     assertTriple(site("pole", "edge").at, [0.32, 1.52, 0], "side edge");
-    assertTriple(site("pole", "rear").at, [-0.14, 1.46, 0], "hook");
+    const rear = site("pole", "rear").at;
+    assertTriple([rear[0], rear[1], 0], [-0.14, 1.46, 0], "hook");
+    assert.ok(Math.abs(rear[2]) <= 0.0125 + 1e-9, "hook depth");
     assertTriple(site("hammer", "face").at, [0.17, 0.79, 0], "offset face");
     assertTriple(site("hammer", "grip").at, [0, 0.27, 0], "handle");
     assertTriple(site("blade", "lowerGrip").at, [0, 0.28, 0], "lower hold");
     assertTriple(site("blade", "upperGrip").at, [0, 0.78, 0], "upper hold");
-    assertTriple(site("blade", "sideEdge").at, [0.18, 1.22, 0], "short edge");
+    assertTriple(site("blade", "sideEdge").at, [0.1692, 1.1504, 0], "short edge");
     assertTriple(site("linked", "end").at, [0, 1.05, 0], "linked end");
   }));

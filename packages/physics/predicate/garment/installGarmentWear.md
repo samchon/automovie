@@ -2,29 +2,27 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[installGarmentWear](../../src/garment/installGarmentWear.ts) supplies a function that binds a compiler context to the bearing and wear queries. [registerGarmentWear](../../src/internal/dressing/registerGarmentWear.ts) registers human.bearing for the supplied wearer and deviation and human.worn for a cut, support, left axis and ordered lower obstacles. The latter stores the whole wear result as its value. The outer query's success means that a result was produced. It does not discard an unsuccessful fit or its warnings. [placeGarmentLayers](../../src/internal/dressing/placeGarmentLayers.ts) attributes those findings to the current declaration.
+`installGarmentWear` forwards the compiler registry and garment solver to `src/internal/dressing/registerGarmentWear.ts#registerGarmentWear` and returns a context-bound factory exposing `bear` and `solver`. The factory registers `human.bearing`, which invokes `src/internal/dressing/bearGarments.ts#bearGarments` on the supplied wearer and deviation, and `human.worn`, which invokes the supplied `solver.wear` on the cut, support, left axis and ordered lower obstacles. Other solver methods pass through unchanged. Inputs belong to the caller and no branch names a subject.
 
-Compiler [installDressing](../../../compiler/src/internal/session/dressing/dressingProvider.ts) installs the pair once per provider and passes the bound functions into placement. The compiler owns record lifetime. Physics chooses the dependency boundaries. Geometry owns reduction. The implementation uses the same callback for every supplied cut.
+Physics owns the dependency boundaries and adapters; the registry owns record lookup, dependency tracking and invalidation contracts. Geometry owns wearer reduction through its public root.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. [registerGarmentWear](../../src/internal/dressing/registerGarmentWear.ts) makes two registrations and returns one context factory. Installing or binding the context performs zero reductions and zero solver calls. Each executed definition calls its provider once.
-- Physical response: Reviewed and applied. The factory starts zero simulations. A worn execution invokes one supplied wear operation. The default [fitGarment](../../src/internal/garment-wear/fitGarment.ts) stops on preparation failure or calls draw, hang and finish in order. No second solve is introduced by registration.
-- Coupling: Reviewed and applied. A wear key describes one active garment and its prescribed support and lower layers. No outer layer is a reaction source. A bearing key contains no garment and creates no response group.
-- Collision pruning: Reviewed and inapplicable to registration. It visits zero boxes, triangles and winding queries. It forwards every obstacle in order. [wearGarment](../../src/internal/garment-wear/wearGarment.ts) raises those surfaces for the solver.
-- Continuous clearance: Reviewed and inapplicable. Neither definition asserts separation over a time interval. No trajectory is sampled or truncated by the adapter.
-- Contact and convergence: Reviewed and applied. The adapter adds zero iterations and changes no tolerance or impulse. The nested result retains failure, fallback positions and warning order for placement. A failed bearing or wear invocation that throws is not converted into a fit.
-- Approximation: Reviewed and applied. [bearGarments](../../src/internal/dressing/bearGarments.ts) resolves seam rows before AutoMovieGeometryMeshReduction.reduce. It gathers three original coordinates per retained vertex without interpolation. [placeGarmentLayers](../../src/internal/dressing/placeGarmentLayers.ts) adds the supplied reduction allowance to the physical clearance. The adapter introduces zero coordinate rounding.
-- Total cost: Reviewed and applied at the query boundary. For B bearing requests and W wear requests there are B+W key submissions. If b and w require execution, there are b reductions and w wear calls, saving B−b and W−w calls over direct evaluation. Each bearing execution produces 3V coordinates for V surviving vertices. A retained hit allocates no second solver workspace here. [register](../../../compiler/src/internal/records/register.ts) still reads the key and accounts for the record and result transfer. The counts do not imply a net decrease in compiler cost.
+- Requested work: Reviewed and applied. Registration creates two query definitions and one factory; installing or binding performs zero reductions and zero solver calls. Each executed bearing request runs `bearGarments` once and each executed worn request runs the supplied `solver.wear` once.
+- Animation separation: Reviewed and applied. No dynamics simulation starts in the adapter, no authored pose is overridden, and no supplied curve, timing or attachment is mutated. Success and failure inputs are forwarded unchanged; a thrown invocation is not converted into a fit.
+- Relative-frame coupling: Reviewed and applied. A bearing key depends only on wearer and deviation and forms no response group; a wear key depends only on one cut, its support and ordered lower obstacles, with no reaction from an outer layer to an inner one. For B bearing and W wear requests there are B+W independent bindings and no coupled group.
+- Clearance pruning: Reviewed and inapplicable. Registration visits zero boxes, triangles or winding queries and forwards all supplied obstacles in order.
+- Continuous clearance: Reviewed and inapplicable. Neither query definition asserts separation over a time interval.
+- Geometric refinement: Reviewed and inapplicable. The adapter adds zero solver iterations and changes no tolerance or impulse; nested failure, fallback positions and warning order are retained.
+- Approximation: Reviewed and applied. `bearGarments` resolves seam rows before reduction and gathers three original coordinates per retained vertex without interpolation; the adapter adds no coordinate rounding.
+- Total cost: Reviewed and applied at the query boundary. For B bearing and W wear requests there are B+W key insertions; if b and w execute, there are b reductions and w wear calls, saving B-b and W-w direct calls. A bearing execution produces 3V coordinates for V retained vertices; registration allocates only the two adapters and the returned factory.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[registerGarmentWear](../../src/internal/dressing/registerGarmentWear.ts) closes over the installed solver and gives each context two query adapters. [register](../../../compiler/src/internal/records/register.ts) checks the context, reads the input, looks up the record and tracks the dependency. [createDatabase](../../../compiler/src/internal/records/createDatabase.ts) invalidates the session on close. The adapter holds no independent result cache.
-
-A changed deviation enters the bearing key. An edit of the outer cut leaves the bearing and inner wear keys unchanged. A changed inner obstacle enters the next outer query in placement order. Undo can reuse a retained matching record or execute the original provider again. The nested answer contains no declaration ordinal, so [placeGarmentLayers](../../src/internal/dressing/placeGarmentLayers.ts) applies current ordinals even to prior findings. No valid query hit re-enters the registered physical callback. This reasoning concerns registry reuse of the two results, with no stepwise moving surface list in the adapter.
+The adapter closes over the supplied registry and solver and holds no independent result cache. A changed deviation enters the bearing key, an edit of an outer cut leaves bearing and inner wear keys unchanged, a changed inner obstacle enters the next outer query through placement order, and undo can reuse a retained matching record or re-execute the provider through the registry contract. No moving surface list or global state is stored here.
 
 - satisfied: true

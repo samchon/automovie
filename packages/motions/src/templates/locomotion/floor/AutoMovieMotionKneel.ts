@@ -82,14 +82,13 @@ export namespace AutoMovieMotionKneel {
     const stood: IAutoMovieInstantReference = PASSAGE.at("begin");
     const ground = sharedFrame("@Passage/ground", deck);
     const standing = { body, stood, supportFrame: ground };
-    const { positions, contacts, balanced } = write(
+    const { positions, contacts } = write(
       kneelWays({ body, stood, ground }),
     );
     const beats = beatsOf(standing, positions);
     return AutoMovieMotionPassage.course({
       ...start,
       contacts,
-      balanced,
       // It stands until `still`. The way down states joints, so without this the hips would sink from the begin on.
       beats: [
         beat("still", still, { ...stanceOf(standing, { hips: {} }), sets: "begin" }),

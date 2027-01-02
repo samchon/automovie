@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/craftTool/declareCraftToolPart.ts#declareCraftToolPart`. The helper imports only `@automovie/interface` and public `AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` and `AutoMovieArchetypeTurned`. It composes tapered needle/point shafts, brush `ferrule` and shaped hair `belly` profiles, `loop` torus, optional butt `knob`, and `grip`/`tip`/`stitch`/`eye` sites. When `params.handle` is supplied, `root.grip` is omitted and `sites.grip` forwards `shaft.grip` with a slot demand. All dimensions pass as symbolic expressions to Geometry and the compiler without local solving or stores.
+`AutoMovieArchetypeCraftTool.part` delegates to `src/internal/templates/craftTool/declareCraftToolPart.ts#declareCraftToolPart`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored `give`, `flat`, `eyeWidth`, `knobChamfer`, `form.name`, `form.density` and `form.butt.ends` flow symbolically into shaft, knob, eye, finish and draw declarations with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions, draws and limits; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints if any; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true

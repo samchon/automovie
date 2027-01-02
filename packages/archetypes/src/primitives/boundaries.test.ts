@@ -41,6 +41,7 @@ const EXPECTED_EXPORTS = [
   "AutoMovieArchetypeSoundAbsorption",
   "AutoMovieArchetypeUnits",
   "AutoMovieArchetypeContact",
+  "AutoMovieArchetypeContactSurface",
   "AutoMovieArchetypeFit",
   "AutoMovieArchetypeBandRoll",
   "AutoMovieArchetypeCoupling",
@@ -51,6 +52,12 @@ const EXPECTED_EXPORTS = [
   "AutoMovieArchetypeGarmentSite",
   "AutoMovieArchetypeGarmentMeasure",
   "AutoMovieArchetypeGarmentDraft",
+  "AutoMovieArchetypeGarmentBand",
+  "AutoMovieArchetypeGarmentChart",
+  "AutoMovieArchetypeGarmentDart",
+  "AutoMovieArchetypeGarmentFastening",
+  "AutoMovieArchetypeGarmentStrap",
+  "AutoMovieArchetypeSeamJoin",
   "AutoMovieArchetypeDressing",
 ] as const;
 
@@ -145,7 +152,7 @@ function activeInternalDirectories(publicFiles: Set<string>): string[] {
   return [...owners].sort();
 }
 
-test("the barrel exports exactly the 44 primitive names from one public file each", () => {
+test("the barrel exports exactly the 51 primitive names from one public file each", () => {
   const active = activePublicFiles();
   const owners = new Map<string, string[]>();
   for (const file of active) {
@@ -156,7 +163,7 @@ test("the barrel exports exactly the 44 primitive names from one public file eac
     }
   }
   const expected = [...EXPECTED_EXPORTS].sort();
-  assert.equal(new Set(expected).size, 44);
+  assert.equal(new Set(expected).size, 51);
   assert.deepEqual([...owners.keys()].sort(), expected);
   for (const name of expected) {
     assert.equal(owners.get(name)?.length, 1, `${name} must have one active public file`);

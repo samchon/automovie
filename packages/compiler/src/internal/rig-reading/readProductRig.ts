@@ -20,5 +20,8 @@ export function readProductRig(
   const { errors, warnings } = queryFindings([rig]);
   if (rig.value === null)
     return { success: false, value: null, errors, warnings };
-  return rigAnswer({ ...rig.value, id: key.id }, errors, warnings);
+  const value: IMadeRig = rig.value.id === key.id
+    ? rig.value
+    : { ...rig.value, id: key.id };
+  return rigAnswer(value, errors, warnings);
 }

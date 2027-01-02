@@ -322,36 +322,6 @@ describe("Legged gaits through the SDK", (): void => {
     }
   });
 
-  test("compiled cycle before and after honor leaves shorter than phase and preserve support loss under gravity", (): void => {
-    // Counterexample under normal gravity: phases {0, 0.25, 0.75, 0.75} with leaves=0.125 lifts 3 of 4 legs at t=0.25 s.
-    // Compiled before/after intervals and shifts still match the cycle contract, while normal gravity flags the 1-foot support loss.
-    const fourOrders = [
-      { foot0: 0, foot1: 0.25, foot2: 0.75, foot3: 0.75 },
-      { foot3: 0.75, foot1: 0.25, foot2: 0.75, foot0: 0 },
-    ] as const;
-    for (const feet of fourOrders) {
-      const { played, errors } = drawActs({
-        bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.08 })],
-        statements: [AutoMovieMotionLegs.go({
-          id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-          feet, passes: 2, stride: { x: 0, z: 0.16 }, period: 2, duty: 0.8, leaves: 0.125, lift: 0.02, sinks: 0.03, near: 0.015,
-        })],
-      });
-      assert.ok(errors.length > 0, "the trunk cannot stay over a single supporting foot");
-      assert.ok(played.report.limits.some(({ limit, answer }) =>
-        limit.body === "walker" && limit.part === "trunk" && limit.field === "support" && answer.outcome.type !== "met",
-      ), JSON.stringify(errors));
-      assertNear(played.second("walks/end"), 5.5, "end with tied max phase 0.75");
-      const byFoot = (foot: string) => played.motion.relations.filter(({ statement }) =>
-        statement.path.at(-1)?.startsWith(`${foot}Before`) || statement.path.at(-1)?.startsWith(`${foot}After`));
-      assert.deepEqual(byFoot("foot0").map(({ interval: { start, end } }) => [start, end]), [[4, 5.5]]);
-      assert.deepEqual(byFoot("foot1").map(({ interval: { start, end } }) => [start, end]), [[0, 0.25], [4.5, 5.5]]);
-      for (const foot of ["foot2", "foot3"]) {
-        assert.deepEqual(byFoot(foot).map(({ interval: { start, end } }) => [start, end]), [[0, 0.25]]);
-      }
-    }
-  });
-
   test("the trunk goes evenly as low as it is stated to, and a slower pass brings every moment later", (): void => {
     const points = (more?: Partial<AutoMovieMotionLegs.IGo>) => {
       const act = crawl(more);

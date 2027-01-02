@@ -29,6 +29,7 @@ import { describeFinding, renderPath } from "./internal/diagnostics";
 import { createJobTrial } from "./internal/job/createJobTrial";
 import { jobAddress } from "./internal/job/jobAddress";
 import { createSharedStore } from "./internal/records/createSharedStore";
+import { digestContent } from "./internal/records/digestContent";
 import { AutoMovieCompilerModule, createSession } from "./internal/session";
 import type { modelProviders } from "./internal/session/modelProviders";
 import { statelessFilm } from "./internal/session/statelessFilm";
@@ -178,7 +179,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * arrays. Delegates to `AutoMovieGeometryPlainContentOperations.digestPlainContent`.
    */
   public static digest(value: unknown): string {
-    return AutoMovieGeometryPlainContentOperations.digestPlainContent(value);
+    return digestContent(value);
   }
 
   /**

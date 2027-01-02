@@ -95,8 +95,8 @@ test("StageMatchlock weighs a changed gun by its matter and a stated one as stat
   const more = 7850 * 0.02 * 0.03 * 0.002;
   assert.ok(Math.abs((deeper.weight!.mass - own.weight!.mass) - more) <= 1e-9, "pan mass delta");
   const bore = (value: number) => readPartProducts(compiler, AutoMovieArchetypeStageMatchlock.part({ build: { bore: value } }));
-  const narrow = bore(0.016);
-  const wide = bore(0.014);
-  const less = 7850 * Math.PI * (0.008 ** 2 - 0.007 ** 2) * 0.811;
+  const narrow = bore(0.014);
+  const wide = bore(0.016);
+  const less = 7850 * Math.PI * (0.008 * 0.008 - 0.007 * 0.007) * 0.811;
   assert.ok(Math.abs((narrow.weight!.mass - wide.weight!.mass) - less) <= 1e-6 * less, "matchlock bore mass delta");
 });

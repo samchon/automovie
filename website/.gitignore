@@ -5,5 +5,4 @@ out/
 tsconfig.tsbuildinfo
 .bake-cache/
 public/baked/
-public/api/
 public/models/photo/

@@ -118,14 +118,14 @@ export namespace AutoMovieMotionExchange {
   export function handOver(props: IHandOver): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { grip, offers, answer, receives, dwell, bearings, balanced, returns },
+      { grip, offers, answer, receives, dwell, bearings, returns },
     ) => {
       // One moment for all that ends then, so drawn seconds are drawn once.
       const stays: AutoMovieMotionWhen = dwell === 0 ? 0 : at("leaves");
       const back = returned(location, at("leaves"), returns, own);
       return {
         moments: [after("offered", at("way/offers/arrival"), 0), follows("leaves", at("offered"), dwell), back.end],
-        lasting: borne({ bearings, balanced }, at("end")),
+        lasting: borne({ bearings }, at("end")),
         way: [
           brought("offers", location, at("begin"), offers, stays),
           ...(answer.type === "takes"
@@ -242,7 +242,7 @@ export namespace AutoMovieMotionExchange {
   export function handshake(props: IHandshake): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { offers: given, arrives, answer, receives, bearings, balanced, returns },
+      { offers: given, arrives, answer, receives, bearings, returns },
     ) => {
       const offers: IHandshake["offers"] = given === null || answer.type === "refuses" || answer.shake === null
         ? given
@@ -260,7 +260,7 @@ export namespace AutoMovieMotionExchange {
       ];
       return {
         moments: [comes("contact", at("begin"), arrives), ...parted, back.end],
-        lasting: borne({ bearings, balanced }, at("end")),
+        lasting: borne({ bearings }, at("end")),
         way: [
           ...(offers === null
             ? []

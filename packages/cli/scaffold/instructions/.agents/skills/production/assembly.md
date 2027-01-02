@@ -22,7 +22,7 @@ Leave the production untouched during rendering. Finish edits before resuming wi
 
 ### Required contact checks
 
-Declare all required contacts in staging and require a passing [motion audit](checks.md#motion-audit) before rendering. Never count undeclared contacts as audited. Include these contacts.
+Declare the attachment sites and intervals for all required contacts in staging and require a passing [motion audit](checks.md#motion-audit) before rendering. Never count undeclared contacts as audited. Include these contacts.
 
 - each support contact of a performer or vehicle
 - each attachment between an object and its carrier

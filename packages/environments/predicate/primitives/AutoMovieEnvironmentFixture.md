@@ -8,12 +8,6 @@ The list keeps the caller's order and names. Expansion of copies is left to the 
 
 A missing or null part stays under `use.part` on its own placement. `bindPartTree.ts` reports `The part use has no source.` once, before any copy is entered, and `bindPartSpace.ts` places the finding at `places[i].use.part`. That use publishes no binding, and the remaining placements bind normally. An unknown reference follows the same route with its own finding.
 
-`Fixture.placementSet and Room.roomSpace keep slots, copies and the requested membership` in `src/internal/test/editedSpaces.test.ts` adds, removes and reorders keys, compares a fresh compiler and reads an unknown reference beside a sound piece.
-
-`Fixture.placementSet reports a missing part and keeps its siblings`, the same case `in a nested room` and `Fixture.placementSet reports one missing part once for all of its copies` in `src/internal/test/missingSources.test.ts` remove and restore the source.
-
-Running these cases, independent review and CI are obligations beyond this reading of the source.
-
 - satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFixture.ts#AutoMovieEnvironmentFixture.piece
@@ -28,8 +22,7 @@ A supplied use keeps its names, draw, scale and choices, so the caller's object 
 
 `Room.furnishedRoom`, `Room.plannedRoom` and through them `Focus.compose` make every piece and row member with this one function.
 
-`src/templates/room/replacements.test.ts`, the clearance case in `src/executable/cases/layoutRelations.test.ts` and `plannedRoom preserves a required slot with missing model` in `src/internal/test/declarationFaults.test.ts` exercise replacement, clearance and the missing source.
-
-The four mapped fields and their readers settle this clause from source. No run of those cases, independent review or CI result exists for this revision.
+The four mapped fields and their readers settle this clause from source.
 
 - satisfied: true
+

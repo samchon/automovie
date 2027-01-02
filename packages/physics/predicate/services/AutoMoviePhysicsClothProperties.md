@@ -2,32 +2,28 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns Peirce's flexural rigidity `B = density * gravity * c³` of a fabric, N·m. `src/internal/cloth-properties/clothFlexuralRigidity.ts` reads only those three measurements and serves any fabric. `prepare` calls it when a fabric states a bending length and gravity instead of a rigidity.
+`flexuralRigidity` forwards density, gravity and bending length to `src/internal/cloth-properties/clothFlexuralRigidity.ts#clothFlexuralRigidity`, evaluating Peirce's cantilever law `B = density * gravity * bendingLength^3`. Nonpositive density or gravity and negative bending length produce range findings; a positive zero or overflow result is refused. Inputs are caller material values and no branch names a subject.
 
-A length of zero gives zero, the rigidity of a limp sheet. Invalid measurements give one `range` error each. A positive length whose rigidity overflows or rounds to zero gives a `range` error.
-
-`packages/human/src/executable/capture/underwear/HUMAN_CAPTURE_KNIT.ts` asks for the rigidity of a jersey of 0.2 kg/m² with an estimated bending length of 10 mm under 9.81 m/s². An earlier version wrote the product out by hand there. A refusal stops that module with the findings as the cause. `declareHumanUnderwear.ts` beside it passes the fabric to the archetype whose cloth the capture fits, so the result reaches the garment solver.
-
-`prepare` serves any fabric that states a bending length by the same law, and does not run it for one that states none.
+Physics owns the flexural-rigidity law for sheet and cord material declarations; Geometry supplies only public math helpers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. An invalid measurement and a length of zero multiply nothing. Factors within `2^±204` take four multiplications. Only other magnitudes are decomposed.
-- Physical response: Reviewed and applied. The material law is a closed form and starts no simulation.
-- Coupling: Reviewed and not applicable. One fabric has no second body.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The property does not depend on time.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and not applied. The law is exact. Ordinary factors round four times, at most 2 ε. Extreme factors are multiplied exactly and rounded once.
-- Total cost: Reviewed and applied. The bound is one evaluation for each request and no decomposition of ordinary factors. An earlier version evaluated a refused fabric twice, and decomposing every input takes three decompositions.
+- Requested work: Reviewed and applied. Invalid inputs return without evaluating the cubic product; zero bending length returns zero without unnecessary work; one polynomial product chain computes the value.
+- Animation separation: Reviewed and applied. The law is closed form; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One material number is produced with no coupling group.
+- Clearance pruning: Reviewed and inapplicable. No pairs exist.
+- Continuous clearance: Reviewed and inapplicable. Material rigidity is time-independent.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs; the scale boundaries are checked directly.
+- Approximation: Reviewed and applied. Rounding bounds are checked at extreme scale by comparing the cube against both rounding boundaries of the greatest finite binary64 value; normal evaluation uses exact IEEE arithmetic with a small error bound.
+- Total cost: Reviewed and applied. A fixed number of multiplications and comparisons per call with no allocation; no table or cached input.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The product uses no retained inputs. `prepareClothProperties` calls the law at most once, and `measureProperty` receives the computed value on refusal. Editing a measurement or restoring it therefore uses only the current values.
+No input is retained; the result follows from current values, so edit and undo reproduce fresh results. No global cache exists.
 
 - satisfied: true
 
@@ -35,34 +31,28 @@ The product uses no retained inputs. `prepareClothProperties` calls the law at m
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the inverse of Peirce's law, `c = (B / (density * gravity))^(1/3)`, m. `src/internal/cloth-properties/clothBendingLength.ts` admits the measurements and reads `cantileverBendingLength.ts`, the only statement of the law in Physics.
+`bendingLength` forwards density, gravity and bending rigidity to `src/internal/cloth-properties/clothBendingLength.ts#clothBendingLength`, evaluating the inverse Peirce law `c = (bending / (density * gravity))^(1/3)`. Invalid inputs and unrepresentable results return findings; a valid zero bending gives zero. Inputs are caller material values and no branch names a subject.
 
-A rigidity of zero gives zero. Invalid measurements give one `range` error each, and a length outside the binary64 range gives another.
-
-For sheets, `src/internal/sheet-mechanics/sheetCellLength.ts` supplies the combined load and panel area. For rods, `src/internal/cord-mechanics/elastogravitationalLength.ts` supplies mass per metre and rigidity of the whole section. `packages/kinematics/src/internal/rig-making/modelCords.ts` and `partCords.ts` use the latter through `AutoMoviePhysicsCordMechanics.pieceLengthForBending`.
-
-Both callers admit their original measurements, so a failed sheet identifies the loads and panels and a failed cord identifies its linear density. The public material operation receives areal density. `packages/kinematics/src/internal/rig-making/modelSheets.ts` reads the length from the sizing result for comparison with twice the thickness and requests the separate material finding only if sizing returned a spacing without a representable length.
+Physics owns cantilever bending length; no geometry query or animation is constructed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. An invalid measurement and a rigidity of zero take no root. Factors within `2^±340` take one product, one quotient and one power. Only other magnitudes are decomposed.
-- Physical response: Reviewed and applied. The material law is a closed form and starts no simulation.
-- Coupling: Reviewed and not applicable. One fabric has no second body.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The property does not depend on time.
-- Contact and convergence: Reviewed and not applicable. No solver runs. At the largest scale the cube is compared exactly with both rounding boundaries of the greatest finite number.
-- Approximation: Reviewed and applied to the exponent. The binary64 value of 1/3 differs from a third by less than 2e-17, which the logarithm of the cube scales. Within `2^±1023` that is a relative error below 2e-14.
-- Total cost: Reviewed and applied. The bound is one power for each request, or two beyond the direct range. An earlier version evaluated a refused fabric twice.
-
-For a combined mass and area, the internal law retains both inputs until it knows that their quotient and the direct cube have adequate range. Otherwise it combines B times area and mass times gravity by exact binary exponents and integer products. Restoring the aggregate scales before taking the cube root preserves a representable length even when density alone overflows. Unit measure needs no additional decomposition for either material density or cord linear density.
+- Requested work: Reviewed and applied. Invalid inputs return before the quotient/cube root; a zero rigidity returns zero; one quotient and one cube root compute ordinary values.
+- Animation separation: Reviewed and applied. Closed-form evaluation; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One scalar is produced with no coupling group.
+- Clearance pruning: Reviewed and inapplicable. No candidate pairs exist.
+- Continuous clearance: Reviewed and inapplicable. The value is time-independent.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement; a cube root is the direct inverse formula.
+- Approximation: Reviewed and applied. Extreme magnitudes use direct validation against binary64 rounding boundaries; ordinary values use the direct power/root formula and reported range findings for overflow or underflow.
+- Total cost: Reviewed and applied. Fixed arithmetic per call, no allocations and no state.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The calculation uses only its scalar arguments and fixed direct-range limits. `clothBendingLength` returns the computed value through `measureProperty` on refusal without repeating the root. An edit and its reversal each evaluate the current material afresh.
+Reads only arguments and keeps nothing; edit/undo sees fresh values and no cache exists.
 
 - satisfied: true
 
@@ -70,29 +60,27 @@ The calculation uses only its scalar arguments and fixed direct-range limits. `c
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the resolution of a fabric into the numbers that the sheet solver reads. `src/internal/cloth-properties/prepareClothProperties.ts` takes thickness as stated, else from bulk density, else as that of water of the same mass. It takes rigidity as stated, else by `flexuralRigidity`, else as zero. The caller's inputs alone select each branch, and no fabric is presumed. Each assumed value has a `missing` warning and each invalid one a `range` error, beside a usable sheet.
+`prepare` forwards the caller's material declaration to `src/internal/cloth-properties/prepareClothProperties.ts#prepareClothProperties`, resolving id, thickness (explicit or density/bulkDensity or water-equivalent fallback), bending (explicit or Peirce law from bendingLength and gravity), warp/weft/shear stiffnesses and optional damping. Missing or out-of-range values yield named findings beside a subject-free fallback sheet; every value comes from the caller and no branch names a subject.
 
-When no fabric is specified, `packages/kinematics/src/internal/rig-making/garmentRig.ts` forwards the findings and passes the result to `src/internal/garment-wear/writeGarmentSheet.ts`. Missing warp, weft and shear become null, which fixes both lengths and their included angle. `src/internal/loose-simulation/readFabric.ts` selects the coupled projection of all three constraints in `pullSheet.ts` even with a stated warp. Explicit fabric bypasses this preparation.
+Physics owns the sheet material record and findings; Geometry provides mesh/material consumers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. A valid stated thickness skips the bulk density, and a stated rigidity skips the bending length and gravity.
-- Physical response: Reviewed and applied. All properties are closed forms and no simulation starts.
-- Coupling: Reviewed and not applicable. One fabric has no second body.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The properties do not depend on time.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and not applied. No value is interpolated or fitted. The thickness of water and a rigidity of zero stand for unstated values and are named as assumptions in warnings, not as estimates of the fabric.
-- Total cost: Reviewed and applied. The bound is at most two quotients for the thickness, one evaluation of the rigidity law and one record. Deriving every property regardless of what is stated exceeds it for a fabric that states its thickness and rigidity.
-
-A positive density whose water thickness rounds to zero gives a range error beside the zero. If the bulk density fails, `resolveThickness` computes the replacement once and uses it in both the diagnostic and the returned material. The previous failure path calculated that same quotient twice. The bulk-density finding precedes any finding about the replacement.
+- Requested work: Reviewed and applied. Each field is resolved once; explicit values take precedence; an invalid explicit thickness falls back to bulk/water derivation; an invalid bulk density falls back to water-equivalent thickness; no unnecessary law evaluation occurs when bending is explicit.
+- Animation separation: Reviewed and applied. The operation resolves material data only; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One material record is built with no coupling group.
+- Clearance pruning: Reviewed and inapplicable. No spatial query exists.
+- Continuous clearance: Reviewed and inapplicable. No interval is evaluated.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs; bending length inversion is direct.
+- Approximation: Reviewed and applied to fallback choices. `resolveThickness` uses `density / bulkDensity` only when finite positive and falls back to `density / 1000` (water-equivalent) with a finding when absent/invalid; `resolveBending` uses zero limp fallback when neither bending nor bendingLength+gravity is usable and reports every missing/range cause. Nonnegative stiffnesses and damping are admitted directly; negatives become null/omitted with findings.
+- Total cost: Reviewed and applied. Each requested field is resolved at most once with constant scalar work; no arrays are allocated beyond the findings list and returned sheet.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`garmentRig.ts` prepares the fabric once and passes the record to the layout and sheet. The operation retains no material, so an edit or undo resolves thickness, bending, stretch and damping from the current values in that order.
+No material is retained between calls; each call resolves from current arguments, so edit and undo reproduce the same sheet and findings. No preparation or cache exists.
 
 - satisfied: true

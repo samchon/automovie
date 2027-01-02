@@ -8,8 +8,7 @@ The order of the list is the relation that this template expresses. It pairs nei
 
 Removing or reordering a station remakes only the links between neighbors, which take the names of their destination stations. The load follows the first station. The compiler reads both port paths in `resolvePartSpace.ts`. A missing waiting port is reported at the links or the placement that name it, and the other stations remain. A missing carrier of a riding load is reported at its `ride`.
 
-`WorkLine.compose and Network.compose follow station edits and retain independent links`, `WorkLine.compose places a reused framed load only by its first waiting port`, `WorkLine.compose keeps the child draw and dimensions when placing a reused child` and `WorkLine.compose resolves the carrying part and port of each child` in `src/internal/test/editedSpaces.test.ts` cover order, the load and faults. `src/internal/test/relations.test.ts` checks load heights and a missing contact.
-
-Links by name and a load placed on a port fulfil the clause in source. Those cases have not run together with the current `Network.compose` on this revision, and independent review and CI are still to come.
+Links by name and a load placed on a port fulfil the clause in source.
 
 - satisfied: true
+

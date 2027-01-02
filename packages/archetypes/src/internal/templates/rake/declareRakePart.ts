@@ -105,8 +105,9 @@ export function declareRakePart(
       to: [0, 0, reach],
       radius: tineRadius,
     });
-    const halfWidth: M = AutoMovieArchetypeMeasure.product([0.5, width]);
-    const step: M = AutoMovieArchetypeMeasure.ratio(width, tines - 1);
+    const tineSpan: M = AutoMovieArchetypeMeasure.difference(width, thickness);
+    const halfWidth: M = AutoMovieArchetypeMeasure.product([0.5, tineSpan]);
+    const step: M = AutoMovieArchetypeMeasure.ratio(tineSpan, tines - 1);
     for (let i = 0; i < tines; ++i) {
       const x = AutoMovieArchetypeMeasure.difference(
         AutoMovieArchetypeMeasure.product([i, step]),

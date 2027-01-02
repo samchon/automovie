@@ -6,6 +6,6 @@ Limit [geometric detail](../../../../../.agents/skills/optimization/work.md#repr
 
 Require a shape property only when the operation depends on it. Require a closed solid for volume and allow open surfaces for drawing.
 
-Compute only the mass properties and loads a query, balance calculation or check reads, and only for the parts it uses. Skip mass aggregation for geometry or joints alone.
+For animation, resolve only the requested frames, joint chains and sites. A planted foot needs a support frame. Never integrate volume, mass or moments for a part or assembly to obtain a pose.
 
-Reuse mass-independent shapes after a mass edit. [Check which queries run and which measurements change](../verification/edits.md).
+[Check which queries run and which measurements change](../verification/edits.md).

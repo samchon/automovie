@@ -2,7 +2,7 @@
 
 Declare one outcome shared by several actions without naming an action. Reuse a primitive when only the target, side or instant changes.
 
-Express the outcome through goals, contacts, paths, cycles, constraints, freedoms and timing dependencies.
+Declare target positions and orientations, paths, cycles, phase poses (`AutoMovieMotionPosture.phase`), attachment intervals, free axes and timing dependencies.
 
 Take the body, moving side or surface, target and instants as inputs, referencing the target rather than copying its position.
 

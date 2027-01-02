@@ -2,7 +2,7 @@
 
 Recover dimensions independently from finished surfaces at contrasting proportions. Trace each changed measure through joints, sites and silhouettes in both [detail modes](../construction/detail.md).
 
-Hold seed, dimensions and joint poses fixed across modes and verify identical physical results throughout joint travel.
+Hold seed, dimensions and joint poses fixed across modes and verify identical joint frames and attachment positions throughout joint travel.
 
 Check the high-detail silhouette against declared profiles at every size. For a requested seam, verify continuity within declared limits when both ends use high detail. With one end in low detail, verify that the compiler reports the unmet request and keeps separate surfaces.
 

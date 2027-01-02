@@ -72,8 +72,6 @@ export function matchesRoot(
       return true;
     }
     if (!isPlainShape(raw, brands, known)) return false;
-    const proto: unknown = Object.getPrototypeOf(raw);
-    if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
     const savedRec = saved as Readonly<Record<string, unknown>>;
     const savedLoc: IAutoMovieCompilerLocation | undefined = locations.get(
@@ -81,11 +79,15 @@ export function matchesRoot(
     );
     // A speculative comparison must not consume an accessor before the
     // snapshot reads it. A getter can return a different value on each read.
-    const position = Object.getOwnPropertyDescriptor(rawRec, "location");
+    const hasLocation: boolean = Object.hasOwn(rawRec, "location");
+    const position = hasLocation
+      ? Object.getOwnPropertyDescriptor(rawRec, "location")
+      : undefined;
     if (position && !("value" in position)) return false;
     const rawLoc: unknown = position?.value;
     // A stored data field is distinct from a detached source position.
     const located: boolean =
+      hasLocation &&
       !Object.hasOwn(savedRec, "location") &&
       rawLoc !== null &&
       typeof rawLoc === "object" &&
@@ -105,7 +107,7 @@ export function matchesRoot(
         loc.column !== savedLoc.column
       )
         return false;
-    } else if (Object.hasOwn(rawRec, "location")) {
+    } else if (hasLocation) {
       if (located || (isTop && rawLoc !== undefined)) return false;
     }
     const skipLocation: boolean = located || rawLoc === undefined || isTop;
@@ -115,7 +117,7 @@ export function matchesRoot(
       for (let i = 0; i < rawKeys.length; ++i)
         if (order.get(rawKeys[i]!) !== i) return false;
     let expectedCount: number = rawKeys.length;
-    if (skipLocation && Object.hasOwn(rawRec, "location")) --expectedCount;
+    if (skipLocation && hasLocation) --expectedCount;
     if (expectedCount !== Object.keys(savedRec).length) return false;
     for (const key of rawKeys) {
       if (key === "location" && skipLocation) continue;

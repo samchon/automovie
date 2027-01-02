@@ -12,7 +12,6 @@ import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
 import { relationsAt } from "../motion-measuring/relationsAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { FramePlacer } from "./FramePlacer";
 import type { ILooseTrack } from "./ILooseTrack";
 import type { IPlayback } from "./IPlayback";
@@ -54,7 +53,6 @@ export function followFrames(
   const firstOf = firstExistence(motion);
   let clock: ReturnType<typeof delayClock> | null = null;
   const plans = new Map<string, IPlayback>();
-  const weigh: ReturnType<typeof prepareWeights> = prepareWeights();
   return follow(frames, paths, false);
 
   function follow(
@@ -89,7 +87,6 @@ export function followFrames(
           motion.bodies.map((_, number) => wants.has(number)),
           wants,
           stated ? "held" : null,
-          weigh,
         );
         plans.set(own, playback);
       }

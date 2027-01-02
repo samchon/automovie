@@ -23,8 +23,8 @@ function phase(phase: string, ms: number) {
 
 const stages = ["call", "preparation", "surface", "human.surfaceMeasures", "human.surfaceHead",
   "human.sketchSkin", "human.fitTrunk", "human.sketchFace", "human.sketchBody",
-  "human.faceStations", "human.oralLining", "human.buildSurface", "human.prepareField",
-  "human.buildCharts", "human.contour", "human.finalize", "human.sealLips", "human.sealedClearance",
+  "human.faceStations", "human.oralLining", "human.buildSurface",
+  "human.buildCharts", "human.finalize", "human.sealLips", "human.sealedClearance",
   "human.registerSurface", "trim", "normals", "materialized", "consume", "inspect", "complete"];
 
 function construction(ms: number) {
@@ -256,7 +256,7 @@ test("motion profile does not report a thrown phase as completed during teardown
 test("missing construction phases, physical paths and mesh defects remain separate failures", () => {
   const { name, write, report, mesh, phases, boot } = construction(55);
   write(name, "phases.jsonl", ...phases.filter(({ phase }) =>
-    phase !== "human.prepareField" && phase !== "human.contour"));
+    phase !== "human.buildCharts" && phase !== "human.finalize"));
   write(name, "result.jsonl", boot, {
     ...mesh,
     boundaryCount: 0,

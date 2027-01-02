@@ -12,7 +12,6 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
@@ -94,7 +93,7 @@ const LIFT = {
 const CARRY: NonNullable<AutoMovieMotionHandling.IPickUp["carry"]> = { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.5 }), arrives: 0.4, stance: UNSTATED };
 
 /** One bucket goes from the first arm to the second and on to the third, and the first arm withdraws. */
-function playTwoChanges(base: ReturnType<typeof armBase> | null = null): ReturnType<typeof playRelay> {
+function playTwoChanges(): ReturnType<typeof playRelay> {
   const faceOf = (position: IAutoMovieVector3, rotation: ReturnType<typeof turnedBy>): IAutoMovieFrameReference => ({ type: "offset", from: onPart("bucket", "middle"), by: { position, rotation } });
   const meet1: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.6 };
   const meet2: IAutoMovieVector3 = { x: 0, y: 0.9, z: 1.6 };
@@ -104,16 +103,16 @@ function playTwoChanges(base: ReturnType<typeof armBase> | null = null): ReturnT
   return playRelay({
     seconds: 4.5,
     bodies: [
-      base ? base.mount(first) : first,
+      first,
       // It stands beside the line. In the line the second change would lie right behind it, where its turn ends.
       placeReacher({ id: "two", length: 0.5, at: { x: -0.5, y: 0, z: 1.1 }, facing: 90 }),
       placeReacher({ id: "three", length: 0.5, at: { x: 0, y: 0, z: 2.1 }, facing: 180 }),
-      source!, tableAt("goal", 1.75), cube!, ...(base ? [base.floor] : []),
+      source!, tableAt("goal", 1.75), cube!,
     ],
     statements: [AutoMovieMotionCollaboration.bucketBrigadePass({
       id: "relay", from: STAGE_START,
-      bearings: base ? [base.bearing] : [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }],
-      balanced: base?.balanced ?? [],
+      bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }],
+      balanced: [],
       items: [{
         lifts: {
           ...LIFT,
@@ -147,14 +146,6 @@ function playTwoChanges(base: ReturnType<typeof armBase> | null = null): ReturnT
 }
 
 describe("Work of several bodies", (): void => {
-  test("the relay balances the moving first arm over its weighted base through the last return", (): void => {
-    const base = armBase("relay");
-    const { played } = playTwoChanges(base);
-    assertRootBearing(played, "relay", "one", 0);
-    base.check(played);
-    assertNear(distanceOf(played.frame("bucket", "middle", 4.3).position, { x: 0, y: 0.64, z: 1.75 }), 0, "carried to goal");
-  });
-
   test.each([1.7, 1.8])("the third arm returns as close as its lift permits at z = %d m", (z): void => {
     const target = { ...BACK3, z };
     const { played, errors } = drawActs({

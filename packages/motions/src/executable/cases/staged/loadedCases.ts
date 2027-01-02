@@ -86,7 +86,7 @@ function slam(name: string, rises: 0 | 1): IStagedCase {
       ]),
       ...holds("bends", "thrown1", "stance"), ...(rises === 1 ? [...holds("top1", "thrown2", "follows1"), ...holds("top2", null, "follows2")] : []),
     ],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }],
+    balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: "grips" }],
     beside: () => [placeModel({ declaration: partModel("ball", AutoMovieArchetypeExerciseBall.part({ fill: "solid", diameter: 2 * RADIUS, massKg: 4, material: "rubber", rebound: { drop: 1.8, rise: rises } })), at: { x: 0, y: 0, z: AWAY } })],
     also: [
       metBy(["ball"], ["ground"], { type: "solid", rebound: rises === 1 ? 0.745 : 0 }), ...counts.flatMap((n) => [
@@ -139,7 +139,7 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
       floorWay.knee(free, limbs.leg(-0.484), { from: "knelt", to: "rose", sets: "swept" }), floorWay.knee(free, limbs.leg(-0.484), { from: "lowered", to: "handed", sets: "behind" }), ...foot(-0.946, "knelt", "rising", true), ...foot(-0.946, "behind", "handed", true),
       ...foot(0, "top", "held", false), ...foot(0, "bridge", null, false), floorWay.lain("seat", { from: "sat", to: "relax", sets: "bridge" }), ...["lowerBack", "upperBack", "headBack"].map((part) => floorWay.lain(part, { from: "bottom", to: "relax", sets: "sat" })),
     ],
-    balanced: [...down.balanced, { bodies: ["a", side], from: "rose", to: "rising" }, { bodies: ["a", side], from: "top", to: "held" }],
+    balanced: [...(down.balanced ?? []), { bodies: ["a", side], from: "rose", to: "rising" }, { bodies: ["a", side], from: "top", to: "held" }],
     beside: () => [weightHeld.dumbbell(side, 8)],
     also: [
       weightHeld.inHand(side), ...["ready", "propped", "bridged", "knelt", "rose", "top", "lowered", "handed", "sat", "bottom"].flatMap((when) => [bodySeen.leans(`${side}UpperArm`, `${side}Hand`, AXES.up, `set/${when}`, { most: 15 }), bodySeen.bent(`${side}LowerArm`, `set/${when}`, -2, 22)]),

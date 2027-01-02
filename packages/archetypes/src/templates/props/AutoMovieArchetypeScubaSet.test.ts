@@ -75,7 +75,7 @@ test("holds the jacket and hose independently and carries only the second stage"
         }
       });
       for (const laws of [partYields(part)]) {
-        const names = Object.keys(laws).map((id) => id.split(":")[0]).sort();
+        const names = [...new Set(Object.keys(laws).map((id) => id.split(":")[0]))].sort();
         assert.deepEqual(names, [...(hose ? ["hose"] : []), ...(sheet ? ["jacket"] : [])]);
         for (const [name, law] of Object.entries(laws)) {
           if (name.startsWith("hose")) {

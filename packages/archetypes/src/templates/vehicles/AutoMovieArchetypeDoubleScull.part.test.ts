@@ -21,11 +21,11 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
 test("DoubleScull declares sliding seats, footplates, articulated sculls and mass", () => {
   const product = read(AutoMovieArchetypeDoubleScull.part());
   for (const station of ["bow", "stroke"] as const) {
-    assert.ok(product.controls?.[`${station}Slide`], `${station}Slide`);
+    assert.ok(product.controls !== null && `${station}Slide` in product.controls, `${station}Slide`);
     assert.ok(product.sites?.some((site) => site.id === `${station}Seat`), `${station}Seat`);
     for (const side of ["Left", "Right"] as const) {
       for (const suffix of ["Sweep", "Dip", "Feather"] as const) {
-        assert.ok(product.controls?.[`${station}${side}${suffix}`], `${station}${side}${suffix}`);
+        assert.ok(product.controls !== null && `${station}${side}${suffix}` in product.controls, `${station}${side}${suffix}`);
       }
       for (const suffix of ["Foot", "Grip", "Tip"] as const) {
         assert.ok(product.sites?.some((site) => site.id === `${station}${side}${suffix}`), `${station}${side}${suffix}`);

@@ -515,6 +515,15 @@ export namespace IAutoMovieGeometryPartCompiled {
     readonly pitch?: number;
   }
 
+  /** One closed engagement condition on a coordinate for a latch. */
+  export interface ILatchCondition {
+    /** Internal channel or joint identifier checked by this condition. */
+    readonly by: string;
+
+    /** Closed interval in which this condition is engaged. */
+    readonly range: readonly [number, number];
+  }
+
   /** A pose keeps a coordinate if the lock is engaged at both ends of the move. */
   export type ILatch = {
     /** Coupling identifier. */
@@ -525,6 +534,14 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Internal channel or joint identifier controlling the latch. */
     readonly by: string;
+
+    /**
+     * Additional closed engagement conditions that must all hold alongside `by`.
+     *
+     * Conditions on `locked` itself gate engagement at the starting pose while remaining
+     * satisfied when `locked` is kept at its engaged value.
+     */
+    readonly also?: readonly ILatchCondition[];
   } & (
     /** An ordinary latch releases inside the closed range. */
     | { readonly free: readonly [number, number] }

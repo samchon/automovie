@@ -123,6 +123,8 @@ export function humanSegments(
   }
   const overlaps = overlappingParts(
     geometry.map(({ carrier, shapes }) => ({ ...carrier, shapes })),
+    undefined,
+    3,
   );
   for (const { a, b, joints: between, depth } of overlaps)
     if (between > 2) warn("observations", "parts that lie apart at rest",

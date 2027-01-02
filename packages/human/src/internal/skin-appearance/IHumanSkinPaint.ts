@@ -1,7 +1,16 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
-import type { IHumanSkinTone } from "./IHumanSkinTone";
+
+interface IReflectance {
+  readonly rgb: readonly [number, number, number];
+  readonly clipped: number;
+}
+
+interface ISkinTone {
+  readonly skin: IReflectance;
+  readonly regions: Readonly<Record<string, IReflectance>>;
+}
 
 /**
  * One admitted appearance resolved on one prepared generation. Unchanged
@@ -13,7 +22,7 @@ export interface IHumanSkinPaint {
   readonly bodyMesh: IAutoMovieMesh;
 
   /** Regional spectra of the base pigment, shared with the texture bake. */
-  readonly tone?: IHumanSkinTone;
+  readonly tone?: ISkinTone;
 
   /** Linear RGB skin material base, or null to keep the prepared one. */
   readonly base: readonly [number, number, number] | null;

@@ -805,4 +805,60 @@ describe("partModelRig", (): void => {
       assert.equal(bad.success, false);
     }
   });
+
+  test("omitted-mass geometric part models set link mass to null without fabricating 0 kg or emitting mass warnings", (): void => {
+    const assembly: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "base",
+      totalKg: 2.1,
+      uses: {
+        base: { part: CUBE },
+        lid: { part: CUBE },
+      },
+      joins: {
+        hinge: {
+          type: "hinge",
+          from: { use: "base", name: "base" },
+          to: { use: "lid", name: "base" },
+          range: [-90, 90],
+        },
+      },
+      lines: {
+        lanyard: {
+          from: { at: { use: "base", name: "base" }, offset: [0, 0, 0] },
+          to: { at: { use: "lid", name: "base" }, offset: [0.2, 0, 0] },
+          radius: 0.002,
+          length: 0.3,
+          share: 0.1,
+          matter: { stretch: 200, bend: 0, twist: 0.001, damping: 0.1, source: "test" },
+        },
+      },
+    };
+    const omitted = AutoMovieGeometryModel.assemblePart({
+      id: "omitted-mass-assembly",
+      root: { part: assembly },
+      mass: "omit",
+    });
+    assert.ok(omitted.success, JSON.stringify(omitted));
+    assert.ok(omitted.value.deferredMass !== undefined);
+
+    const made = AutoMovieKinematicsRigMaking.partModel(omitted.value);
+    assert.ok(made.success, JSON.stringify(made));
+    assert.ok(made.value.links.length >= 2);
+    for (const link of made.value.links) {
+      assert.equal(link.mass, null, `expected mass: null on link "${link.id}" for omitted-mass rig`);
+    }
+    const massWarnings = (made.warnings ?? []).filter((w) => w.reason.includes("without a mass"));
+    assert.equal(massWarnings.length, 0, JSON.stringify(massWarnings));
+
+    // Full physical compile still weighs every link normally.
+    const full = AutoMovieGeometryModel.assemblePart({
+      id: "omitted-mass-assembly",
+      root: { part: assembly },
+    });
+    assert.ok(full.success, JSON.stringify(full));
+    const madeFull = AutoMovieKinematicsRigMaking.partModel(full.value);
+    assert.ok(madeFull.success, JSON.stringify(madeFull));
+    assert.ok(madeFull.value.links.every((l) => l.mass !== null && l.mass.mass > 0));
+  });
 });

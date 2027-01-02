@@ -13,7 +13,13 @@ import type {
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import type { IHumanHeadLandmarks } from "../head/IHumanHeadLandmarks";
+import type { IHumanSkeletonLaw } from "../head/IHumanSkeletonLaw";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
+import { humanHeadJointsOf } from "../head/head-joints/humanHeadJointsOf";
+import type { IHumanHeadMidline } from "../head/head-landmarks/IHumanHeadMidline";
+import { humanHeadLandmarksOf } from "../head/head-landmarks/humanHeadLandmarksOf";
+import { humanHeadMidlineOf } from "../head/head-landmarks/humanHeadMidlineOf";
 import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { placeHumanMouthTeeth } from "../head/mouth/placeHumanMouthTeeth";
 import type { IHumanHead } from "../profile-loft/face/IHumanHead";
@@ -56,6 +62,7 @@ export function humanJawJoint(
   factories?: IAutoMovieHumanPartFactories,
   readLayout?: IHumanHeadLayout.Read,
   readIncisors: installHumanJawIncisors.Read = placeHumanMouthTeeth,
+  analytic: boolean = false,
 ): IAutoMovieResult<IHumanJawJoint, ReturnType<typeof humanFinding>, null> {
   const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
     bind,
@@ -84,9 +91,25 @@ export function humanJawJoint(
     ) ?? [];
     const sectionNotes: IAutoMovieConstructionDiagnostic[] = [];
     let features: ReturnType<typeof prepareHumanFeatures>;
-    let laid: IHumanHead;
+    let laid: IHumanHead | undefined;
+    let stomion: number;
+    let labraleSuperius: AutoMovieVector3Tuple;
     const accuracyMm: number = 1000 * construction.accuracy;
-    if (readLayout !== undefined) {
+    if (
+      analytic &&
+      selections.length === 0 &&
+      sections.length === 0 &&
+      !needsLipContact(head.face.mouth.dentition?.missing)
+    ) {
+      // Closed-form facial midline placement: stomion matches the skin layout
+      // bit-for-bit and labraleSuperius agrees to ~1e-13 mm, avoiding full trunk
+      // and head lofting when no custom part builders or missing-incisor lip
+      // contacts are needed.
+      const landmarks: { readonly stomion: number; readonly labraleSuperius: AutoMovieVector3Tuple } =
+        analyticLipLandmarks(joints, measures, head);
+      stomion = landmarks.stomion;
+      labraleSuperius = landmarks.labraleSuperius;
+    } else if (readLayout !== undefined) {
       const shared: IHumanHeadLayout = readLayout({
         joints,
         measures,
@@ -100,6 +123,8 @@ export function humanJawJoint(
       sectionNotes.push(...shared.sectionNotes);
       notes.push(...shared.headNotes);
       laid = shared.head;
+      stomion = laid.stomion;
+      labraleSuperius = laid.landmarks.labraleSuperius;
     } else {
       features = prepareHumanFeatures(
         selections,
@@ -131,8 +156,9 @@ export function humanJawJoint(
         undefined,
         accuracyMm,
       );
+      stomion = laid.stomion;
+      labraleSuperius = laid.landmarks.labraleSuperius;
     }
-    const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;
     const { teeth } = readIncisors(
@@ -155,7 +181,34 @@ export function humanJawJoint(
         // Only a missing incisal edge calls for the actual lip contact.
         // Both jaws meet at the same point when neither has an edge.
         get front(): number {
-          contact ??= prepareHumanLipProfile(laid, head, features).contact(0)[1];
+          if (contact === undefined) {
+            const headLayout: IHumanHead = laid ?? (readLayout !== undefined
+              ? readLayout({ joints, measures, head, accuracyMm }).head
+              : layHumanHead(
+                  joints,
+                  measures,
+                  head,
+                  layHumanTrunk(
+                    joints,
+                    measures,
+                    [],
+                    undefined,
+                    floorHumanChin(
+                      readHumanJoint(joints, "leftEye"),
+                      measures,
+                      head,
+                      undefined,
+                      undefined,
+                      readHumanJoint(joints, "rightEye"),
+                    ),
+                  ).neck,
+                  notes,
+                  prepareHumanHeadForm(features),
+                  undefined,
+                  accuracyMm,
+                ));
+            contact = prepareHumanLipProfile(headLayout, head, features).contact(0)[1];
+          }
           return contact;
         },
       },
@@ -220,4 +273,44 @@ export function humanJawJoint(
 /** Forward, up and right become left, up and forward. */
 function turn({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: 0 - z, y, z: x };
+}
+
+/** Whether both upper or both lower central incisors are missing, requiring lip contact. */
+function needsLipContact(missing?: readonly string[]): boolean {
+  if (!missing || missing.length < 2) return false;
+  let upper: number = 0;
+  let lower: number = 0;
+  for (const name of missing) {
+    if (name === "upper.left.centralIncisor" || name === "upper.right.centralIncisor") ++upper;
+    else if (name === "lower.left.centralIncisor" || name === "lower.right.centralIncisor") ++lower;
+  }
+  return upper >= 2 || lower >= 2;
+}
+
+/** Closed-form stomion and labraleSuperius in the same eye-aligned frame as `layHumanHead`. */
+function analyticLipLandmarks(
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
+  measures: IAutoMovieHumanBodyMeasures,
+  head: IAutoMovieHumanHeadIdentity,
+): { readonly stomion: number; readonly labraleSuperius: AutoMovieVector3Tuple } {
+  const left: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
+  const right: AutoMovieVector3Tuple = readHumanJoint(joints, "rightEye");
+  const midline: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
+  const skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head, midline);
+  const points: IHumanHeadLandmarks = humanHeadLandmarksOf(measures, head, skeleton, midline);
+  const eyeY: number = (left[1] + right[1]) / 2;
+  const eyeZ: number = (left[2] + right[2]) / 2;
+  const depth: number = (skeleton.eyes.left.centre[0] + skeleton.eyes.right.centre[0]) / 2;
+  const browY: number = eyeY + points.glabella[1] - skeleton.eyes.left.centre[1];
+  const browZ: number = eyeZ + points.glabella[0] - depth;
+  const height: number = browY + points.nasion[1] - points.glabella[1];
+  const ahead: number = browZ + points.nasion[0] - points.glabella[0];
+  return {
+    stomion: height + points.stomion[1] - points.nasion[1],
+    labraleSuperius: [
+      0,
+      height + points.labraleSuperius[1] - points.nasion[1],
+      ahead + points.labraleSuperius[0] - points.nasion[0],
+    ],
+  };
 }

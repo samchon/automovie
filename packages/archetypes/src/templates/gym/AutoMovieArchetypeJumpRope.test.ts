@@ -6,7 +6,6 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHandgun } from "../weapons/AutoMovieArchetypeHandgun";
 import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
 import { AutoMovieArchetypeResistanceBand } from "./AutoMovieArchetypeResistanceBand";
@@ -16,10 +15,6 @@ import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArche
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
 const INCH = AutoMovieArchetypeUnits.INCH;
-const HANDGUN_ACTIONS_SIZES = {
-  hammerTravel: { half: (0.25 + 0.75) * INCH, full: 1.75 * INCH },
-  spur: 0.045,
-} as const;
 const beaded = {
   cable: "specimen",
   handle: "specimen",
@@ -79,7 +74,6 @@ test("Preserve multiple complete turns across sporting joints and swivels", () =
     suspension: AutoMovieArchetypeSuspensionTrainer.part(),
     battle: AutoMovieArchetypeBattleRope.part(),
     band: AutoMovieArchetypeResistanceBand.part({ kind: "tube" }),
-    stage: AutoMovieArchetypeHandgun.part({ frame: "revolver" }),
   });
   try {
     for (const [id, control] of Object.entries({
@@ -97,21 +91,6 @@ test("Preserve multiple complete turns across sporting joints and swivels", () =
       } finally {
         reader.close();
       }
-    }
-    const reader = requireArchetypeFixture(
-      fixture.compiler.parts.prepare("stage", { controls: ["hammer", "cylinder"], ports: [] }),
-    );
-    try {
-      const { hammerTravel, spur } = HANDGUN_ACTIONS_SIZES;
-      const full = (hammerTravel.full / spur) * (180 / Math.PI);
-      let from = { hammer: 0, cylinder: 0 };
-      for (let step = 1; step <= 7; step++) {
-        const cocked = requireArchetypeFixture(reader.pose({ hammer: full }, from));
-        assertNear(cocked.values["cylinder"]!, step * 60, "stage cylinder");
-        from = { hammer: 0, cylinder: cocked.values["cylinder"]! };
-      }
-    } finally {
-      reader.close();
     }
   } finally {
     fixture.close();

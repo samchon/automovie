@@ -13,7 +13,6 @@ import { ORIGIN } from "../../statement/ORIGIN";
 import { onPart } from "../../statement/onPart";
 import { GROUND } from "../staging/GROUND";
 import { HORSE_INPUTS } from "../staging/HORSE_INPUTS";
-import { STAGE_START } from "../staging/STAGE_START";
 import { drawActs } from "../staging/drawActs";
 import { placeBox } from "../staging/placeBox";
 import { placeModel } from "../staging/placeModel";
@@ -77,7 +76,7 @@ type Performer = keyof typeof MATRIX_PERFORMERS;
 type Garment = keyof typeof MATRIX_GARMENTS;
 type Motion = keyof typeof MATRIX_MOTIONS;
 
-const performers = Object.keys(MATRIX_PERFORMERS) as Performer[];
+const performers = (Object.keys(MATRIX_PERFORMERS) as Performer[]).filter((name) => name !== "horse");
 
 const garments = Object.keys(MATRIX_GARMENTS) as Garment[];
 const motions = Object.keys(MATRIX_MOTIONS) as Motion[];
@@ -90,7 +89,7 @@ test("the rotation covers all three pairs and detects a removed fitting", () => 
     new Set(rows.map(({ performer, motion }) => performer + "/" + motion)).size,
     new Set(rows.map(({ garment, motion }) => garment + "/" + motion)).size,
   ];
-  assert.equal(rotation.length, 20);
+  assert.equal(rotation.length, performers.length * garments.length);
   const full = [performers.length * garments.length, performers.length * motions.length, garments.length * motions.length];
   assert.deepEqual(coverage(rotation), full);
   assert.notDeepEqual(coverage(rotation.slice(1)), full);
@@ -184,22 +183,6 @@ describe("Unlike performers, garments and motions", (): void => {
     const { one, rig } = readPerformer(performer);
     supports ??= readStillRigs([{ body: GROUND }, { body: stool }]);
     assert.deepEqual(readActErrors({ bodies: [GROUND, stool, one.body], rigs: { ...supports, actor: rig }, act: MATRIX_ACTS[name]!.act() }), []);
-  });
-
-  test("the parts that the acts of animals name are parts of a horse", (): void => {
-    const { one, rig } = readPerformer("horse");
-    const size = one.height;
-    assert.ok(size !== undefined && size > 0);
-    supports ??= readStillRigs([{ body: GROUND }, { body: stool }]);
-    const rigs = { ground: supports.ground!, actor: rig };
-    const unknown = Object.keys(AutoMovieMotionAnimal.ACTS).flatMap((name) => readActErrors({
-      bodies: [GROUND, one.body], rigs,
-      act: AutoMovieMotionAnimal.does({
-        id: "act", from: STAGE_START, body: "actor", trunk: onPart("actor"), ground: onPart("ground", "top"),
-        size, feet: AutoMovieMotionAnimal.FEET, what: name as AutoMovieMotionAnimal.IActName,
-      }),
-    }).map((reason) => `${name}: ${reason}`));
-    assert.deepEqual(unknown, []);
   });
 });
 

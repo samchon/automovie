@@ -2,15 +2,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-One sign is stated by public calls alone. A sign that goes to its poses once uses `AutoMovieMotionGesture.gesture`. Several passes use `AutoMovieMotionReach.repeat` for the hands and `AutoMovieMotionPassage.repeat` for fingers and joints. Hands that stay together use `AutoMovieMotionContact.rest`, a shape or a joint that stays `AutoMovieMotionPosture.show` or `play`, the gaze `AutoMovieMotionAttention.eyes`, and the way home `AutoMovieMotionReach.bring`.
+`give` delegates to `shown` in `AutoMovieMotionSign.ts` with a single-sign list. `posed` accepts either caller-authored `ISign` data or a named recipe from `SIGNS` in `src/internal/sign/SIGNS.ts`, whose placements are dimensionless arm shares (`limbsOf(body).arm`) and dimensionless joint-angle finger/face poses applicable to any rigged person. `sharedMoment`, `sharedFrame`, `sharedNumber` and `sharedDirections` bind varying inputs once so mirrored hands and repeated visits read one draw. `shown` and `periodicHand` compose only public `AutoMovieMotionGesture.gesture`, `AutoMovieMotionPosture.show`, `AutoMovieMotionPosture.play`, `AutoMovieMotionReach.repeat`, `AutoMovieMotionPassage.repeat`, `AutoMovieMotionContact.rest`, `AutoMovieMotionAttention.eyes` and `AutoMovieMotionReach.bring` on one clock, with zero local arithmetic or physics simulation.
 
-The named sign is a row of authored poses: places in arm lengths, digits, joints and a face. `posed` names each quantity once and gives the other hand the mirrored pose where the row says that both do it. The far pose lies halfway between two visits to the near one, which `visitAt` declares as an offset.
-
-A joint that a pose does not name is keyed at 0, because these values are offsets from rest. An authored `keep` below 1 lets later visits fade: each key declares the power of that share, and the reader resolves it.
-
-Whether a pose is held as a contact, repeated or keyed follows from the authored number of passes, the stay and the poses. No pose is sampled.
-
-In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "a sign that comes back fades by one more authored share each time and is mirrored for a right hand, both as declared factors" fails if a key holds a product instead of its factors. "a drawn quantity of a sign has one name at every visit and in both hands" fails if a visit or a hand draws again. "a counted nod reads the two authored bends independently of its pass count" fails if the passes are written out one by one. "passes=0 without ends emits no far-only shape or dangling stroke1 reference" fails if a pose that the sign does not visit is read.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -18,13 +12,9 @@ In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "a sign th
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A phrase goes through the same assembly as one sign, with a numbered set of calls for each sign and its hands coming home once, by `AutoMovieMotionReach.bring`, after the last.
+`phrase` passes the ordered authored `signs` to `shown` in `AutoMovieMotionSign.ts`, chaining each sign's `shown<n>` and `leaves<n>` moments on one clock and returning active hands home after the final sign when `back` is not `null`. Each entry accepts either caller-authored `ISign` data or a dimensionless arm-share/degree `SIGNS` recipe, shared once per draw via `posed`, and emits only public gesture, posture, reach, passage, contact and attention declarations with symbolic timing and zero local arithmetic or physics.
 
-Joints and face run through all signs in one `AutoMovieMotionPosture.play`. Every visit of every sign is a key there, so a channel that changes in one sign and stays in the next has one continuous row. A sign that does not name the channel keys it at 0. Channels that never change within a sign have a row of their own.
-
-Each sign counts from the moment at which the one before was left. The order, the passes, the stay and the way home are authored, and no transition is chosen by a distance between two poses.
-
-In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "the signs of a phrase come one after the other, and only a sign with a hand moves one" fails if a sign does not count from the end of the one before. "another sign can move the neck without freeing it during %i head cycles" fails if a sign leaves out a channel that another one moves. "a final tilt returns the raised palms to where they stood exactly once (both %s)" fails if the hands come home twice or not at all.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -32,13 +22,9 @@ In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "the signs
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Pointing is one `AutoMovieMotionGesture.gesture` with a single stroke: the hand in the shape for an index finger, a thumb, a gun or a palm, and aims toward the target. Only a thumb has a place, the height of the chest, with the other directions open.
+`point` composes one public `AutoMovieMotionGesture.gesture` from the caller's `toward`, `side`, `with`, `arrives`, `lasts`, `back`, `within`, optional `palmUp` and `stood`. The `with` discriminant (`index`, `palm`, `gun`, `thumb`) selects the corresponding dimensionless joint-angle finger shape via `POINTED[by]` and `grip.shape` in `src/internal/handling/grip.ts` and the pointing site (`Palm`, `ThumbTip`, `IndexTip`); return motion is omitted when `back` is `null` and upright palm alignment is emitted only for `"palm"`. No local arithmetic, target interpolation or physics occurs.
 
-The aim states that the axis of the hand looks at the target within the authored angle. An open palm has a second aim that turns it up toward a place above it, moved by the authored shift. Both are inputs of the gesture, and the direction exists only in the public aim.
-
-The hand goes back to its held place at the authored time, or stays with `null`. How the shoulder and elbow reach the line is left to the compiler.
-
-In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "pointing with the %s aims its own end at the place" fails if a shape aims by another part or if anything but a palm gets a second aim. "a pointing thumb shows the %s hand at chest height without fixing its reach" fails if an open direction is held. "pointing with an open palm aims world-up via an aligned palm frame" fails if the upward direction is not the authored shift.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -46,12 +32,9 @@ In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "pointing 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Showing a size is one `AutoMovieMotionGesture.gesture`: both palms face each other at the authored distance, one stroke for each size, and both return together.
+`size` composes one public `AutoMovieMotionGesture.gesture` with one or two strokes (`to` omitted when absent) and optional returns (`back === null` omits returns). Authored `place.up` and `place.ahead` are scaled symbolically by `limbsOf(body).armSpan` through `sized.of` and `sharedNumber`, `metres` is halved symbolically via `sum({ value: distance, factor: 0.5 })` inside `grip.placeFor`, and authored `fingers: grip.Shape` emits dimensionless joint-angle bends through `grip.shape` in `src/internal/handling/grip.ts`. No local arithmetic or physics occurs.
 
-The distance is a declared length that each hand gets with its half and its sign, about an authored middle. The second hand arrives home with the first, because it names the arrival of that return.
-
-A size that changes is a further stroke with its own authored time. The function does not measure the thing whose size is shown.
-
-In `src/templates/expression/expressive/AutoMovieMotionSign.test.ts`, "a size is half of its metres to each side of the chest, and passes to the next one without a rest" fails if a palm gets another share or the wrong side. "point and a single size return to the stated palms unless asked to stay" fails if a size without a second one states a further stroke, or if `null` brings the hands back.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

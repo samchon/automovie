@@ -35,9 +35,8 @@ describe("Stance templates under a manner", (): void => {
         loads: span(0.4, "still", "loads"),
         swings: { ...span(0.6, "loads", down), per: "body" },
       },
-      cut: ["loads", up, "leftSole"],
-      act: (who, { loads, swings }, stop) => {
-        const start = { ...stop, id: actOf(who), body: who, from: STAGE_START, still: 0.3, lift: 0.06 };
+      act: (who, { loads, swings }) => {
+        const start = { id: actOf(who), body: who, from: STAGE_START, still: 0.3, lift: 0.06 };
         const half = { type: "sum", terms: [{ value: swings, factor: 0.5 }] } as const;
         return [into ? AutoMovieMotionStance.into({
           ...start, first: "left", left: { z: 0.2 },
@@ -73,9 +72,8 @@ describe("Stance templates under a manner", (): void => {
         loads: tapSpan(0.3, "still", "over"),
         settles: tapSpan(0.5, last, "home"),
       },
-      cut: ["over", "up0", "rightToePads"],
-      act: (who, times, stop) => [AutoMovieMotionStance.tap({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, side: "right", count: 2, cycle: 0.4, overlap: 0.2, ...times,
+      act: (who, times) => [AutoMovieMotionStance.tap({
+        id: actOf(who), from: STAGE_START, body: who, side: "right", count: 2, cycle: 0.4, overlap: 0.2, ...times,
         ...(by === "toes" ? { with: by, heelShare: 0.25, lifts: 0.045 } : { with: by, rests: 0.15, lifts: 0.15 }),
       })],
       holds: (played, who) => {

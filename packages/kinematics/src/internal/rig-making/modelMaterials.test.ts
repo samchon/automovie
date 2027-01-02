@@ -81,34 +81,21 @@ describe("The materials of a model", (): void => {
     }
   });
 
-  test("a directionless drag measurement reports its failure and preserves the usable links", () => {
+  test("aerodynamic drag and rolling resistance physics metadata are omitted in pure kinematic rigs", () => {
     const source = modelSource({
       fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
     });
     const first = AutoMovieKinematicsRigMaking.model(source);
-    const invalid = AutoMovieKinematicsRigMaking.model({
+    const withDrag = AutoMovieKinematicsRigMaking.model({
       ...source, drag: { coefficient: 1, area: 1, out: { x: 0, y: 0, z: 0 } },
     });
-    assert.equal(invalid.success, false);
-    assert.deepEqual(invalid.errors.map(({ kind, value }) => [kind, value]), [["range", [0, 0, 0]]]);
-    assert.deepEqual(invalid.value.links, first.value.links);
-    assert.deepEqual(AutoMovieKinematicsRigMaking.model(source), first);
-  });
+    assert.equal(withDrag.success, true);
+    assert.deepEqual(withDrag.value.links, first.value.links);
+    assert.deepEqual(withDrag.value.materials, first.value.materials);
 
-  test("keeps zero rolling resistance and reports a rejected coefficient once", (): void => {
-    const source = modelSource({
-      fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
-      outcome: { rolling: 0 },
-    });
-    const zero = AutoMovieKinematicsRigMaking.model(source);
-    assert.equal(zero.value.materials?.[0]?.rolling, 0);
-    const invalid = AutoMovieKinematicsRigMaking.model({ ...source, outcome: { rolling: -1 } });
-    assert.deepEqual(AutoMovieKinematicsRigMaking.model(source), zero);
-    assert.equal(invalid.success, false);
-    assert.deepEqual(invalid.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
-      ["range", ["outcome", "rolling"], -1],
-    ]);
-    assert.equal(invalid.value.materials?.[0]?.rolling, undefined);
+    const withRolling = AutoMovieKinematicsRigMaking.model({ ...source, outcome: { rolling: 0.05 } });
+    assert.equal(withRolling.success, true);
+    assert.equal(withRolling.value.materials?.[0]?.rolling, undefined);
   });
 
   test("state each measured pair once and leave what nobody measured unknown", (): void => {

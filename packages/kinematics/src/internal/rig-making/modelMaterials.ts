@@ -6,12 +6,9 @@ import type {
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
 } from "@automovie/interface";
-import { AutoMoviePhysicsRollingResistance } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
-import { rigProperty } from "./rigProperty";
-import { soleSphere } from "./soleSphere";
 
 /**
  * Make a material for each surface that the solids, the loose parts and the sites of a model name.
@@ -73,18 +70,8 @@ export function modelMaterials(
             ],
     ),
   );
-  const radius: number | null = soleSphere(links);
-  const share: number | undefined = source.outcome?.rolling;
-  const rolling: number | null = radius === null || share === undefined
-    ? null
-    : rigProperty(
-        report,
-        ["outcome", "rolling"],
-        AutoMoviePhysicsRollingResistance.leverArm({
-          coefficient: share,
-          radius,
-        }),
-      );
+  const rolling: number | null = null;
+  void report;
   const stated: Set<string> = new Set();
   return [...ids].map((id): IAutoMovieRigMaterial => {
     const substance: IAutoMovieModelSubstance | undefined = Object.hasOwn(source.substances, id)

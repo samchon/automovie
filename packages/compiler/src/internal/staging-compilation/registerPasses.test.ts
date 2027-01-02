@@ -2528,3 +2528,96 @@ test.each([10, 20])("a free flight split by one impulse retains two arcs over %i
     session.close();
   }
 });
+
+test("pure animation compilation keeps physics-only, clearance, surface and load records unregistered", () => {
+  const executed: string[] = [];
+  const database = createDatabase({
+    observe({ type, name }) {
+      if (type === "execute" || type === "reuse" || type === "service") executed.push(name);
+    },
+  });
+  try {
+    const records = AutoMovieCompilerRecording.create({ registry: database });
+    const register = registerPasses(records);
+    const staging: IAutoMovieStaging = {
+      type: "staging",
+      id: "pure-anim",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: 0, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "stop" },
+      bodies: [
+        {
+          id: "a",
+          rig: { ...HINGED, links: HINGED.links.map((link) => ({ ...link, solids: [] })) },
+          fixed: true,
+          start: { in: { type: "world" }, place: origin },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 1 } },
+        {
+          type: "base",
+          id: "turn",
+          body: "a",
+          pace: { type: "eased" },
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "start" },
+            to: { type: "instant", id: "stop" },
+          },
+          keys: [
+            { at: { type: "instant", id: "start" }, values: [{ of: "hinge", axis: "turn", value: 0 }] },
+            { at: { type: "instant", id: "stop" }, values: [{ of: "hinge", axis: "turn", value: 30 }] },
+          ],
+        },
+      ],
+    };
+    const played = read(database, (context) => {
+      const passes = register(context);
+      const built = AutoMovieKinematicsStagingPlaying.play({
+        passes,
+        staging,
+        continues: null,
+        rig: () => assert.fail("Inline rig."),
+      });
+      assert.ok(built.success);
+      return AutoMovieKinematicsStagingPlaying.report(passes, built.value);
+    });
+    assert.equal(played.findings.length, 0);
+    for (const absent of [
+      "mass", "flight", "loose", "lag",
+      "rigClearance", "clearanceBodies", "clearanceAssembly",
+      "lines", "gaps", "canonicalLines", "canonicalLineList",
+      "poseSurfaces", "loadReader",
+    ]) {
+      const fullName = `stagingCompilation.${absent}`;
+      assert.equal(database.store.queries.has(fullName), false, `query ${fullName} should stay unregistered`);
+      assert.equal(executed.includes(fullName), false, `event ${fullName} should not fire`);
+    }
+  } finally {
+    database.close();
+  }
+});
+
+test("poseFor reuses detached poseScope across alternating narrowed multi-actor scopes", () => {
+  const session = open();
+  try {
+    const first = openStaging(session, 20).staging;
+    const second = openStaging(session, 40).staging;
+    session.ask((passes) => {
+      for (let i = 0; i < 6; ++i) {
+        const staging = i % 2 === 0 ? { ...first } : { ...second };
+        const props = poseInput(staging, Float64Array.of(i));
+        const actual = passes.solvePose(`alt/${i}`, props);
+        assert.deepEqual(actual, AutoMovieKinematicsPoseSolve.solve(props));
+      }
+    });
+    assert.equal(session.count("execute", "poseScope"), 2);
+    assert.equal(session.count("reuse", "poseScope"), 0);
+    assert.equal(session.count("execute", "pose"), 6);
+  } finally {
+    session.close();
+  }
+});

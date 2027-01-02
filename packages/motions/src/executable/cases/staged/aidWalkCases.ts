@@ -181,7 +181,7 @@ function rolled(sits: boolean): IStagedCase {
           beat("sits", 0.6, { root: hips({ x: 0, y: -0.27, z: WAY + BEFORE - 0.05 }) }), beat("rests", 0.5, { root: hips({ x: 0, y: -0.27, z: WAY + BEFORE - 0.05 }) }),
         ] : [])],
         contacts: [...walked.contacts(null), ...(sits ? [{ a: onPart("rollator", "seat"), b: onPart("a", "seat"), hold: SEATED, from: "sits", to: null, sets: null }] : [])],
-        balanced: sits ? walked.balanced.slice(0, 1) : walked.balanced,
+        balanced: sits ? walked.balanced?.slice(0, 1) : walked.balanced,
       }),
       ...(sits ? [bodySeen.apart("seat", onPart("rollator", "seat"), "goes/rests", { most: 0.12 })] : []),
     ],

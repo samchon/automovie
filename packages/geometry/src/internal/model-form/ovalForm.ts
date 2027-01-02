@@ -21,7 +21,10 @@ import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
 
 /** Keep both equators in the single convex body. Each non-flat end terminates at one pole. */
-export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
+export function ovalForm(
+  shape: IAutoMovieModelShapeOval,
+  moments: boolean = true,
+): IModelForm {
   const { from, to } = shape;
   const a = { x: 0, y: 0, z: 0, ...from.offset };
   const b = { x: 0, y: 0, z: 0, ...to.offset };
@@ -68,9 +71,9 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
       Math.abs(translation.z) === Infinity))
     throw new RangeError("The shifted oval centre is outside the coordinate range.");
   const form: IModelForm = {
-    ...convexForm(points),
+    ...convexForm(points, moments),
     // Facets that nobody stated only draw the round bar.
-    ...((shape.sides ?? shape.latitudes) === undefined &&
+    ...(moments && (shape.sides ?? shape.latitudes) === undefined &&
       ovalMatter(across, along, span, [depths[0]!, depths[1]!])),
     frame: shift ? { ...frame, translation } : frame,
   };

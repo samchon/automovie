@@ -31,6 +31,7 @@ export function meshForm(
   shape: Extract<IAutoMovieModelShape, { type: "sheet" | "mesh" | "revolution" }>,
   solid?: (field: string, reason: string) => void,
   tell?: (field: string, reason: string) => void,
+  moments: boolean = true,
 ): IModelForm {
   const budget = { vertices: Math.floor(0xffffffff / 3), indices: 0xffffffff };
   let mesh: IAutoMovieMesh;
@@ -87,7 +88,7 @@ export function meshForm(
     for (let i: number = 0; i < pos.length; ++i)
       reach = Math.max(reach, Math.abs(pos[i]!));
     // Retain the exact signed volume check wherever its direct sum could overflow.
-    separated = 12 * reach * reach * reach * triCount < Infinity;
+    separated = !moments || 12 * reach * reach * reach * triCount < Infinity;
     // Two points welded to one representative differ by at most two
     // weld distances on each axis. Double that bound to cover subtraction
     // rounding, including a subnormal distance.
@@ -144,11 +145,21 @@ export function meshForm(
     mesh = { ...mesh, indices: Uint32Array.from(keptIndices) };
   if (separated && dropped === 0) return drawingOf(mesh);
   let welded = weldMeshCorners(mesh, "model form");
-  let topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
-  if (topology.degenerate > 0) {
-    const badSet: ReadonlySet<number> = new Set(topology.degenerateTriangles);
+  let topology: IAutoMovieMeshTopology | undefined = moments
+    ? inspectMeshTopology(mesh, welded)
+    : undefined;
+  const degenerateCount: number = topology
+    ? topology.degenerate
+    : welded.degenerate.length;
+  if (degenerateCount > 0) {
+    const badSet: ReadonlySet<number> = new Set(
+      topology ? topology.degenerateTriangles : welded.degenerate,
+    );
+    const totalTriangles: number = topology
+      ? topology.triangles
+      : welded.indices.length / 3;
     const cleanIndices: number[] = [];
-    for (let i: number = 0; i < topology.triangles; ++i) {
+    for (let i: number = 0; i < totalTriangles; ++i) {
       if (badSet.has(i)) {
         ++dropped;
         tell?.("mesh", `Triangle ${keptOriginals[i] ?? i} is degenerate, so it is skipped`);
@@ -160,9 +171,12 @@ export function meshForm(
       throw new RangeError("A surface needs triangles with an area");
     mesh = { ...mesh, indices: Uint32Array.from(cleanIndices) };
     welded = weldMeshCorners(mesh, "model form");
-    topology = inspectMeshTopology(mesh, welded);
+    if (moments) topology = inspectMeshTopology(mesh, welded);
   }
-  if (!topology.triangles)
+  const survivingTriangles: number = topology
+    ? topology.triangles
+    : welded.indices.length / 3;
+  if (!survivingTriangles)
     throw new RangeError("A surface needs triangles with an area");
   const drawing: IModelForm = drawingOf(mesh);
   if (dropped > 0 || !solid || shape.type !== "mesh") return drawing;
@@ -171,8 +185,28 @@ export function meshForm(
     return drawing;
   };
   // Only a volume needs a manifold, which watertight says too. Closed pieces of a drawn surface may touch along an edge or a face.
-  if (!topology.watertight || topology.volume <= 0)
-    return only("Its triangles are not a closed shell that faces outward");
+  if (topology !== undefined) {
+    if (!topology.watertight || topology.volume <= 0)
+      return only("Its triangles are not a closed shell that faces outward");
+  } else {
+    const edgeKey = createMeshEdgeKey(welded.identities);
+    const undirected: Map<number | string, number> = new Map();
+    for (let i: number = 0; i < welded.corners.length; i += 3) {
+      const c0: number = welded.corners[i]!;
+      if (c0 < 0) continue;
+      const c1: number = welded.corners[i + 1]!;
+      const c2: number = welded.corners[i + 2]!;
+      for (const [u, v] of [[c0, c1], [c1, c2], [c2, c0]] as const) {
+        const edge = u < v ? edgeKey(u, v) : edgeKey(v, u);
+        undirected.set(edge, (undirected.get(edge) ?? 0) + 1);
+      }
+    }
+    if (undirected.size === 0)
+      return only("Its triangles are not a closed shell that faces outward");
+    for (const count of undirected.values())
+      if (count !== 2)
+        return only("Its triangles are not a closed shell that faces outward");
+  }
   // A closed two-manifold has exactly one incidence of each directed edge.
   const key = createMeshEdgeKey(welded.identities);
   const directed: Set<number | string> = new Set();
@@ -189,7 +223,7 @@ export function meshForm(
   const points: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < mesh.positions.length; i += 3)
     points.push({ x: mesh.positions[i]!, y: mesh.positions[i + 1]!, z: mesh.positions[i + 2]! });
-  const form: IModelForm = convexForm(points);
+  const form: IModelForm = convexForm(points, moments);
   const hull = form.cell!.hull;
   const hullFaces = hull.faces;
   const hullTol: number = hull.tolerance;
@@ -206,6 +240,7 @@ export function meshForm(
       list.push(f);
     }
   }
+  let inward: boolean = false;
   const onHullFace = (
     faceIndex: number,
     p0: IAutoMovieVector3,
@@ -213,11 +248,27 @@ export function meshForm(
     p2: IAutoMovieVector3,
   ): boolean => {
     const { normal, offset } = hullFaces[faceIndex]!;
-    return (
-      Math.abs(normal.x * p0.x + normal.y * p0.y + normal.z * p0.z - offset) <= hullTol &&
-      Math.abs(normal.x * p1.x + normal.y * p1.y + normal.z * p1.z - offset) <= hullTol &&
-      Math.abs(normal.x * p2.x + normal.y * p2.y + normal.z * p2.z - offset) <= hullTol
-    );
+    if (
+      Math.abs(normal.x * p0.x + normal.y * p0.y + normal.z * p0.z - offset) > hullTol ||
+      Math.abs(normal.x * p1.x + normal.y * p1.y + normal.z * p1.z - offset) > hullTol ||
+      Math.abs(normal.x * p2.x + normal.y * p2.y + normal.z * p2.z - offset) > hullTol
+    )
+      return false;
+    if (!moments) {
+      const ax: number = p1.x - p0.x;
+      const ay: number = p1.y - p0.y;
+      const az: number = p1.z - p0.z;
+      const bx: number = p2.x - p0.x;
+      const by: number = p2.y - p0.y;
+      const bz: number = p2.z - p0.z;
+      if (
+        (ay * bz - az * by) * normal.x +
+        (az * bx - ax * bz) * normal.y +
+        (ax * by - ay * bx) * normal.z <= 0
+      )
+        inward = true;
+    }
+    return true;
   };
   // Every oriented triangle must lie in one actual supporting plane. Merely
   // finding a hull of all vertices would silently fill a concavity.
@@ -269,6 +320,8 @@ export function meshForm(
     if (!matched)
       return only("Its shell is not convex, and only convex shells are solids");
   }
+  if (inward)
+    return only("Its triangles are not a closed shell that faces outward");
   return { ...form, geometry: { type: "mesh", mesh } };
 
   function apart(i: number, j: number): boolean {

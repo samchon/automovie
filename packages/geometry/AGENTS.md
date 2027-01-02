@@ -1,10 +1,12 @@
 # Geometry
 
+AutoMovie is an animator. Supply shapes, frames and point queries for animation. Build rigs without volume, mass or inertia calculations, even for individual parts.
+
 Keep deterministic binary64 math, shapes, static spatial queries, model and space assembly, and headless records shared below Render in `@automovie/geometry`.
 
-Check [package boundaries](.agents/skills/mission/ownership.md) for anatomy, simulation, rendering, loudness and session storage.
+Check [package boundaries](.agents/skills/mission/ownership.md) for anatomy, path measurements, rendering, loudness and session storage.
 
-For each operation, check [generality and dependencies](.agents/skills/mission/operations.md) and [which geometry and mass properties to compute](.agents/skills/mission/demand.md).
+For each operation, check [generality and dependencies](.agents/skills/mission/operations.md) and [which shapes and frames to compute](.agents/skills/mission/demand.md).
 
 | Task | Skill |
 | --- | --- |

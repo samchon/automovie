@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -115,7 +116,10 @@ export function declareRitualPropsPart(
       },
     };
     const inset = (share: number) => {
-      const x: Measure = AutoMovieArchetypeMeasure.product([0.5 - share, width]);
+      const x: Measure = AutoMovieArchetypeMeasure.product([
+        AutoMovieArchetypeMeasure.difference(0.5, share),
+        width,
+      ]);
       const y: Measure = AutoMovieArchetypeMeasure.difference(half, AutoMovieArchetypeMeasure.product([share, width]));
       const nx: Measure = AutoMovieArchetypeMeasure.product([-1, x]);
       const ny: Measure = AutoMovieArchetypeMeasure.product([-1, y]);
@@ -158,49 +162,49 @@ export function declareRitualPropsPart(
     const fringeLen: Measure = AutoMovieArchetypeMeasure.product([build.tassels.length, length]);
     const tasselRoot: Measure = AutoMovieArchetypeMeasure.product([build.tassels.root, fringeLen]);
     const tasselCount: number = build.tassels.count;
-    const tasselStep: Measure = Number.isSafeInteger(tasselCount) && tasselCount > 0
+    const validTassels: boolean = Number.isSafeInteger(tasselCount) && tasselCount > 0;
+    const tasselStep: Measure = validTassels
       ? AutoMovieArchetypeMeasure.ratio(width, tasselCount)
       : width;
-    const tasselHalf: Measure = AutoMovieArchetypeMeasure.product([0.5 * build.tassels.width, tasselStep]);
-    const combOuter =
-      Number.isSafeInteger(tasselCount) && tasselCount > 0
-        ? [
-            { x: AutoMovieArchetypeMeasure.product([-0.5, width]), y: 0 },
-            { x: AutoMovieArchetypeMeasure.product([0.5, width]), y: 0 },
-            ...Array.from({ length: tasselCount }, (_, index) => {
-              const rev: number = tasselCount - 1 - index;
-              const cx: Measure = AutoMovieArchetypeMeasure.difference(
-                AutoMovieArchetypeMeasure.product([rev + 0.5, tasselStep]),
-                AutoMovieArchetypeMeasure.product([0.5, width]),
-              );
-              const left: Measure = AutoMovieArchetypeMeasure.difference(cx, tasselHalf);
-              const right: Measure = AutoMovieArchetypeMeasure.sum([cx, tasselHalf]);
-              return [
-                { x: right, y: tasselRoot },
-                { x: right, y: fringeLen },
-                { x: left, y: fringeLen },
-                { x: left, y: tasselRoot },
-              ];
-            }).flat(),
-          ]
-        : [];
-    const fringeLeaf: IAutoMoviePartLeaf =
-      combOuter.length > 0
-        ? AutoMovieArchetypePart.leaf({
-            element: {
-              ...matterOf("fabric", allocated, colors.tassels, PILE_KG_PER_M3),
-              shape: { type: "extrusion", outer: combOuter, depth: fringeThick },
-            },
-            ports: { base: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } } },
-          })
-        : AutoMovieArchetypeBlock.part({
-            matter: matterOf("fabric", allocated, colors.tassels, PILE_KG_PER_M3),
-            width,
-            height: fringeThick,
-            depth: fringeLen,
-          });
-    const figY: Measure = AutoMovieArchetypeMeasure.product([1 + FIGURE.over - 0.5 * FIGURE.thick, thickness]);
-    const fringeZ: Measure = combOuter.length > 0 ? half : AutoMovieArchetypeMeasure.sum([half, AutoMovieArchetypeMeasure.product([0.5, fringeLen])]);
+    const tasselHalf: Measure = AutoMovieArchetypeMeasure.product([0.5, build.tassels.width, tasselStep]);
+    const combOuter = validTassels
+      ? [
+          { x: AutoMovieArchetypeMeasure.product([-0.5, width]), y: 0 },
+          { x: AutoMovieArchetypeMeasure.product([0.5, width]), y: 0 },
+          ...Array.from({ length: tasselCount }, (_, index) => {
+            const rev: number = tasselCount - 1 - index;
+            const cx: Measure = AutoMovieArchetypeMeasure.difference(
+              AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sum([rev, 0.5]), tasselStep]),
+              AutoMovieArchetypeMeasure.product([0.5, width]),
+            );
+            const left: Measure = AutoMovieArchetypeMeasure.difference(cx, tasselHalf);
+            const right: Measure = AutoMovieArchetypeMeasure.sum([cx, tasselHalf]);
+            return [
+              { x: right, y: tasselRoot },
+              { x: right, y: fringeLen },
+              { x: left, y: fringeLen },
+              { x: left, y: tasselRoot },
+            ];
+          }).flat(),
+        ]
+      : [];
+    const fringeLeaf: IAutoMoviePartLeaf | undefined = validTassels
+      ? AutoMovieArchetypePart.leaf({
+          element: {
+            ...matterOf("fabric", allocated, colors.tassels, PILE_KG_PER_M3),
+            shape: { type: "extrusion", outer: combOuter, depth: fringeThick },
+          },
+          ports: { base: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } } },
+        })
+      : undefined;
+    const figY: Measure = AutoMovieArchetypeMeasure.product([
+      AutoMovieArchetypeMeasure.difference(
+        AutoMovieArchetypeMeasure.sum([1, FIGURE.over]),
+        AutoMovieArchetypeMeasure.product([0.5, FIGURE.thick]),
+      ),
+      thickness,
+    ]);
+    const fringeZ: Measure = half;
     const rig = AutoMovieArchetypePart.frame({
       floor: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
       figMount: { accepts: "support", frame: { type: "facing", xyz: [0, figY, 0], out: [0, 0, -1], along: [1, 0, 0] } },
@@ -212,7 +216,7 @@ export function declareRitualPropsPart(
       mat: AutoMovieArchetypePart.use(matLeaf),
       border: AutoMovieArchetypePart.use(borderLeaf),
       arch: AutoMovieArchetypePart.use(archLeaf),
-      ...(build.tassels.count > 0
+      ...(fringeLeaf !== undefined
         ? {
             fringeNear: AutoMovieArchetypePart.use(fringeLeaf),
             fringeFar: AutoMovieArchetypePart.use(fringeLeaf),
@@ -223,15 +227,24 @@ export function declareRitualPropsPart(
       mat: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "floor"), AutoMovieArchetypePart.ref("mat", "base")),
       border: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "figMount"), AutoMovieArchetypePart.ref("border", "base")),
       arch: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "figMount"), AutoMovieArchetypePart.ref("arch", "base")),
-      ...(build.tassels.count > 0
+      ...(fringeLeaf !== undefined
         ? {
             fringeNear: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "fringeNear"), AutoMovieArchetypePart.ref("fringeNear", "base")),
             fringeFar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "fringeFar"), AutoMovieArchetypePart.ref("fringeFar", "base")),
           }
         : {}),
     };
+    const prayerMatDraw = AutoMovieArchetypeDraw.draw<"tassels">({
+      family: "ritualProps",
+      units: { tassels: "" },
+      fixed: { tassels: tasselCount },
+      limits: {
+        tassels: AutoMovieArchetypeDraw.limitCount(0, "Prayer mat tassel count is a whole number."),
+      },
+    });
     return AutoMovieArchetypePart.assemble({
       base: "rig",
+      draw: prayerMatDraw,
       ...(totalKg === undefined ? {} : { totalKg }),
       uses,
       joins,

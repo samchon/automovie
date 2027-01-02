@@ -11,8 +11,6 @@ import type { Measure } from "./Measure";
 import { POT_WALL } from "./POT_WALL";
 import { matterOf } from "./matterOf";
 
-const LID_PLATE: number = 0.0015;
-
 /** Declare a pot lid standing on its lip, with knob and downward `seat` site. */
 export function declarePotLidPart(
   params: AutoMovieArchetypeCookingPot.ILidPartParams,
@@ -21,7 +19,7 @@ export function declarePotLidPart(
   const defaultColors: AutoMovieArchetypeCookingPot.IColors = COOKING_POT_COLORS.saucepan;
   const kind: AutoMovieArchetypeMatter.Kind = params.matter ?? "steel";
   const lip: Measure = params.lip ?? build.lip;
-  const plateThick: Measure = params.plate ?? LID_PLATE;
+  const plateThick: Measure = params.plate ?? build.plate;
   const wall: Measure = params.wall ?? POT_WALL.wall;
   const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, params.diameter]);
   const outer: Measure = AutoMovieArchetypeMeasure.difference(

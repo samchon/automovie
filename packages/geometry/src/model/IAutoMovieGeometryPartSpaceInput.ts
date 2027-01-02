@@ -19,8 +19,13 @@ export interface IAutoMovieGeometryPartSpaceInput {
    */
   readonly previous?: IAutoMovieGeometryPartSpaceCompiled;
 
-  /** Leave mass products to finishPartMass when only placement is needed. */
-  readonly mass?: "omit";
+  /**
+   * Control physical mass assembly for part occurrences in the space:
+   * - `"omit"`: defer mass aggregation to `finishPartMass` while retaining `deferredMass`.
+   * - `"rig"`: pure geometric rig and placement projection skipping all volume, centroid,
+   *   mass and inertia calculations on every part occurrence.
+   */
+  readonly mass?: "omit" | "rig";
 
   /**
    * Supply the settled assembly for this exact bound use and occurrence path,

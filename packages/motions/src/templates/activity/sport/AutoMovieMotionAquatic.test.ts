@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { compileActs } from "../../../internal/test/staging/compileActs";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
@@ -46,7 +47,7 @@ function placeSwimmer(stature: number): IAutoMovieStagingBody {
   };
 }
 
-function tread(stature: number, sign: 1 | -1 = 1) {
+function tread(stature: number, period: number = 0.52, sign: 1 | -1 = 1) {
   const limb = (id: string, phase: number, curves: AutoMovieMotionAquatic.IKick | AutoMovieMotionAquatic.IScull): AutoMovieMotionAquatic.ITreadWater.ILimb => {
     const [first, ...others] = Object.entries(curves).map(([name, curve]: [string, AutoMovieMotionAquatic.ICurve]) => ({ of: `${id}-${name}`, sign, curve }));
     assert.ok(first);
@@ -57,7 +58,7 @@ function tread(stature: number, sign: 1 | -1 = 1) {
     statements: [AutoMovieMotionAquatic.treadWater({
       id: "treads", from: STAGE_START, body: "swimmer", cycles: 5, ramp: 0.3,
       stays: { frame: onPart("swimmer", "crown"), in: { type: "world" }, place: { x: 0, y: stature, z: 0 }, spread: { distance: 0.01, angle: 5 } },
-      period: { type: "pendulum", as: "time", length: { type: "length", from: onPart("swimmer", "soles"), to: onPart("swimmer", "crown"), share: 1 }, share: AutoMovieMotionAquatic.CYCLE },
+      period,
       limbs: [limb("left", 0, KICK), limb("right", 0.5, KICK), limb("leftArm", 0, SCULL), limb("rightArm", 0, SCULL)],
     })],
   });
@@ -197,11 +198,21 @@ describe("A body that treads water", (): void => {
     for (const t of [0.25, end / 2, end - 0.25]) assertNear(played.value("swimmer", "left-kneeFlexion", t), -22, "held mean", 0.5);
   });
 
-  test("the cycle is the measured one at the measured stature and grows with the root of the stature", (): void => {
-    // Gomes et al. 2014: 0.52 s at 1.52 m. Four times the length swings twice as slowly.
-    assertNear(tread(1.52).second("treads/end"), 5 * 0.52, "measured stature", 0.002);
-    assertNear(tread(0.38).second("treads/end"), 5 * 0.26, "a quarter of it", 0.002);
-    assertNear(tread(1.95).second("treads/end"), 5 * 0.589, "a tall swimmer", 0.003);
+  test("the cycle retimes directly with authored periods and rejects gravity-derived pendulum timing", (): void => {
+    assertNear(tread(1.52, 0.52).second("treads/end"), 5 * 0.52, "measured period", 0.002);
+    assertNear(tread(0.38, 0.26).second("treads/end"), 5 * 0.26, "faster authored period", 0.002);
+    assertNear(tread(1.95, 0.589).second("treads/end"), 5 * 0.589, "slower authored period", 0.003);
+    const rejected = compileActs({
+      seconds: 4, bodies: [placeSwimmer(1.52)],
+      statements: [AutoMovieMotionAquatic.treadWater({
+        id: "treads", from: STAGE_START, body: "swimmer", cycles: 5, ramp: 0.3,
+        stays: { frame: onPart("swimmer", "crown"), in: { type: "world" }, place: { x: 0, y: 1.52, z: 0 }, spread: { distance: 0.01, angle: 5 } },
+        period: { type: "pendulum", as: "time", length: { type: "length", from: onPart("swimmer", "soles"), to: onPart("swimmer", "crown"), share: 1 }, share: AutoMovieMotionAquatic.CYCLE },
+        limbs: [{ id: "left", phase: 0, joints: [{ of: "left-kneeFlexion", sign: 1, curve: KICK.kneeFlexion }] }],
+      })],
+    });
+    assert.equal(rejected.success, false);
+    assert.ok(rejected.errors.some(({ kind, reason }) => kind === "unsupported" && reason.includes("pendulum")));
   });
 
   test("the knees bend in opposite phases and both hands scull together", (): void => {
@@ -217,7 +228,7 @@ describe("A body that treads water", (): void => {
   });
 
   test("a rig whose coordinates grow the other way is mirrored in its values", (): void => {
-    const [plain, turned] = [tread(1.52), tread(1.52, -1)];
+    const [plain, turned] = [tread(1.52, 0.52, 1), tread(1.52, 0.52, -1)];
     for (const joint of ["left-kneeFlexion", "right-hipTwist", "leftArm-shoulderAbduction"])
       assertNear(turned.value("swimmer", joint, 1.17), -plain.value("swimmer", joint, 1.17), joint, 0.5);
   });

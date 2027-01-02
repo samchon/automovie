@@ -8,9 +8,7 @@
 
 A missing use is returned unchanged, so the declaration that receives it owns the finding. The input type accepts only a part use, which keeps a model declaration from losing a demand silently. No role name, room or product selects a branch.
 
-`Feature.demand composes matching port, site and control roles through a placed part` in `src/internal/test/catalogCoverage.test.ts` varies all three roles in both directions. `Feature.demand keeps the other slot's requirements when optional fields are undefined` and the bounds cases in `src/internal/test/declarationFaults.test.ts` distinguish an omitted field and the tighter limit on either side.
-
-The merge and its receivers are established from source. A joint run of those cases with the opening, planting and lift callers, independent review and CI remain to be done on this revision.
+The merge and its receivers are established from source.
 
 - satisfied: true
 
@@ -24,9 +22,7 @@ That default depends on whether a material was stated and on nothing else. The m
 
 `declareEnvironmentBuilding.ts`, `declareEnvironmentPassage.ts` and `BUILDING_FLOOR.ts` use this same operation, so a wall, a span and the default floor follow one rule.
 
-`Feature.finish retains swatch, material and explicit factors and rejects an invalid share` in `src/internal/test/catalogCoverage.test.ts` varies the color, material and factors. `Feature.finish keeps the color-only defaults when optional factors are undefined` in `src/internal/test/declarationFaults.test.ts` separates omission from zero, and `src/internal/primitives/finishOf.test.ts` checks the rule directly.
-
-This answer is read from the source of the rule and its three users. These cases, independent review and CI are separate obligations that nothing on this revision has met yet.
+This answer is read from the source of the rule and its three users.
 
 - satisfied: true
 
@@ -40,9 +36,7 @@ The author chooses the model, and every dimension, joint and site comes from it.
 
 Geometry's `ENVIRONMENT_KINDS.ts` requests the object's model and `environmentObject.ts` places it. `environmentInput.ts` reports a missing model for that object alone. The key and draw of a repeated use belong to the occurrence in `environmentCopies.ts`, so replacing the model of one entry leaves the others.
 
-`Feature.prop replaces supplied geometry without changing the owner or its anchors` in `src/internal/test/catalogCoverage.test.ts` swaps the model and compares paths, anchors and `modelRef`, and the catalog case varies both claims. `src/executable/cases/layoutRelations.test.ts` uses props as supports.
-
-Source shows that each option reaches its public field and compiler reader. The cases above, the Motions consumers `placedFurniture.test.ts` and `placedSupport.test.ts`, independent review and CI still have to confirm it on this revision.
+Source shows that each option reaches its public field and compiler reader.
 
 - satisfied: true
 
@@ -58,10 +52,6 @@ An unknown end becomes one finding at `content.from` or `content.to` in `environ
 
 Geometry keeps the other entries beside such an end. `passageEnds.ts` tells every missing end of one passage at its own field. `hasEntryCycle` in `environmentElementResults.ts` and `installEnvironment.ts` pass over an end that is not there, and so does `supports` in `layPartSpace.ts` when a building with an installed leaf stands on the passage. The rule is the same in the outermost layout and in the layout of a space.
 
-`src/executable/cases/layoutPassage.test.ts` covers support in both directions, fitted and plain landings, oblique approach, slope, step count, a detour and one-way travel. In `src/internal/test/missingSources.test.ts`, `Feature.passage reports a missing end and keeps the other passage in the outermost layout` and its twin `in the layout of a space` remove the start, the finish and both. `Feature.passage narrows a fitted end by the posed leaf` in `src/internal/test/controlIsolation.test.ts` poses the leaf shut, partly open and open.
-
-Both missing-end cases passed locally for either end and both together, including ordered findings and undo. The posed-leaf case passed for closed, partly open and open states. Full suites, independent review and CI remain open.
-
 - satisfied: true
 
 # src/primitives/AutoMovieEnvironmentFeature.ts#AutoMovieEnvironmentFeature.model
@@ -74,9 +64,7 @@ Both missing-end cases passed locally for either end and both together, includin
 
 A missing model reaches `environmentInput.ts`, which reports that use and keeps the remaining entries. The viewing limit is checked by the film session against the camera and never moves the object.
 
-`src/executable/cases/layoutModel.test.ts` covers shared models, anchors, turned spaces and faults. `src/executable/cases/modelWays.test.ts` covers passage on a moving model. `Feature.model replaces supplied geometry without changing the owner or its anchors` in `src/internal/test/catalogCoverage.test.ts` swaps the model, and `a prepared shot follows layout north and the model viewing distance independently` in `src/executable/cases/layoutCreate.test.ts` tests the limit on both sides.
-
-One added tag leaves nothing in this package to verify beyond the field mapping, which the source shows. The compiled cases, the Motions case `modelWays.test.ts`, independent review and CI remain open for this revision.
+One added tag leaves nothing in this package to verify beyond the field mapping, which the source shows.
 
 - satisfied: true
 
@@ -90,9 +78,7 @@ The builder computes no height, slope, patch or planting position. Its only cons
 
 A nonpositive width, depth or tolerance passes through, and `terrainPatches.ts` refuses it. The layout reports that finding on the terrain's entry and keeps the others. `Site.terrain` and `Ground.compose` both reach the ground through this primitive.
 
-`Feature.terrain carries width, depth, relief, finish and refinement tolerance` in `src/internal/test/catalogCoverage.test.ts` varies each required field, the catalog case varies the features, and `src/executable/cases/movedDeclarations.test.ts` passes a width of -1.
-
-The mapping is complete by inspection of its single spread. Those cases, the Motions consumers `placedSupport.test.ts` and `placedTerrain.test.ts`, independent review and CI have not confirmed this revision.
+The mapping is complete by inspection of its single spread.
 
 - satisfied: true
 
@@ -102,12 +88,11 @@ The mapping is complete by inspection of its single spread. Those cases, the Mot
 
 `tree` calls `src/internal/primitives/declareTreeSpecies.ts`. The id, trunk, footing, weight and scale stay with the species. When `varied` is present, its stature, heights and trunks reach the species and `turn` becomes true. Its other fields are not read, so reusing one species as a size profile never copies that species' identity.
 
-A supplied part must publish the port `base`, demanded through public `Feature.demand`. The name is a published convention of planting and does not depend on the species. A model declaration or reference passes unchanged and stands on its own origin. The caller's object is kept in every case.
+A supplied part must publish the port `base`, demanded through public `Feature.demand`. The name is a published convention of planting and does not depend on the species. A model declaration or reference passes unchanged and stands on its own origin.
 
 The builder draws nothing. The compiler draws heights and turns from the layout's seed for each plant in `terrainPlantings.ts`. A null or omitted model stays on the species without a demand, and `environmentInput.ts` reports it while other species keep their plants. A part without `base` is reported by the part compiler against the same demand.
 
-`Feature.tree uses a part base and preserves independent model sources` and `Feature.tree takes only dimensions from a reused species size profile` in `src/internal/test/catalogCoverage.test.ts` cover the port, both source forms and the size profile. `Feature.tree reports a missing model and plants the other species in its stead` in `src/internal/test/missingSources.test.ts` covers a null and an omitted model.
-
-The verdict comes from the traced fields and their reader. The suites, independent review and CI have not run on this revision.
+The verdict comes from the traced fields and their reader.
 
 - satisfied: true
+

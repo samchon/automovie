@@ -28,8 +28,21 @@ export class HumanSkinManifold {
 
   private tris: Uint32Array = new Uint32Array(INITIAL_TRI_CAP * 3);
   private tLen: number = 0; // number of indices (= 3 * triangleCount)
+  private readonly boundaries: Record<string, Int32Array> = {};
+  private readonly openBoundaries: Set<string> = new Set();
 
   private rightStart: number = -1;
+
+  /** Keep physical vertex IDs in anatomical traversal order for a closed rim. */
+  public recordBoundary(name: string, ids: readonly number[]): void {
+    this.boundaries[name] = Int32Array.from(ids);
+  }
+
+  /** Keep physical vertex IDs in anatomical traversal order for an open path. */
+  public recordPath(name: string, ids: readonly number[]): void {
+    this.recordBoundary(name, ids);
+    this.openBoundaries.add(name);
+  }
 
   /** Traverse the opposite boundary in the source sketch's order. */
   public beginRightRegion(left: readonly number[]): number[] {
@@ -197,6 +210,14 @@ export class HumanSkinManifold {
       tris[this.tLen++] = a;
       tris[this.tLen++] = c;
       tris[this.tLen++] = b;
+    }
+    for (const name of Object.keys(this.boundaries)) {
+      if (name.endsWith(".right") || this.boundaries[`${name}.right`] !== undefined) continue;
+      const ids: Int32Array = this.boundaries[name]!;
+      if (ids.some((v) => v >= vStart && v < vEnd)) {
+        this.boundaries[`${name}.right`] = ids.map((v) => mirror[v]!);
+        if (this.openBoundaries.has(name)) this.openBoundaries.add(`${name}.right`);
+      }
     }
   }
 
@@ -669,6 +690,8 @@ export class HumanSkinManifold {
     const base: Omit<IHumanSurface, "normals"> = {
       positions,
       indices,
+      boundaries: this.boundaries,
+      openBoundaries: [...this.openBoundaries].sort(),
       parts,
       owners,
       charts,

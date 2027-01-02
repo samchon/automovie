@@ -58,12 +58,16 @@ export function declarePruningShearsPart(
   const middle: M = AutoMovieArchetypeMeasure.product([0.5, handleThickness]);
   const head: M = AutoMovieArchetypeMeasure.product([mergedForm.boltHead, bladeThickness]);
   const tang: M = AutoMovieArchetypeMeasure.difference(handleLength, gripLength);
-  const tangWidth: M = AutoMovieArchetypeMeasure.product([2 * mergedForm.tang, handleWidth]);
-  const boltRadius: M = AutoMovieArchetypeMeasure.product([0.5 * mergedForm.bolt, bladeWidth]);
+  const tangWidth: M = AutoMovieArchetypeMeasure.product([2, mergedForm.tang, handleWidth]);
+  const boltRadius: M = AutoMovieArchetypeMeasure.product([0.5, mergedForm.bolt, bladeWidth]);
 
-  const steelBase = allocated ? AutoMovieArchetypeMatter.shared("steel") : AutoMovieArchetypeMatter.weighed("steel");
+  const steelBase = allocated
+    ? { ...AutoMovieArchetypeMatter.shared("steel"), weight: { type: "allocated" as const, density: mergedForm.steelDensity } }
+    : AutoMovieArchetypeMatter.weighed("steel");
   const gripMatter = {
-    ...(allocated ? AutoMovieArchetypeMatter.shared("plastic") : AutoMovieArchetypeMatter.weighed("plastic")),
+    ...(allocated
+      ? { ...AutoMovieArchetypeMatter.shared("plastic"), weight: { type: "allocated" as const, density: 1 } }
+      : AutoMovieArchetypeMatter.weighed("plastic")),
     color: mergedColors.grip,
   };
   const boltMatter = { ...steelBase, color: mergedColors.bolt };
@@ -106,6 +110,11 @@ export function declarePruningShearsPart(
       matter: bladeMatter,
       points: [
         [0, y, 0],
+        [
+          AutoMovieArchetypeMeasure.product([side, mergedForm.tangOuter, handleSpread]),
+          y,
+          AutoMovieArchetypeMeasure.product([-1, mergedForm.tangInner, tang]),
+        ],
         [AutoMovieArchetypeMeasure.product([side, handleSpread]), y, AutoMovieArchetypeMeasure.product([-1, tang])],
       ],
       section: { width: bladeThickness, thickness: tangWidth, across: [0, 1, 0] },
@@ -115,10 +124,14 @@ export function declarePruningShearsPart(
       ports: { base: AutoMovieArchetypeLocalFrame.port(identity, "both") },
       drawing: taperedLoft(
         mergedForm.grip.map(({ back, size: share, out }) => ({
-          y: AutoMovieArchetypeMeasure.product([0.5 - back, gripLength]),
+          y: AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(0.5, back), gripLength]),
           width: AutoMovieArchetypeMeasure.product([share, handleWidth]),
           depth: AutoMovieArchetypeMeasure.product([share, handleThickness]),
-          x: AutoMovieArchetypeMeasure.product([side * (out - mergedForm.gripHold), handleSpread]),
+          x: AutoMovieArchetypeMeasure.product([
+            side,
+            AutoMovieArchetypeMeasure.difference(out, mergedForm.gripHold),
+            handleSpread,
+          ]),
         })),
       ),
     });
@@ -129,7 +142,11 @@ export function declarePruningShearsPart(
         [0, 0, 1],
       ),
       length: gripLength,
-      radius: AutoMovieArchetypeMeasure.product([0.5, handleWidth]),
+      radius: AutoMovieArchetypeMeasure.product([
+        0.5,
+        AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.product([0.5, mergedForm.gripCut])),
+        handleWidth,
+      ]),
     });
     return { half, bladeLeaf, tangLeaf, gripLeaf, gripSite, y, gripX, gripY };
   };

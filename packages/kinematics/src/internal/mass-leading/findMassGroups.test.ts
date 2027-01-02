@@ -8,8 +8,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
-import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -27,7 +25,6 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
-import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
@@ -189,78 +186,6 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
   return result.value;
 };
-
-test("editing either a stack or its neighbour reuses the other through undo and playback", () => {
-  const scene = (upper: number, other: number, leans = true): IAutoMovieStaging => {
-    const group = stack([30, upper], leans);
-    return {
-      ...group,
-      bodies: [
-        ...group.bodies,
-        placeBody("other", createStandRig("other", other), {
-          place: { ...TRIAL_ORIGIN, position: { x: 1, y: 0.1, z: 0 } },
-        }),
-      ],
-      statements: [
-        ...group.statements,
-        meetAt("beside", spanOf(atMoment("begin")),
-          offsetFrom(onBody("ground", "floor"), { x: 1, y: 0, z: 0 }), onBody("other", "sole")),
-      ],
-    };
-  };
-  const play = (staging: IAutoMovieStaging, before: AutoMovieKinematicsStagingPlaying.IPlayed | null) => {
-    const base = bindPasses();
-    const moves: string[] = [];
-    const supports: number[] = [];
-    const passes: IPasses = {
-      ...base,
-      moveMass: (unit, props) => {
-        moves.push(unit);
-        return base.moveMass(unit, props);
-      },
-      measureSupport: (props) => {
-        supports.push(props.mass);
-        return base.measureSupport(props);
-      },
-    };
-    const result = AutoMovieKinematicsStagingPlaying.play({
-      staging, before, passes, continues: null, rig: () => assert.fail("Inline rigs only"),
-    });
-    const played = valueOf(result);
-    const report = AutoMovieKinematicsStagingPlaying.report(passes, played);
-    const calls = [moves.length, supports.length];
-    const reader = valueOf(AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion }));
-    const samples = [1, 0.5, 0, 0.5].map((second) => reader.read({ second, rates: true }));
-    assert.deepEqual([moves.length, supports.length], calls);
-    return {
-      played, moves, supports,
-      answer: { motion: played.motion, findings: played.findings, warnings: result.warnings, report, samples },
-    };
-  };
-  const original = scene(50, 20);
-  const first = play(original, null);
-  assert.ok(first.answer.report.findings.length > 0);
-  assert.ok(first.moves.some((unit) => unit.includes("/stand0+stand1/")));
-  assert.ok(first.moves.some((unit) => unit.includes("/other/")));
-  assert.deepEqual([...new Set(first.supports)].sort((a, b) => a - b), [20, 50]);
-  // Change the carried load, release the side contact or edit the neighbour alone.
-  for (const [edited, stackChanges] of [
-    [scene(60, 20), true], [scene(50, 20, false), true], [scene(50, 22), false],
-  ] as const) {
-    const changed = play(edited, first.played);
-    const restored = play(original, changed.played);
-    const fresh = play(edited, null);
-    assert.deepEqual(changed.answer, fresh.answer);
-    assert.deepEqual(restored.answer, first.answer);
-    const moved = (unit: string) => unit.includes("/other/") !== stackChanges;
-    const weighed = (mass: number) => stackChanges ? mass !== 20 : mass === 22 || mass === 20;
-    assert.deepEqual(changed.moves, fresh.moves.filter(moved));
-    assert.deepEqual(restored.moves, first.moves.filter(moved));
-    assert.deepEqual(changed.supports, fresh.supports.filter(weighed));
-    assert.deepEqual(restored.supports, first.supports.filter(weighed));
-    assert.ok(changed.moves.length && changed.supports.length);
-  }
-});
 
 /** What the step that moves a body finds, with the names of the bodies in place of numbers. */
 const inspect = (staging: IAutoMovieStaging, name: string) => {

@@ -32,7 +32,7 @@ const SIDES = [
 export function declareLiddedCasePart(
   params: AutoMovieArchetypeLiddedCase.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { latch, opening } = LIDDED_CASE_BUILD;
+  const { latch, corner, opening } = LIDDED_CASE_BUILD;
   const matter: IObjectPart.Matter = params.matter ?? "wood";
   const { size, kg } = ownSizes(LIDDED_CASE_MODELS[params.model ?? "thon60"], params, [
     params.matter,
@@ -110,11 +110,42 @@ export function declareLiddedCasePart(
     const name = `${side}Latch`;
     const x: Measure = scaled<string>(scaled<never>(scaled<never>(0.5, sign), latch.apart), width);
     const foot: Measure = difference<string>(height, latch.height);
+    const baseHeight: Measure = scaled<never>(latch.base, latch.height);
+    const keeperHeight: Measure = scaled<string>(latch.keeper, wall);
+    pieces[`${name}Base`] = boxPiece([latch.width, baseHeight, latch.thickness], {
+      matter: "steel",
+      drawn: true,
+      at: [x, difference<string>(foot, scaled<string>(0.5, baseHeight)), front],
+    });
+    pieces[`${name}Keeper`] = boxPiece([latch.width, keeperHeight, latch.thickness], {
+      matter: "steel",
+      drawn: true,
+      on: "lid",
+      at: [x, difference<string>(height, scaled<string>(0.5, keeperHeight)), front],
+    });
     pieces[`${name}Plate`] = boxPiece([latch.width, latch.height, latch.thickness], {
       matter: "steel",
       on: name,
       at: [x, sum<string>(foot, scaled<never>(0.5, latch.height)), front],
     });
+    for (const [end, zSign] of [
+      ["Front", 1],
+      ["Back", -1],
+    ] as const) {
+      const stripX: Measure = scaled<string>(
+        sign,
+        difference<string>(scaled<string>(0.5, width), scaled<never>(0.5, corner.thickness)),
+      );
+      const stripZ: Measure = scaled<string>(
+        zSign,
+        difference<string>(z, scaled<never>(0.5, corner.leg)),
+      );
+      pieces[`${side}${end}Corner`] = boxPiece([corner.thickness, rim, corner.leg], {
+        matter: "aluminium",
+        drawn: true,
+        at: [stripX, scaled<string>(0.5, rim), stripZ],
+      });
+    }
     moves[name] = {
       type: "hinge",
       at: [x, foot, front],

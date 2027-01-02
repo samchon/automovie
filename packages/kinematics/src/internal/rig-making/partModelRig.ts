@@ -1,18 +1,11 @@
-import {
-  AutoMovieGeometryModel,
-  type IAutoMovieGeometryPartCompiled,
-} from "@automovie/geometry";
+import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type {
-  AutoMovieStagingFindingKind,
   IAutoMovieModelProducts,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { IMadeRig } from "./IMadeRig";
-import type { IRigFinding } from "./IRigFinding";
 import { modelRig } from "./modelRig";
-import { rigAnswer } from "./rigAnswer";
-import { rigFinding } from "./rigFinding";
 
 /**
  * Make the rig of a compiled part model from the same products as that of any other model, with
@@ -21,7 +14,10 @@ import { rigFinding } from "./rigFinding";
  */
 export function partModelRig(
   compiled: IAutoMovieGeometryPartCompiled,
-  extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
+  extra?: {
+    readonly fills?: IAutoMovieModelProducts["fills"];
+    readonly omitMass?: boolean;
+  },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   // A home shifts only finite ranges. Share the other joints and axes,
   // even if a late joint is the first to need a different interval.
@@ -43,23 +39,8 @@ export function partModelRig(
       shifted[i] = { ...joint, axes };
     }
   }
-  let fills: IAutoMovieModelProducts["fills"];
-  const fillErrors: IRigFinding[] = [];
-  const fillWarnings: IRigFinding[] = [];
-  if (extra?.fills !== undefined) {
-    fills = extra.fills;
-  } else if ((compiled.scene.outputs ?? []).some(({ to }) => to.type === "fill")) {
-    const measured = AutoMovieGeometryModel.measurePartFills(compiled);
-    fills = measured.value ?? [];
-    if (!measured.success) {
-      for (const finding of measured.errors)
-        fillErrors.push(convertFillFinding(finding));
-    }
-    for (const finding of measured.warnings ?? [])
-      fillWarnings.push(convertFillFinding(finding));
-  } else {
-    fills = [];
-  }
+  const omitMass: boolean = true;
+  const fills: IAutoMovieModelProducts["fills"] = extra?.fills ?? [];
   const made = modelRig({
     id: compiled.id,
     joints: shifted ?? compiled.joints,
@@ -88,6 +69,7 @@ export function partModelRig(
     bands: compiled.bands,
     partSites: compiled.sites,
     ...(compiled.forms && { forms: compiled.forms }),
+    ...(omitMass && { omitMass: true }),
   });
   let controls: Record<string, { readonly target: string; readonly axisId?: string }> | undefined;
   for (const name in compiled.controls) {
@@ -100,49 +82,5 @@ export function partModelRig(
     else controls[name] = control;
   }
   const value = controls === undefined ? made.value : { ...made.value, controls };
-  if (fillErrors.length === 0 && fillWarnings.length === 0)
-    return controls === undefined ? made : { ...made, value };
-  return rigAnswer(
-    value,
-    [...fillErrors, ...(made.success ? [] : made.errors)],
-    [...fillWarnings, ...(made.warnings ?? [])],
-  );
-}
-
-function convertFillFinding(
-  finding: {
-    readonly kind: string;
-    readonly segments: IRigFinding["segments"];
-    readonly value: IRigFinding["value"];
-    readonly expected: string;
-    readonly reason: string;
-    readonly fix: string;
-    readonly severity: IRigFinding["severity"];
-  },
-): IRigFinding {
-  return rigFinding({
-    kind: toStagingKind(finding.kind),
-    segments: finding.segments,
-    value: finding.value,
-    expected: finding.expected,
-    reason: finding.reason,
-    fix: finding.fix,
-    severity: finding.severity,
-  });
-}
-
-function toStagingKind(kind: string): AutoMovieStagingFindingKind {
-  switch (kind) {
-    case "missing":
-    case "reference":
-    case "range":
-    case "unsupported":
-    case "conflict":
-    case "cycle":
-    case "missed":
-    case "undecided":
-      return kind;
-    default:
-      return "range";
-  }
+  return controls === undefined ? made : { ...made, value };
 }

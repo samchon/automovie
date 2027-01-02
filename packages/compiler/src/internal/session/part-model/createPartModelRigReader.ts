@@ -15,8 +15,9 @@ import type { IPartModelQueries } from "./IPartModelQueries";
 import { partKey } from "./partKey";
 
 /**
- * Create a rig reader for `"part-model"` declarations backed by the session's shared
- * `partModel.compile` query, so that the rig is made of the model that is compiled anyway.
+ * Create a pure geometric animation rig reader for `"part-model"` declarations backed by the
+ * session's shared `partModel.compile` query with `mass: "omit"`, skipping per-part mass,
+ * inertia, and vessel fill calculations.
  */
 export function createPartModelRigReader(
   openQueries: () => IPartModelQueries,
@@ -30,19 +31,14 @@ export function createPartModelRigReader(
     const site: IAutoMovieCompilerRequest.ISite = { selection: key };
     // Keep both reads in one request. Even a zero-capacity session keeps the assembly until it returns.
     const result = request.run<Rig, IAutoMovieModelReader.Finding, Rig | null>(site, (context) => {
-      // `AutoMovieKinematicsRigMaking.partModel` consumes per-part masses and moments (`"model"`)
-      // and aggregates link inertia itself, so per-link inertia tables (`"full"`) are unnecessary.
-      const compiled = queries.compile(context, input, "model");
+      // Animation rig projection needs only geometry frames, joints, links, sites, controls,
+      // and clearance solids — never per-part masses, moments of inertia, or vessel fills.
+      const compiled = queries.compile(context, input, "omit");
       if (compiled.value === null)
         return { ...compiled, success: false, value: null, errors: compiled.success ? [] : compiled.errors };
-      const fills = compiled.value.scene.outputs?.some(({ to }) =>
-        to.type === "fill" && (to.density !== undefined || to.mass !== undefined))
-        ? queries.fills(context, input)
-        : undefined;
-      // The fill query includes the compilation's findings.
       return {
-        ...(fills ?? compiled),
-        value: queries.rig(context, compiled.value, fills?.value ?? []),
+        ...compiled,
+        value: queries.rig(context, compiled.value, []),
       };
     });
     const { errors, warnings } = queryFindings([result]);

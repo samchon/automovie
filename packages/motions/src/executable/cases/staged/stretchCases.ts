@@ -201,7 +201,7 @@ function stepped(
       ...way.contacts, ...way.on(left === undefined ? null : "shifts", ["left"]), ...(bears === null ? way.on("rises", ["right"]) : [bears.at({ from: "stance", to: "rises", sets: null })]),
       ...FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from: "closed", to: null, sets: null })), ...(left === undefined ? [] : FOOT_PARTS.map((part) => footing(`left${part}`, {}, { from: "rest", to: null, sets: null }))),
     ],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "rises" }, { bodies: ["a"], from: "closed", to: left === undefined ? null : "shifts" }], fingers: FINGERS.eased,
+    balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: "rises" }, { bodies: ["a"], from: "closed", to: left === undefined ? null : "shifts" }], fingers: FINGERS.eased,
     also: [...also, bodySeen.moved("rightSole", "set/still", "set/closed", { most: limbs.leg(0.032) })],
   });
 }

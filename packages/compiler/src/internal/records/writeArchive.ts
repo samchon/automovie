@@ -1,12 +1,10 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { writeDigest } from "../motion-archive/writeDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import { createReadTable } from "./createReadTable";
+import { digestBytes } from "./digestBytes";
 
 /** Write answers as the object that goes into the storage of the host: 32 bytes with the digest of the rest, and the rows. */
 export function writeArchive(
@@ -35,7 +33,7 @@ export function writeArchive(
     trial?.checkpoint?.("hashing an archive", size);
     drop = trial?.reserve(size);
     const bytes: Uint8Array = new Uint8Array(size);
-    writeDigest(bytes, 0, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded));
+    writeDigest(bytes, 0, digestBytes(encoded));
     bytes.set(encoded, 32);
     return bytes;
   } finally {

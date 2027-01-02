@@ -1,6 +1,6 @@
 # Choose contact tolerances
 
-Judge drawn contacts by the solver's tolerance. Keep detection offsets, display rounding and differences between the drawn mesh and the solid out of the penetration allowance.
+For requested geometric checks, judge drawn contacts by the declared tolerance. Keep detection offsets, display rounding and differences between the drawn mesh and the solid out of the penetration allowance.
 
 Use a default only when the request omits that quantity. Keep absolute metre defaults fixed when resizing the scene. Apply the listed scale or length once to a relative default. Never transfer a default between detection, correction, site classification and acceptance at rest.
 

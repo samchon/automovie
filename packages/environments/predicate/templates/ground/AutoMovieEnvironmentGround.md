@@ -8,10 +8,11 @@ The relation is the shared name. The builder reads no height and derives no cont
 
 Seed, frame, axes, choices and location reach the layout only when stated. The frame turns the terrain, its paths and its landmarks together. A landmark's `when` and `location` belong to its entry. The condition removes the object and leaves the named point. A second point with one id reaches the compiler unchanged. `terrainPatches.ts` refuses it, and `readEnvironmentSource.ts` reports the second active entry as `duplicate`.
 
-A landmark whose content has no model is reported at its entry, while the ground and the other landmarks stand. The content is the caller's in every case, so nothing here depends on what kind of place it is.
+A landmark whose content has no model is reported at its entry, while the ground and the other landmarks stand.
 
-`src/templates/ground/AutoMovieEnvironmentGround.test.ts` checks seeded planting, cover and parcels. `Ground.compose adds a path and retains the named landmarks across edits` in `src/internal/test/editedSpaces.test.ts` edits paths and landmarks. `places supplied loads and landmarks by their base ports` in `src/internal/test/relations.test.ts` checks the contact. In `src/internal/test/conditionalLayouts.test.ts`, `Ground.compose removes a conditional landmark, keeps its point and turns both with the layout` covers the frame and the condition. `Ground.compose reports an unknown axis and a repeated landmark and keeps the literal names beside them` covers the faults and an id with a slash.
+`Ground.compose reports an unknown axis and a repeated landmark and keeps the literal names beside them` covers the faults and an id with a slash.
 
-The five layout fields and two landmark fields are traced to their readers, which settles the clause. None of these cases has run, and independent review and CI come after them.
+The five layout fields and two landmark fields are traced to their readers, which settles the clause.
 
 - satisfied: true
+

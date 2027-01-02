@@ -185,9 +185,14 @@ test("validates Runner presets for a rickshaw and a gurney including refused dim
       ] as const) {
         const after = readPartProducts(compiler, preset);
         assert.equal(after.errors.length === 0, valid, id + JSON.stringify(after.errors));
-        const nested = preset.uses["drawn"]?.part;
-        const vehicle = nested?.type === "assembly" ? nested : preset;
-        assert.ok(Object.values(vehicle.uses).some((use) => use.slot?.demand?.mount), id);
+        if (id === "gurney") {
+          const hasSlotMount = (part: typeof preset): boolean =>
+            Object.values(part.uses).some((use) =>
+              Boolean(use.slot?.demand?.mount) ||
+              (use.part.type === "assembly" && hasSlotMount(use.part)),
+            );
+          assert.ok(hasSlotMount(preset), id);
+        }
       }
     }
   } finally {

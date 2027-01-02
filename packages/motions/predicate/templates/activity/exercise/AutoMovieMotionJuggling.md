@@ -2,12 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Things rest in the hands by `AutoMovieMotionContact.rest` until `thrown`, the authored pattern runs by `AutoMovieMotionReach.repeat`, and the caught things rest again from `caught` on.
-
-Which hand catches which thing at which share of the pass is the input `pattern`, passed on whole. The flight between two touches is left to the compiler. No throw height, siteswap or catch time is worked out here.
-
-`thrown` counts the authored preparation, and `caught` is the end of the repetition. The stance goes through `borne` and `stood`, which write the public bearing, balance, base and wish statements of `IAutoMovieMotionStance`.
-
-`src/templates/activity/exercise/AutoMovieMotionJuggling.test.ts#a thing flies from end to end and back in every pass, as high as its time in the air asks for` compares the height and speed of each flight with weight alone. It fails if the template states a height, a speed or a catch of its own. "one end takes two things together and lets only one run out its speed" fails if the authored `begin` of one catch reaches the other.
+`juggle` composes public `AutoMovieMotionContact.rest` holds before and after, `AutoMovieMotionReach.repeat` for the authored pattern and `borne` and `stood` stance statements on one clock; `prepares`, `arrives`, `stays`, joins and pattern data pass unchanged. `borne` reads only `bearings` and ignores the legacy `balanced` field, so no balance or support measure is emitted and no catch or release time is solved locally. The compiler reads the group through `readStaging` and Kinematics resolves the relations and goals in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

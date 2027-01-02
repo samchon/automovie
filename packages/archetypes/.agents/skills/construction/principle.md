@@ -14,7 +14,7 @@ Publish reusable declarations here and compose finished content in productions. 
 | Human | Human figures |
 | Place declaration package | Places, openings and routes |
 | Interface | Authoring types and shared data contracts |
-| Compiler and engines | Deriving geometry, placement, fit, mass and physics, checking results and optimizing calculations |
+| Compiler and engines | Deriving geometry, placement, fit and attachment frames, checking results and optimizing calculations |
 
 ### Things and places
 

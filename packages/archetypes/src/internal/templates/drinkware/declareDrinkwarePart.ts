@@ -236,17 +236,18 @@ function buildDrinkwareDraw(
       right: AutoMovieArchetypeMeasure.quantity<Dimension>("fill"),
     };
   }
+  const hasBeerModelChoice = hasKind && params.kind === "beerBottle";
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};
   for (const size of own) {
     if (SETTLED_DIMENSIONS.includes(size)) continue;
     if (upright.some((open) => open === size)) continue;
-    if (hasModel && (size === "height" || size === "diameter")) continue;
+    if ((hasModel || hasBeerModelChoice) && (size === "height" || size === "diameter")) continue;
     limits[size] = AutoMovieArchetypeDraw.limitPositive<Dimension>(
       DRINKWARE_UNITS[size],
       `The vessel has a ${size}.`,
     );
   }
-  if (!hasModel) {
+  if (!hasModel && !hasBeerModelChoice) {
     limits.mass = AutoMovieArchetypeDraw.limitPositive<Dimension>("kg", "Weigh the empty vessel.");
   }
   if (filled || params.fullContents !== undefined) {
@@ -759,7 +760,7 @@ export function declareDrinkwarePart(
     handleSlot = {
       part: params.handle,
       demand: { mount: "base", sites: { grip: { surface: "point" } } },
-      at: AutoMovieArchetypePart.ref("root", "handleMount"),
+      at: AutoMovieArchetypePart.ref("vessel", "handleMount"),
       publish: { sites: { grip: "grip" } },
     };
   }
@@ -882,6 +883,7 @@ export function declareDrinkwarePart(
         joins,
         ports: {
           ...publishedPorts,
+          handleMount: AutoMovieArchetypePart.ref("root", "handleMount"),
           ...(filled ? { drinkAt: AutoMovieArchetypePart.ref("root", "drinkAt") } : {}),
         },
         sites: publishedSites,
@@ -896,7 +898,9 @@ export function declareDrinkwarePart(
       draw,
       ground: AutoMovieArchetypePart.ground({ stands: true }),
       publish: {
-        ports: publishedPorts,
+        ports: Object.fromEntries(
+          Object.keys(publishedPorts).map((key) => [key, AutoMovieArchetypePart.ref("vessel", key)]),
+        ),
         sites: Object.fromEntries(
           Object.keys(publishedSites).map((key) => [key, AutoMovieArchetypePart.ref("vessel", key)]),
         ),
@@ -904,9 +908,10 @@ export function declareDrinkwarePart(
         ...(rig === undefined ? {} : { rig }),
       },
     });
-    if (drinkRoomLeaf === undefined) return container;
+    if (drinkRoomLeaf === undefined) return { ...container, acoustic: form.acoustic };
     return {
       ...container,
+      acoustic: form.acoustic,
       uses: { ...container.uses, drinkRoom: AutoMovieArchetypePart.use(drinkRoomLeaf) },
       joins: {
         ...container.joins,
@@ -919,22 +924,25 @@ export function declareDrinkwarePart(
     };
   }
 
-  return AutoMovieArchetypePart.assemble({
-    base: "root",
-    uses: extraUses,
-    joins: extraJoins,
-    ports: publishedPorts,
-    sites: publishedSites,
-    ...(totalKg === undefined ? {} : { totalKg }),
-    ...(rig === undefined ? {} : { rig }),
-    ...(params.fracture === undefined
-      ? {}
-      : {
-          flight: AutoMovieArchetypeMatter.fracture(params.fracture),
-          fragments: [{ id: "shards", uses: ["body", "bottom"], sites: ["body"] }],
-        }),
-    ...(fillOutputs.length === 0 ? {} : { outputs: fillOutputs }),
-    draw,
-    ground: AutoMovieArchetypePart.ground({ stands: true }),
-  });
+  return {
+    ...AutoMovieArchetypePart.assemble({
+      base: "root",
+      uses: extraUses,
+      joins: extraJoins,
+      ports: publishedPorts,
+      sites: publishedSites,
+      ...(totalKg === undefined ? {} : { totalKg }),
+      ...(rig === undefined ? {} : { rig }),
+      ...(params.fracture === undefined
+        ? {}
+        : {
+            flight: AutoMovieArchetypeMatter.fracture(params.fracture),
+            fragments: [{ id: "shards", uses: ["body", "bottom"], sites: ["body"] }],
+          }),
+      ...(fillOutputs.length === 0 ? {} : { outputs: fillOutputs }),
+      draw,
+      ground: AutoMovieArchetypePart.ground({ stands: true }),
+    }),
+    acoustic: form.acoustic,
+  };
 }

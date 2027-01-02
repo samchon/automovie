@@ -241,6 +241,16 @@ function collectPartModelMechanismScales(
       recordLinearMargin,
       recordAngularMargin,
     );
+    if (latch.also !== undefined) {
+      for (const cond of latch.also) {
+        recordConditionMargins(
+          axes.get(cond.by),
+          { least: cond.range[0], most: cond.range[1] },
+          recordLinearMargin,
+          recordAngularMargin,
+        );
+      }
+    }
   }
   collectCouplingMargins(
     compiled.statedRig?.couplings,

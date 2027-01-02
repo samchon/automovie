@@ -8,23 +8,40 @@ import { buildAssembly } from "./buildAssembly";
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
+const SHIELD_FORMS = {
+  buckler: { edge: "plain" as const, material: "steel", diameter: 0.44, boardThickness: 0.001, mass: 1.6 },
+  round: { edge: "bound" as const, material: "wood", diameter: 0.82, boardThickness: 0.008, mass: 4.2 },
+  strapped: { edge: "plain" as const, material: "foam", diameter: 0.82, boardThickness: 0.035, mass: 0.45 },
+} as const;
+
+const SHIELD_MODELS: Readonly<Record<string, Readonly<Record<string, { readonly diameter: number; readonly mass: number }>>>> = {
+  buckler: {
+    a315: { diameter: 0.4445, mass: 1.56 },
+    a316: { diameter: 0.527, mass: 1.73 },
+  },
+};
+
+const SHIELD_BINDING = 0.004;
+
 /** Declare a buckler, round shield or strapped shield with its face, edge and holds. */
 export function declareShieldPart(input: {
   readonly kind?: "buckler" | "round" | "strapped";
   readonly edge?: "bound" | "plain";
+  readonly model?: string;
   readonly diameter?: Measure;
   readonly thickness?: Measure;
   readonly kg?: Measure;
+  readonly material?: string;
   readonly colors?: Readonly<Partial<Record<"board" | "boss" | "grip" | "binding" | "straps", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "round";
-  const defaults = kind === "buckler"
-    ? { diameter: 0.44, thickness: 0.001, mass: 1.6 }
-    : kind === "strapped"
-      ? { diameter: 0.82, thickness: 0.035, mass: 0.45 }
-      : { diameter: 0.82, thickness: 0.008, mass: 4.2 };
-  const diameter = input.diameter ?? defaults.diameter;
-  const thickness = input.thickness ?? defaults.thickness;
+  const form = SHIELD_FORMS[kind];
+  const models = SHIELD_MODELS[kind];
+  const preset = input.model !== undefined && models !== undefined && Object.hasOwn(models, input.model)
+    ? models[input.model]
+    : undefined;
+  const diameter = input.diameter ?? preset?.diameter ?? form.diameter;
+  const thickness = input.thickness ?? form.boardThickness;
   const radius = AutoMovieArchetypeMeasure.product([0.5, diameter]);
   const halfThick = AutoMovieArchetypeMeasure.product([0.5, thickness]);
   const colors = {
@@ -34,7 +51,8 @@ export function declareShieldPart(input: {
     binding: input.colors?.binding ?? "#5b4230",
     straps: input.colors?.straps ?? "#645579",
   };
-  const material = kind === "buckler" ? "steel" : kind === "strapped" ? "foam" : "wood";
+  const material = input.material ?? form.material;
+  const edge = input.edge ?? form.edge;
   const parts: Record<string, Part> = {
     board: {
       shape: { type: "tube", stations: [{ y: 0, outer: radius }, { y: thickness, outer: radius }] },
@@ -77,9 +95,9 @@ export function declareShieldPart(input: {
       frame: AutoMovieArchetypeLocalFrame.facing([0, radius, 0], [0, 1, 0], [0, 0, 1]),
     }),
   };
-  if (input.edge === "bound") {
+  if (edge === "bound") {
     parts.binding = {
-      shape: { type: "torus", radius, tube: halfThick },
+      shape: { type: "torus", radius, tube: AutoMovieArchetypeMeasure.greatest([halfThick, SHIELD_BINDING]) },
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]),
       material: "leather", color: colors.binding, weight: { type: "allocated" },
     };
@@ -97,6 +115,6 @@ export function declareShieldPart(input: {
   return buildAssembly({
     parts,
     sites,
-    totalKg: input.kg ?? defaults.mass,
+    totalKg: input.kg ?? preset?.mass ?? form.mass,
   });
 }

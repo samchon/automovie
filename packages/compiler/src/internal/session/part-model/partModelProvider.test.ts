@@ -973,27 +973,32 @@ describe("partModelProvider fills, lines and beams", () => {
     }
   });
 
-  test("the rig and model share one fill measurement per density edit and none for a dry part", () => {
+  test("animation rig reading skips fills and mass while standalone model fill products measure per density edit", () => {
     const { session, view, reader, count } = openRig();
     try {
       const dry: IAutoMoviePartModel = { type: "part-model", id: "dry", root: { part: BLOCK } };
       assert.ok(session.database.submit("", [dry, tank(1000, 0.5)]).success);
       assert.ok(reader(view, { ...source, id: dry.id }).success);
       assert.equal(count("partModel.fills"), 0);
+      assert.equal(count("partModel.mass"), 0);
       const edits = [[1000, 0.5], [500, 0.5], [-1, 0.5], [1000, 0.5], [1000, 0], [500, 0]] as const;
       for (const [index, [density, rest]] of edits.entries()) {
         if (index > 0) assert.ok(session.database.submit("", { update: [tank(density, rest)] }).success);
         const rig = reader(view, source);
-        assert.equal(count("partModel.fills"), index + 1);
+        assert.ok(rig.success);
+        assert.equal(count("partModel.fills"), index);
+        assert.equal(count("partModel.mass"), 0);
+        assert.equal(rig.value.links[0]!.contents, undefined);
         const product = view.model.product(source, { type: "fills" });
-        assert.deepEqual(reader(view, source), rig);
         assert.equal(count("partModel.fills"), index + 1);
+        assert.deepEqual(reader(view, source), rig);
         const cold = openRig(0);
         try {
           assert.ok(cold.session.database.submit("", [tank(density, rest)]).success);
           assert.deepEqual(cold.reader(cold.view, source), rig);
           assert.equal(cold.count("partModel.compile"), 1);
-          assert.equal(cold.count("partModel.fills"), 1);
+          assert.equal(cold.count("partModel.fills"), 0);
+          assert.equal(cold.count("partModel.mass"), 0);
         } finally {
           cold.session.database.close();
         }
@@ -1006,19 +1011,14 @@ describe("partModelProvider fills, lines and beams", () => {
         }
         if (density < 0) {
           assert.equal(product.success, false);
-          assert.equal(rig.success, false);
-          assert.deepEqual(rig.errors.map(({ kind }) => kind), ["range"]);
-          assert.deepEqual(rig.errors.map(({ reason }) => reason), product.errors.map(({ reason }) => reason));
+          assert.deepEqual(product.errors.map(({ kind }) => kind), ["range"]);
         } else {
-          assert.ok(rig.success && product.success);
-          const link = rig.value.links[0]!;
-          assert.equal(link.contents?.length, 1);
-          // The channel adds its rest value to the half fill. The cube holds eight litres.
-          const water: number = (rest === 0 ? 0.004 : 0.008) * density;
-          const centre: number = rest === 0 ? -0.05 : 0;
-          assert.ok(link.mass !== null);
-          assert.ok(nclose(link.mass.mass, 1 + water, 1e-12));
-          assert.ok(nclose(link.mass.centre.y, centre * water / (1 + water), 1e-12));
+          assert.ok(product.success);
+          assert.equal(product.value.length, 1);
+          const halfRow = product.value[0]!.rows.find(({ share }) => share === 0.5);
+          assert.ok(halfRow !== undefined);
+          assert.ok(nclose(halfRow.mass.mass, 0.004 * density, 1e-12));
+          assert.ok(nclose(halfRow.mass.centerOfMass.y, -0.05, 1e-12));
         }
       }
     } finally {
@@ -1026,22 +1026,25 @@ describe("partModelProvider fills, lines and beams", () => {
     }
   });
 
-  test("the rig carries both bad fill fields in order through independent repairs", () => {
-    const { session, view, reader } = openRig();
+  test("standalone fill products carry both bad fill fields in order through independent repairs while animation rig skips fills", () => {
+    const { session, view, reader, count } = openRig();
     try {
       for (const [density, share, fields] of [
         // The compiler orders findings by their paths after resolving the declaration.
         [-1, 2, ["density", "share"]], [-1, 0.5, ["density"]], [1000, 2, ["share"]], [1000, 0.5, []],
       ] as const) {
         assert.ok(session.database.submit("", [tank(density, 0, "#808080", 0.2, share)]).success);
+        const fillsBefore = count("partModel.fills");
         const rig = reader(view, source);
+        assert.equal(count("partModel.fills"), fillsBefore);
+        assert.equal(count("partModel.mass"), 0);
+        // Structural fill share bounds still validate on compile, while density measurement belongs to `fills`.
+        assert.equal(rig.success, share <= 1);
         const product = view.model.product(source, { type: "fills" });
-        assert.equal(rig.success, fields.length === 0);
         assert.equal(product.success, fields.length === 0);
-        if (!rig.success && !product.success) {
+        if (!product.success) {
           assert.deepEqual(product.errors.map(({ segments }) => segments.slice(-4)),
             fields.map((field) => ["outputs", 0, "to", field]));
-          assert.deepEqual(rig.errors.map(({ reason }) => reason), product.errors.map(({ reason }) => reason));
         }
       }
     } finally {
@@ -1049,15 +1052,18 @@ describe("partModelProvider fills, lines and beams", () => {
     }
   });
 
-  test("a purely visual fill adds no measurement to the rig", () => {
+  test("a purely visual fill adds no measurement or mass calculation to the animation rig", () => {
     const { session, view, reader, count } = openRig(0);
     try {
       assert.ok(session.database.submit("", [tank(undefined, 0)]).success);
       const rig = reader(view, source);
       assert.ok(rig.success);
-      assert.equal(rig.value.links[0]!.mass?.mass, 1);
+      assert.equal(rig.value.links.length, 1);
       assert.equal(count("partModel.compile"), 1);
       assert.equal(count("partModel.fills"), 0);
+      assert.equal(count("partModel.mass"), 0);
+      assert.equal(count("partModel.bodyMass"), 0);
+      assert.equal(count("partModel.finishMass"), 0);
     } finally {
       session.database.close();
     }
@@ -1582,8 +1588,9 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.ok(appearanceAnswer.success && appearanceAnswer.value.body !== null);
     assert.deepEqual(appearanceAnswer.value.body, sceneAnswer.value.body);
 
-    // #8708: Rig reading shares `partModel.mass` ("model") without building a redundant per-link table,
-    // and mixed reads (`properties` + `rig` in both orders) execute `partModel.mass` once.
+    // Pure geometric animation rig reading compiles with `mass: "omit"` and never triggers
+    // `partModel.mass` / `partModel.bodyMass` / `partModel.finishMass` / `partModel.fills`,
+    // while standalone physical `properties` still computes exact mass on demand.
     for (const order of ["rig-first", "properties-first"] as const) {
       const rigSession = openRig();
       try {
@@ -1594,15 +1601,23 @@ describe("partModelProvider fills, lines and beams", () => {
         }
         const rigAnswer = rigSession.reader(rigSession.view, ref);
         assert.ok(rigAnswer.success);
+        assert.equal(rigAnswer.value.links.length, 2);
+        assert.equal(rigAnswer.value.joints?.length, 1);
+        assert.equal(rigSession.count("partModel.mass"), order === "properties-first" ? 1 : 0, order);
+        assert.equal(rigSession.count("partModel.bodyMass"), 0, order);
+        assert.equal(rigSession.count("partModel.fills"), 0, order);
         if (order === "rig-first") {
           const p = rigSession.view.model.product(ref, { type: "properties" });
           assert.ok(p.success && p.value !== null && nclose(p.value.mass, expectedMass, 1e-12));
+          assert.equal(rigSession.count("partModel.mass"), 1, order);
         }
-        assert.equal(rigSession.count("partModel.mass"), 1, order);
-        assert.equal(rigSession.count("partModel.bodyMass"), 0, order);
-        assert.ok(rigAnswer.value.links.every((link) => link.mass !== null));
-        const totalLinkMass = rigAnswer.value.links.reduce((sum, link) => sum + (link.mass?.mass ?? 0), 0);
-        assert.ok(nclose(totalLinkMass, expectedMass, 1e-12));
+        // Weight-only edit reuses the cached pure geometric animation rig without rebuilding `partModel.rig`.
+        const rigRunsBefore = rigSession.count("partModel.rig");
+        assert.ok(rigSession.session.database.submit("", { update: [makeAsymmetric(12)] }).success);
+        const rigAfterWeightEdit = rigSession.reader(rigSession.view, ref);
+        assert.ok(rigAfterWeightEdit.success);
+        assert.equal(rigSession.count("partModel.rig"), rigRunsBefore, `${order}: rig cache reuse on weight edit`);
+        assert.equal(rigSession.count("partModel.mass"), 1, `${order}: no mass work on rig read after weight edit`);
       } finally {
         rigSession.session.database.close();
       }

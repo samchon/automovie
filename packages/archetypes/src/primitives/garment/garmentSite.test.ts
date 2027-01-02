@@ -91,8 +91,13 @@ it("passes missing opening and closure references and invalid hold bounds to the
     [
       ["reference", ["holds", 0], "none"],
       ["range", ["holds", 1, "depth"], -1],
-      ["range", ["sites", 0], null],
       ["undecided", ["passages", 0, "opening"], "none"],
+      ["range", ["sites", 0], {
+        type: "socket",
+        id: "badMouth",
+        depth: 0.2,
+        at: { type: "opening", opening: "none" },
+      }],
       ["reference", ["sites", 1, "stops", 0, "closure"], "missing"],
     ],
   );

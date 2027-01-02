@@ -66,11 +66,11 @@ test.each([8, 16])("only a demanded placement measures a stand across %i beats",
   const onFeet = turns.map((row) => ({ ...row, hips: {}, bears: { rightSole: 1 } }));
   const standing = beatsOf(who, onFeet, "still", ["pack"]);
   for (const beat of standing) {
-    assert.deepEqual(beat.named[0]?.frame, { type: "mass", bodies: ["performer", "pack"] });
+    assert.deepEqual(beat.named[0]?.frame, { type: "body", body: "performer" });
     assert.ok(beat.root);
   }
   assert.equal(reads, 1, "hips and chest share the same leg length");
   const cut = beatsOf({ ...who, body: "partner" }, onFeet.slice(0, 2));
   assert.equal(cut.length, 2);
-  assert.deepEqual(cut[1]!.named[0]?.frame, { type: "mass", bodies: ["partner"] });
+  assert.deepEqual(cut[1]!.named[0]?.frame, { type: "body", body: "partner" });
 });

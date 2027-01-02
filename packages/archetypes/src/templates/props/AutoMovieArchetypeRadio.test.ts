@@ -51,7 +51,8 @@ test("centres three radio slots about the stated grille height and rejects a fra
   const build = { grille: { ...grille, slots: 2.5 } };
   const invalid = AutoMovieArchetypeRadio.part({ build });
   const errors: unknown[] = [];
-  const expanded = AutoMovieGeometryModel.expandPartGroups(invalid, ({ kind, segments, value }) =>
+  const inner = invalid.uses.drawn?.part.type === "assembly" ? invalid.uses.drawn.part : invalid;
+  const expanded = AutoMovieGeometryModel.expandPartGroups(inner, ({ kind, segments, value }) =>
     errors.push([kind, segments.at(-1), value]));
   assert.deepEqual(errors, [["range", "slots", 2.5]]);
   assert.deepEqual(Object.keys(expanded.uses).filter((name) => name.startsWith("slot")), []);

@@ -10,6 +10,7 @@ Where the hand opens for the put-down and closes on the thing as a whole, the cl
 
 One shared cut calls off every part. No free finger is looked for: which member keeps the first thing is authored.
 
-In `src/templates/interaction/handling/AutoMovieMotionSelectiveSetDown.test.ts`, "a jaw of the holder closes on each thing, and what keeps the first one lets it go in the end, %s" goes through both ways of closing. It fails if the second grip ends before the release or if the first thing leaves its stow. "a drawn end calls off every part of the act at one moment" fails if one of the five parts draws its own end.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

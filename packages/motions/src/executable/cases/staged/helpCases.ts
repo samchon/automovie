@@ -111,7 +111,7 @@ function risesFromFloor(): IStagedCase {
     contacts: [
       ...down.contacts, down.on("seat", "clasped"), ...["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => down.on(part, null)),
     ],
-    balanced: [...down.balanced, { bodies: ["a"], from: "standing", to: null }],
+    balanced: [...(down.balanced ?? []), { bodies: ["a"], from: "standing", to: null }],
   });
   return helped("social-act-help-up-floor", rose, { z: 0.85, holds: CLASPED, from: at("set/seated"), arrives: at("set/clasped"), lasts: at("set/standing") });
 }

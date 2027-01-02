@@ -61,13 +61,9 @@ export namespace AutoMovieArchetypeCargoPod {
     length: number;
 
     /**
-     * How far its outer face stands ahead of the hatch, metres. A shallow pod
-     * holds it closer, so that it stays behind the pod's front ridge.
+     * How far its outer face stands ahead of the hatch, metres.
      */
     standoff: number;
-
-    /** The farthest it stands ahead, as a share of the pod's depth. */
-    closest: number;
 
     /** Its distance from the hatch's free edge, as a share of the facet's width. */
     inset: number;

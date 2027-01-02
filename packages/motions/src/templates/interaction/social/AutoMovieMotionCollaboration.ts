@@ -82,7 +82,7 @@ export namespace AutoMovieMotionCollaboration {
     const { location } = props;
     const name = (item: number, step: number): string => `item${item}Step${step}`;
     const withdrawals: IAutoMovieInstantReference[] = [];
-    return act(props, ({ items, bearings, balanced }) => ({
+    return act(props, ({ items, bearings }) => ({
       moments: [
         ...items.map((
           { passes }: IBucketBrigade.IItem,
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionCollaboration {
         ) =>
           Array.from({ length: passes.length + 1 }, (_, step: number) => at(`way/${name(item, step + 1)}/end`)))),
       ],
-      lasting: borne({ bearings, balanced }, at("end")),
+      lasting: borne({ bearings }, at("end")),
       way: items.flatMap((
         { lifts, passes, stacks }: IBucketBrigade.IItem,
         item: number,

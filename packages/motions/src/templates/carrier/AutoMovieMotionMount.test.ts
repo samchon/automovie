@@ -82,11 +82,16 @@ test("seating and landing approach their contact patches from outside the outlin
     const { played, errors } = drawActs({
       seconds: 1.5, gravity: 0, bodies: reverse ? [...above, under, pad] : [pad, under, ...above],
       statements: [{
-        ...contact,
-        during: { type: "interval", from, to: null },
-        // In the whole act the beats before it lead the foot. Alone the pad sets out at the begin.
-        begin: { ...contact.begin, over: 0, approach: { from: STAGE_START } },
-        ...(limited ? {} : { hold: { ...contact.hold, x: ZERO, z: ZERO } }),
+        type: "group",
+        id: "mount",
+        label: "Mount",
+        statements: [{
+          ...contact,
+          during: { type: "interval", from, to: null },
+          // In the whole act the beats before it lead the foot. Alone the pad sets out at the begin.
+          begin: { ...contact.begin, over: 0, approach: { from: STAGE_START } },
+          ...(limited ? {} : { hold: { ...contact.hold, x: ZERO, z: ZERO } }),
+        }],
       }],
     });
     const positions = [1, 1.25, 1.5].flatMap((t) => (["left", "right"] as const).map((side) => played.frame("pad", "bottom", t, side).position));
@@ -173,15 +178,21 @@ describe("Mounting and dismounting astride", (): void => {
       least: { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: sum({ value: 0.054, factor: -1 }) },
       most: { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: 0.054 },
     } as const;
+    const unwrap = (value: unknown) =>
+      typeof value === "object" && value !== null && "type" in value && value.type === "shared" && "number" in value
+        ? value.number
+        : value;
 
     const seated = findStatement(MOUNTED, "way/goes/way", "group").statements.find((statement) =>
       statement.type === "relation" && statement.a.type === "body" && statement.a.body === "horse" && statement.a.frame === "seat");
     const landing = findStatement(DISMOUNTED, "way/goes/way", "group").statements.find((statement) =>
       statement.type === "relation" && statement.a.type === "projected");
     for (const contact of [seated, landing]) {
-      assert.ok(contact?.type === "relation");
-      assert.deepEqual(contact.hold?.x, legBound);
-      assert.deepEqual(contact.hold?.z, legBound);
+      if (contact?.type !== "relation") assert.fail("expected relation");
+      for (const axisHold of [contact.hold?.x, contact.hold?.z]) {
+        assert.ok(axisHold?.type === "bounded");
+        assert.deepEqual({ type: axisHold.type, least: unwrap(axisHold.least), most: unwrap(axisHold.most) }, legBound);
+      }
     }
   });
 

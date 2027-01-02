@@ -19,7 +19,6 @@ import { PASSAGE } from "../../internal/statement/PASSAGE";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { after } from "../../internal/statement/after";
 import { approached } from "../../internal/statement/approached";
-import { balancing } from "../../internal/statement/balancing";
 import { based } from "../../internal/statement/based";
 import { carried } from "../../internal/statement/carried";
 import { clockNumber } from "../../internal/statement/clockNumber";
@@ -30,7 +29,6 @@ import { goalInterval } from "../../internal/statement/goalInterval";
 import { isMoment } from "../../internal/statement/isMoment";
 import { joined } from "../../internal/statement/joined";
 import { located } from "../../internal/statement/located";
-import { measured } from "../../internal/statement/measured";
 import { posed } from "../../internal/statement/posed";
 import { settled } from "../../internal/statement/settled";
 import { sharedMoment } from "../../internal/statement/sharedMoment";
@@ -115,8 +113,8 @@ export namespace AutoMovieMotionPassage {
      */
     readonly arrives?: IAutoMovieInstantReference;
 
-    /** Bodies whose common weight stays over what bears them. Empty where it may fall forward, as in a run. */
-    readonly balanced: readonly string[];
+    /** Optional legacy field retained for source compatibility; animation ignores balance and weight. */
+    readonly balanced?: readonly string[];
   }
   export namespace ISteps {
     /** One end. */
@@ -251,7 +249,7 @@ export namespace AutoMovieMotionPassage {
     const arrives = props.arrives === undefined || props.carrier === null || props.rests === undefined
       ? props.arrives : sharedMoment("@Passage/arrives", props.arrives);
     return act(props, (
-      { ends, period, count, shift, loads, beside, carrier, rests, balanced },
+      { ends, period, count, shift, loads, beside, carrier, rests },
     ) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
@@ -315,7 +313,6 @@ export namespace AutoMovieMotionPassage {
         )),
         ...(carrier === null ? [] : [carried(carrier, during(at("begin"), arrives ?? at("end")))]),
         ...(rests === undefined ? [] : [settled("rests", arrives === undefined ? at("end") : goalInterval(arrives, at("end")), rests)]),
-        ...balancing(balanced, during(at("begin"), at("end"))),
       ],
     }));
   }
@@ -473,7 +470,7 @@ export namespace AutoMovieMotionPassage {
     /** When it leaves, counted from then. */
     readonly pushes: AutoMovieMotionWhen;
 
-    /** When it lands, counted from then. Weight then gives height and speed together. */
+    /** When it lands, counted from then. The airborne pose and height are authored independently of airtime. */
     readonly flies: AutoMovieMotionWhen;
 
     /** How it is in the air. */
@@ -516,8 +513,8 @@ export namespace AutoMovieMotionPassage {
    * A hop, a leap over a puddle, a salto and a jump down from a wall are other places, times
    * and turns.
    *
-   * Where the body lands follows from `lands`. Its speed at the start follows from that
-   * place, the time in the air and the weight.
+   * Where the body lands follows from `lands`. Its airborne pose, height and duration are authored
+   * directly as animation cues.
    *
    * @returns The moments `begin`, `low`, `leave`, `air` and `land`, plus `end` for a finite stay.
    */
@@ -564,8 +561,8 @@ export namespace AutoMovieMotionPassage {
     /** What touches between which beats. Where nothing bears the body, it flies. */
     readonly contacts: readonly ICourse.IContact[];
 
-    /** When whose weight stays over what bears it. Empty where it may fall all the time. */
-    readonly balanced: readonly ICourse.IBalance[];
+    /** Optional legacy field retained for source compatibility; animation ignores balance and weight. */
+    readonly balanced?: readonly ICourse.IBalance[];
   }
   export namespace ICourse {
     /** The name of a beat of the act, or `begin`. A moment beside the act is a reference. */
@@ -585,7 +582,7 @@ export namespace AutoMovieMotionPassage {
       /** Its name, without a slash. `begin` and `end` are taken. */
       readonly name: string;
 
-      /** When it comes. In a flight the weight gives the height with it. */
+      /** When it comes. */
       readonly arrives: AutoMovieMotionWhen;
 
       /**
@@ -662,7 +659,7 @@ export namespace AutoMovieMotionPassage {
    *   moment for each beat under its name.
    */
   export function course(props: ICourse): IAutoMovieStagingGroup {
-    return act(props, ({ beats, contacts, balanced }) => {
+    return act(props, ({ beats, contacts }) => {
       const boundaries = [at("begin"), ...beats.map(({ name }) => at(name))];
       const moment = (field: string, one: ICourse.IMoment): IAutoMovieInstantReference =>
         typeof one === "string" ? at(one) : sharedMoment(`@Passage/${field}`, one, undefined, "clock");
@@ -686,10 +683,6 @@ export namespace AutoMovieMotionPassage {
             index: number,
           ): StatementDraft =>
             joined(`touch${index}`, spanned(`touch${index}`, { from, to }), a, facing(b), join, "frames", sets === null ? undefined : at(sets))),
-          ...balanced.map((
-            { bodies, ...span }: ICourse.IBalance,
-            index: number,
-          ): StatementDraft => measured(`balance${index}`, spanned(`balance${index}`, span), { type: "support", bodies }, { least: 0 })),
           ...beats.flatMap((
             { name, sets, rootSets, turns, joints, root, named, free, ends = [], bends = [] }: ICourse.IBeat,
             index: number,
@@ -723,8 +716,8 @@ export namespace AutoMovieMotionPassage {
      */
     readonly pivots: readonly IAutoMovieMotionJoin[];
 
-    /** Bodies whose common weight stays over what bears them. Empty where it may be lost. */
-    readonly balanced: readonly string[];
+    /** Optional legacy field retained for source compatibility; animation ignores balance and weight. */
+    readonly balanced?: readonly string[];
 
     /** When it faces there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
@@ -739,7 +732,7 @@ export namespace AutoMovieMotionPassage {
    * @returns The act with the moments `begin`, `arrival` and `end`.
    */
   export function turn(props: ITurn): IAutoMovieStagingGroup {
-    return act(props, ({ faces, pivots, balanced, arrives, approach }) => ({
+    return act(props, ({ faces, pivots, arrives, approach }) => ({
       moments: [comes("arrival", at("begin"), arrives), after("end", at("arrival"), 0)],
       way: [
         ...pivots.map((
@@ -747,7 +740,6 @@ export namespace AutoMovieMotionPassage {
           index: number,
         ): StatementDraft =>
           joined(`pivot${index}`, during(at("begin"), at("end")), a, facing(b), join.hold === undefined ? join : { ...join, hold: { turnY: { type: "open" }, ...join.hold } })),
-        ...balancing(balanced, during(at("begin"), at("end"))),
         { ...settled("faces", at("arrival"), faces), approach: { from: at("begin"), ...approach } },
       ],
     }));
@@ -763,8 +755,8 @@ export namespace AutoMovieMotionPassage {
      */
     readonly seats: readonly [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]];
 
-    /** Bodies whose common weight stays over what bears them while it is ridden. Empty where it may be lost. */
-    readonly balanced: readonly string[];
+    /** Optional legacy field retained for source compatibility; animation ignores balance and weight. */
+    readonly balanced?: readonly string[];
 
     /** When it is seated, counted from the begin. Absent, it is so already. */
     readonly arrives?: AutoMovieMotionWhen;
@@ -812,16 +804,10 @@ export namespace AutoMovieMotionPassage {
 
   /** One part of a pass that repeats. */
   function taken(
-    { id, positions, overlap: amount, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
+    { id, positions, overlap: amount, contacts, joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
     const overlap: IAutoMovieStagingNumber = sharedNumber("@Passage/overlap", amount, true);
     const left = (index: number): string => `${id}Left${index}`;
-    const shareIn = (
-      value: IAutoMovieStagingNumber | IAutoMovieInstantReference,
-      of?: IAutoMovieStagingNumber,
-      passed?: true,
-    ): IAutoMovieInstantReference => isMoment(value)
-      ? value : shareOf("pass", value, passed, of);
     return [
       ...positions.flatMap((
         { name, share: arrives, until, of, root, named, ends = [], bends }: IRepeat.IPosition,
@@ -862,22 +848,6 @@ export namespace AutoMovieMotionPassage {
         ];
       }),
       ...touchesOf(`${id}Touch`, contacts),
-      ...balanced.map((
-        { bodies, from, to, of }: IRepeat.IBalance,
-        index: number,
-      ): StatementDraft => {
-        const name: string = `@Passage/balance${index}`;
-        const total = of === undefined ? undefined : sharedNumber(`${name}.of`, of, true);
-        return measured(
-          `${id}Balance${index}`,
-          during(
-            sharedMoment(`${name}.from`, shareIn(from, total), true),
-            sharedMoment(`${name}.to`, shareIn(to, total, true), true),
-          ),
-          { type: "support", bodies },
-          { least: 0 },
-        );
-      }),
       ...joints.map((limb: ISteps.ILimb, index: number): StatementDraft => swung(`${id}${index}`, limb)),
     ];
   }

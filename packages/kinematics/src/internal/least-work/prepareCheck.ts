@@ -8,7 +8,6 @@ import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinema
 import { prepareMovementGround } from "../clearance-measuring/prepareMovementGround";
 import { isSameStage } from "../staged-motion/isSameStage";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
-import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRigRequirement } from "./IRigRequirement";
 import { askPlainMeasure } from "./askPlainMeasure";
@@ -47,7 +46,7 @@ export function prepareCheck(
     prior.reads === reads &&
     isSameStage(prior.staging, staging);
   const weigh: IPreparedCheck["weigh"] = given ??
-    (sameStage ? prior!.weigh : prepareWeights());
+    (sameStage ? prior!.weigh : () => ({ masses: [], findings: [] }));
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   const reasons: ReturnType<typeof prepareJumpReasons> = prepareJumpReasons({

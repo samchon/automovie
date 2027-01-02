@@ -5,7 +5,7 @@ During verification, compare the original revision and migrated replacement thro
 - Solids, bounds and clearances
 - Ports, sites, controls and limits
 - Joint axes and ranges, couplings and mirrored pairs
-- Masses, centers of mass, materials, soft parts, drag, rebound and fracture
+- Surface appearance, joint travel, attachment frames and deformation across poses
 - Seeded values and findings
 
 Account for each intended difference by cause. Use comparison to detect losses, and verify promised behavior independently of either implementation.

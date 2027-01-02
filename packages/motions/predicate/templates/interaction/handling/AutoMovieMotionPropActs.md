@@ -8,8 +8,6 @@ After that nothing here holds or leads the thing. Its fall belongs to the compil
 
 Without `opens` no posture of the hand is stated.
 
-In `src/templates/interaction/handling/AutoMovieMotionPropActs.test.ts`, "a thing that is let go at %d m/s goes on by its weight alone" fails if a statement leads the thing after `open`. "a release preserves the moving wrist's hold and the passenger's world velocity through recovery" fails if the hold lasts beyond that moment or the release changes the speed. "a member opens when a thing is let go, bearing %s" fails if the member opens at another moment.
-
 - satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionPropActs.ts#AutoMovieMotionPropActs.pushPull
@@ -22,6 +20,7 @@ A load that is only pressed has no way, and the ride lasts the authored time. On
 
 The bearings of the stance end at the contact where the steps take over, and otherwise with the act. Neither the push nor the resistance of the load is worked out.
 
-In `src/templates/interaction/handling/AutoMovieMotionPropActs.test.ts`, "a load that stays is pressed for its time, and the end comes back, bearing %s" fails if a pressed load gets another duration. "a load goes its way, and what steps behind it goes along" fails if the release is not the end of the walk or if the walker and the load drift apart. "two ends press a load together" fails if a handle is dropped.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

@@ -8,7 +8,7 @@ Make the realistic face and body look like the same real person from every angle
 
 Assemble both the realistic figure and the polygon man through the shared modeling compiler. Verify each assembly path independently. Use Geometry directly for individual sketches, curves and lofts as needed.
 
-Supply parameters, measurements, form, anatomical skeleton, joint limits, strengths, masses, contact sites, face channels, skin, weights, color, hair and queries about the garment wearer.
+Supply parameters, measurements, form, anatomical skeleton, joint limits, contact sites, face channels, skin, weights, color, hair and queries about the garment wearer.
 
 In shipped source, import workspace code only from the public roots of `@automovie/geometry` and `@automovie/interface`, and omit `three`.
 
@@ -18,9 +18,9 @@ Request only laws or data applicable across bodies, never a rule specific to one
 
 | Owner | Work |
 | --- | --- |
-| Geometry | Lofting, solids, garment cuts, surface binding, implicit skinning, joint ranges and mass properties |
-| Physics | Contact mechanics and cloth on the wearer at rest and in a pose |
-| Kinematics | Motion rig assembly, pose solves, motion, balance and timing |
+| Geometry | Lofting, solids, garment cuts, surface binding, implicit skinning, joint ranges and local frames |
+| Physics | Independent measurements of supplied geometry when requested |
+| Kinematics | Motion rig assembly, pose curves, attachments and timing |
 | Render | Drawing, shading and cartoon style, including the polygon man |
 | Film | Cameras, lighting and lip-sync |
 | Recovery | Parameters from photographs |

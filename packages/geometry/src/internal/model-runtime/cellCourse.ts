@@ -19,6 +19,7 @@ import type { ICellCourse } from "./ICellCourse";
 export function cellCourse(
   form: IModelForm,
   type: IAutoMovieModelShape["type"],
+  moments: boolean = true,
 ): ICellCourse {
   const ends: IModelForm.Ends | undefined = form.sections ?? form.ends;
   if (ends) {
@@ -64,6 +65,7 @@ export function cellCourse(
             loop,
             zFar - zNear,
             (zNear + zFar) / 2,
+            moments,
           );
           if (sliced !== null) return sliced;
         }
@@ -71,6 +73,7 @@ export function cellCourse(
           [near, far].flatMap((way) =>
             a.points.map((point, i) => between(point, b.points[i]!, way)),
           ),
+          moments,
         );
       },
     };
@@ -118,6 +121,7 @@ export function cellCourse(
               ...identity(),
               translation: local((near + far) / 2),
             }),
+            moments,
           ),
   };
 }

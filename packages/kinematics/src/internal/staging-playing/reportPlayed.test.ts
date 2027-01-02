@@ -218,13 +218,17 @@ test("only the requested simulation survives in the report when a cord changes h
         },
       },
     });
+    if (strong) {
+      assert.equal(played.success, false);
+      assert.ok(played.errors.some((e) => e.kind === "unsupported"));
+      assert.deepEqual(calls, []);
+      continue;
+    }
     assert.ok(played.success, played.success ? "" : JSON.stringify(played.errors));
     before = played.value;
     const { report } = reportPlayed(passes, before);
-    assert.deepEqual(calls, [strong ? "simulation" : "lag"]);
-    assert.deepEqual(report.simulated, strong
-      ? [{ body: "post", part: "line", interval: { start: 0, end: 1 } }]
-      : undefined);
+    assert.deepEqual(calls, []);
+    assert.equal(report.simulated, undefined);
   }
 });
 

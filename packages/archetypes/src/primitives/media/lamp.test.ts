@@ -300,7 +300,10 @@ test("lamp binds symbolic channel strengths and follows mirrored and rotated use
       }),
     );
     assert.deepEqual(rotated.errors, []);
-    assert.deepEqual(rotated.ports?.top?.xyz, [-0.05, 0, 0]);
+    const top = rotated.ports?.top?.xyz;
+    assert.ok(top !== undefined);
+    for (const [i, expected] of ([-0.05, 0, 0] as const).entries())
+      assert.ok(Math.abs(top[i]! - expected) < 1e-12, `rotated top[${i}]`);
   } finally {
     compiler.close();
   }

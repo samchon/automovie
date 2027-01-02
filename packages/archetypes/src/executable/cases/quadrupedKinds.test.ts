@@ -113,8 +113,12 @@ describe("a four-legged animal of any kind", (): void => {
       const family = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(direct, { tables: ["pose"], sites }));
       const dispatch = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(selected, { tables: ["pose"], sites }));
       assert.deepEqual(dispatch.joints, family.joints, kind);
+      const headJoint = family.joints.find((joint) => joint.id === "head" || joint.id.endsWith(":head"));
+      assert.ok(headJoint, `${kind} head joint`);
       for (const angle of [-10, 0, 5]) {
-        const state = { head: [angle, 0, 0] };
+        const state: Record<string, readonly number[]> = {
+          [headJoint.id]: headJoint.axes.length === 1 ? [angle] : [angle, 0, 0],
+        };
         const expectedPose = requireArchetypeFixture(family.read({ type: "pose", state }));
         const actual = requireArchetypeFixture(dispatch.read({ type: "pose", state }));
         assert.deepEqual(actual.affordances, expectedPose.affordances, `${kind} at ${angle}`);

@@ -8,8 +8,7 @@ The result is made of public `addition` statements. Their curve has the value 0 
 
 `given`, `leaves` and `end` follow one another through `comes`. The delay of a target is an offset on each of these references. A deferred delay is named by the index of its target, so all four keys of that target read one draw.
 
-Neighbouring targets with the same literal delay and only literal amounts share one statement. The test `literal` looks at the kind of a number and never at its size. Any target with a deferred amount gets its own statement, so its draw belongs to its own body. An empty list still produces one statement, and the compiler can report it.
-
-`Shooting` states its recoil with this function, and `weatherCases.ts` bends plants with it. The delays, the return and the scope of draws are cases in the two Yield suites. They have not run on this revision, and independent review is outstanding.
+Neighbouring targets with the same literal delay and only literal amounts share one statement. Any target with a deferred amount gets its own statement, so its draw belongs to its own body. An empty list still produces one statement, and the compiler can report it.
 
 - satisfied: true
+

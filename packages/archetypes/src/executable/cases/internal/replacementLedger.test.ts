@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { COMPOSITION_BUILDERS } from "../../../internal/test/foundations/COMPOSITION_BUILDERS";
 import { COMMON_BUILDERS } from "../../../internal/test/foundations/COMMON_BUILDERS";
+import { STANDALONE_BUILDERS } from "../../../internal/test/foundations/STANDALONE_BUILDERS";
 import { NON_BUILDER_MODULES } from "../../../internal/test/foundations/ROOT_IDENTITIES";
 import { GARMENT_MODULES, REPLACEMENT_FIXTURES } from "./replacement/ledger";
 import { CURRENT_PROVIDERS } from "./replacement/currentProviders";
@@ -176,13 +177,19 @@ test("accounts for the migration records, garment history and every implemented 
     };
     walk(path.resolve(__dirname, "../../..", root));
   }
-  assert.equal(allModules.length, 578);
-  const composition = allModules.filter((file) => Object.hasOwn(COMPOSITION_BUILDERS, file));
+  assert.equal(allModules.length, 580);
+  const standalone = allModules.filter((file) => Object.hasOwn(STANDALONE_BUILDERS, file));
+  assert.deepEqual(standalone.sort(), Object.keys(STANDALONE_BUILDERS).sort());
+  assert.equal(standalone.length, 2);
+  assert.equal(standalone.filter((file) => inventory.some((row) => row.module === file)).length, 0);
+  const beforeStandalone = allModules.filter((file) => !Object.hasOwn(STANDALONE_BUILDERS, file));
+  assert.equal(beforeStandalone.length, 578);
+  const composition = beforeStandalone.filter((file) => Object.hasOwn(COMPOSITION_BUILDERS, file));
   assert.deepEqual(composition.sort(), Object.keys(COMPOSITION_BUILDERS).sort());
   assert.equal(composition.length, 4);
   assert.equal(composition.filter((file) => inventory.some((row) => row.module === file)).length, 0);
-  assert.equal(allModules.filter((file) => !inventory.some((row) => row.module === file)).length, 63);
-  const earlier = allModules.filter((file) => !Object.hasOwn(COMPOSITION_BUILDERS, file));
+  assert.equal(allModules.filter((file) => !inventory.some((row) => row.module === file)).length, 65);
+  const earlier = beforeStandalone.filter((file) => !Object.hasOwn(COMPOSITION_BUILDERS, file));
   assert.equal(earlier.length, 574);
   const added = earlier.filter((file) => Object.hasOwn(COMMON_BUILDERS, file));
   assert.deepEqual(added.sort(), Object.keys(COMMON_BUILDERS).sort());

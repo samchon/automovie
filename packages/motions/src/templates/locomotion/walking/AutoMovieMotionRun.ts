@@ -6,7 +6,6 @@ import type {
 
 import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { standingAt } from "../../../internal/locomotion/standingAt";
-import { bodyOf } from "../../../internal/statement/bodyOf";
 import type { IArm } from "../../../internal/whole-body/IArm";
 import { RUN_TRUNK } from "../../../internal/whole-body/RUN_TRUNK";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -146,7 +145,6 @@ export namespace AutoMovieMotionRun {
       ...(until === undefined ? {} : { until }),
       beats: [first!, ...others],
       contacts: [...contacts, ...on(null)],
-      balanced: [{ bodies: [bodyOf.id(way.body)], from: "begin", to: "leans" }],
     });
   }
 
@@ -169,10 +167,6 @@ export namespace AutoMovieMotionRun {
       ...(until === undefined ? {} : { until }),
       beats: [first!, ...others, ...halt.beats],
       contacts: [...contacts, ...halt.contacts],
-      balanced: [
-        { bodies: [bodyOf.id(way.body)], from: "begin", to: "leans" },
-        ...halt.balanced,
-      ],
     });
   }
 }

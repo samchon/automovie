@@ -9,7 +9,7 @@ import { AutoMovieArchetypePetBowl } from "./AutoMovieArchetypePetBowl";
 
 test("stands a bowl, scoop and food bag on the origin", () => {
   assertObjectPart(AutoMovieArchetypePetBowl.part(), { kg: 0.45, size: [0.24, 0.075, 0.24], tolerance: 1e-4 });
-  assertObjectPart(AutoMovieArchetypePetBowl.part({ kind: "foodScoop" }), { kg: 0.06, size: [0.11, 0.07, 0.22], tolerance: 1e-3 });
+  assertObjectPart(AutoMovieArchetypePetBowl.part({ kind: "foodScoop" }), { kg: 0.06, size: [0.11, 0.072, 0.22], tolerance: 1e-3 });
   assertObjectPart(AutoMovieArchetypePetBowl.part({ kind: "foodBag" }), { kg: 0.05, size: [0.17, 0.28, 0.075] });
 });
 

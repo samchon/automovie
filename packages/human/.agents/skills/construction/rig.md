@@ -4,7 +4,7 @@
 
 Derive centers and axes from landmarks in the parent's anatomical frame. Pass the anatomical skeleton through Compiler to Kinematics for motion rig assembly. Check that the pivot, axis and skin region still correspond after measurement edits. Verify handedness and positive flexion on both sides.
 
-Meet motion requirements with general rig values for every person, such as limits, masses, couplings and contact sites. Never add a value or branch specific to one motion.
+Meet motion requirements with general rig values for every person, such as limits, couplings and contact sites. Never add a value or branch specific to one motion.
 
 If no [shared rig type](../../../../interface/.agents/skills/types/rigs.md) fits, request the capability from Interface under [Interface admission](../../../../interface/.agents/skills/types/admission.md).
 
@@ -19,4 +19,4 @@ If no [shared rig type](../../../../interface/.agents/skills/types/rigs.md) fits
 - In hinge self-contact, keep the free side fixed, flatten fully pressed sections and round only the contact entry.
 - Check folds, collapsed faces, self-intersections and local volume throughout bends, even within joint limits.
 - Measure gap, slip and penetration on the final skin in posed joint frames after the last solver step. Report unreadable depth as unknown.
-- Supply `@automovie/physics` with the wearer's surface, measurements and joint frames in the delivered pose for garment simulation.
+- Bind garments to the posed surface or joint frames. Drive folds from pose channels and preserve the seam anchors.

@@ -33,6 +33,7 @@ import { resolvedEnd } from "./resolvedEnd";
 
 export function linearForms(
   shape: IAutoMovieModelShapeBar | IAutoMovieModelShapePath | IAutoMovieModelShapePlate | IAutoMovieModelShapeStrut,
+  moments: boolean = true,
 ): IModelForm[] {
   const forms: IModelForm[] = [];
   if (shape.type === "path") {
@@ -46,7 +47,7 @@ export function linearForms(
     if (section) {
       if (radius !== undefined || round || inner !== undefined)
         throw new RangeError("A flat path has no radius, bore, or round ends");
-      return bandForms(points, section, !!closed);
+      return bandForms(points, section, !!closed, moments);
     }
     if (radius === undefined)
       throw new RangeError("Choose a radius or a section for the bars of a path");
@@ -61,7 +62,7 @@ export function linearForms(
           : radius * (taper * ((count - i) / count) + i / count);
         // A tapered radius can underflow to zero or overflow.
         if (r <= 0 || r === Infinity) throw new RangeError("Unrepresentable helical bar radius");
-        forms.push(betweenForm(points[i - 1]!, points[i]!, r, round));
+        forms.push(betweenForm(points[i - 1]!, points[i]!, r, round, undefined, moments));
       }
       return forms;
     }
@@ -74,13 +75,13 @@ export function linearForms(
     if (closed) points.push(points[0]!);
     if (inner !== undefined && inner > 0) {
       for (let i: number = 1; i < points.length; ++i) {
-        for (const sector of hollowBetweenForms(points[i - 1]!, points[i]!, radius, inner))
+        for (const sector of hollowBetweenForms(points[i - 1]!, points[i]!, radius, inner, moments))
           forms.push(sector);
       }
       return forms;
     }
     for (let i: number = 1; i < points.length; ++i)
-      forms.push(betweenForm(points[i - 1]!, points[i]!, radius, round));
+      forms.push(betweenForm(points[i - 1]!, points[i]!, radius, round, undefined, moments));
     return forms;
   }
   const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -108,6 +109,7 @@ export function linearForms(
           { width: shape.width * factor, depth: shape.depth * factor },
           false,
           across,
+          moments,
         ),
       );
       a = b;
@@ -156,6 +158,7 @@ export function linearForms(
           arc: { from: -halfDeg, to: halfDeg },
         },
         () => {},
+        moments,
       );
       return sectors.map((sector): IModelForm => ({
         ...sector,
@@ -178,6 +181,7 @@ export function linearForms(
           depth: height,
         },
         facing(center, up, cross(up, direction)),
+        moments,
       ),
     ];
   }
@@ -238,7 +242,7 @@ export function linearForms(
         { y: halfHeight, outer: toOuter, inner: toInner },
       ],
     };
-    const sectors: IModelForm[] = radialForms(strutWall, () => {});
+    const sectors: IModelForm[] = radialForms(strutWall, () => {}, moments);
     // All sectors of this straight tube share the same centered generating frame.
     return sectors.map((sector, index): IModelForm => ({
       ...sector,
@@ -318,12 +322,12 @@ export function linearForms(
     const across = shape.rim && (a.x !== b.x || a.z !== b.z)
       ? { x: 0, y: 1, z: 0 }
       : undefined;
-    return [betweenForm(a, b, profile, shape.round, across)];
+    return [betweenForm(a, b, profile, shape.round, across, moments)];
   }
   const { across: wide, ...sizes } = profile;
   if (wide && length(normalize(cross(direction, wide))) <= 0)
     throw new RangeError("The width of a square bar cannot run along it");
-  return [betweenForm(a, b, sizes, shape.round, wide)];
+  return [betweenForm(a, b, sizes, shape.round, wide, moments)];
 }
 
 /** Place hollow flat-ended tube sectors along the segment from `a` to `b`. */
@@ -332,6 +336,7 @@ function hollowBetweenForms(
   b: IAutoMovieVector3,
   outer: number,
   inner: number,
+  moments: boolean,
 ): IModelForm[] {
   const dx: number = b.x - a.x;
   const dy: number = b.y - a.y;
@@ -367,6 +372,7 @@ function hollowBetweenForms(
       ],
     },
     () => {},
+    moments,
   );
   return sectors.map((sector): IModelForm => ({
     ...sector,

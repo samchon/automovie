@@ -1,6 +1,6 @@
 ---
 name: contracts
-description: Checks how Environments primitives and templates compose place declarations.
+description: Checks how Environments primitives and templates compose pure place declarations.
 ---
 
 # Environments contracts

@@ -15,11 +15,16 @@ import type { AutoMovieArchetypeAshtray } from "../../../templates/props/AutoMov
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
-function matter(kind: AutoMovieArchetypeMatter.Kind, allocated: boolean, color: string) {
+function matter(
+  kind: AutoMovieArchetypeMatter.Kind,
+  allocated: boolean,
+  color: string,
+  roughness: number,
+) {
   const base = allocated
     ? AutoMovieArchetypeMatter.shared(kind)
     : AutoMovieArchetypeMatter.weighed(kind);
-  return { ...base, color };
+  return { ...base, color, roughness };
 }
 
 /** A glass ashtray whose rim rises between notches, each notch bottom a `rest-N` site. */
@@ -47,6 +52,7 @@ export function declareAshtrayPart(
   const kind: AutoMovieArchetypeMatter.Kind = params.matter ?? build.material;
   const color: string = params.color ?? defaultColors.body;
   const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, diameter]);
+  const footRadius: Measure = AutoMovieArchetypeMeasure.product([build.foot, radius]);
   const bore: Measure = AutoMovieArchetypeMeasure.difference(radius, wall);
   const cut: Measure = AutoMovieArchetypeMeasure.product([
     notches.depth,
@@ -55,9 +61,9 @@ export function declareAshtrayPart(
   const bottom: Measure = AutoMovieArchetypeMeasure.difference(height, cut);
   const rimHeight: Measure = notches.count === 0 ? height : bottom;
   const vesselLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeTurned.vessel({
-    matter: matter(kind, allocated, color),
+    matter: matter(kind, allocated, color, build.roughness),
     stations: [
-      { y: 0, radius },
+      { y: 0, radius: footRadius },
       { y: rimHeight, radius },
     ],
     wall,
@@ -69,7 +75,7 @@ export function declareAshtrayPart(
       ...vesselLeaf.sites,
       body: {
         frame: { type: "facing", xyz: [0, 0, 0], out: [0, -1, 0], along: [1, 0, 0] },
-        surface: { type: "round", radius },
+        surface: { type: "round", radius: footRadius },
         material: kind,
       },
       mouth: {
@@ -111,7 +117,7 @@ export function declareAshtrayPart(
     const cosNotch: Measure = AutoMovieArchetypeMeasure.cos(notchAngle);
     const sinNotch: Measure = AutoMovieArchetypeMeasure.sin(notchAngle);
     const rimSolid: IAutoMoviePartLeaf = AutoMovieArchetypeTurned.solid({
-      matter: matter(kind, allocated, color),
+      matter: matter(kind, allocated, color, build.roughness),
       stations: [
         { y: bottom, radius, bore },
         { y: height, radius, bore },

@@ -18,6 +18,7 @@ import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { attachHumanProfile } from "./attachHumanProfile";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { drawHumanTube } from "./drawHumanTube";
 import { layHumanDigit } from "./layHumanDigit";
@@ -254,7 +255,7 @@ export function sketchHumanFoot(
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
-  const sketch = { ...drawing.sketch, half: ankle.girdle };
+  const sketch: IHumanSkinSketch = { ...drawing.sketch, half: ankle.girdle };
   let closed: IHumanSkinSketch = sketch;
   if (dorsal) {
     const ordered: readonly IHumanSkinSketch[] = parts.indextoe !== undefined
@@ -265,7 +266,7 @@ export function sketchHumanFoot(
       if (closed !== sketch) break;
     }
   }
-  parts.foot = closed;
+  parts.foot = attachHumanProfile(closed, foot);
   return { sole: foot, parts, rounds, fitRounds };
 }
 

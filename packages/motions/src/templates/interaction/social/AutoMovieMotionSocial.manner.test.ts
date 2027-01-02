@@ -128,10 +128,8 @@ describe("Social under a manner", (): void => {
       seconds: 2.5,
       props: PAIR.map((who) => placeReacher({ id: `palms-${who}`, length: 0.5, at: checkVaried.placed(who, { x: 0, y: 0, z: 1.2 }), facing: 180 })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: who === "named" ? 0.5 : 0.45, at: ORIGIN })),
-      // The draw starts at contact and takes 0.35 s. Release the moving clasp.
-      cut: ["contact0", "leaves0", "tip", 0.25],
-      act: (who, { arrives, stays, returns }, stop) => [AutoMovieMotionSocial.secretHandshake({
-        ...stop, id: checkVaried.actOf(who), from: STAGE_START, stance: { bearings: [], balanced: [] },
+      act: (who, { arrives, stays, returns }) => [AutoMovieMotionSocial.secretHandshake({
+        id: checkVaried.actOf(who), from: STAGE_START, stance: { bearings: [], balanced: [] },
         beats: [{
           meets: [{ grip: { a: onPart(who, "tip"), b: onPart(`palms-${who}`, "tip"), hold: OPEN, lead: 1 }, closes: null }],
           arrives, loads: 0.1, stays,
@@ -177,71 +175,6 @@ describe("Social under a manner", (): void => {
         const faced: number = checkVaried.secondOf(played, who, "faced");
         const end: number = checkVaried.secondOf(played, who, "end");
         for (const second of [faced, end]) assert.ok(missOf(played, who, `speaker-${who}`, second) <= 2.5, `${who} looks at ${second}`);
-      },
-    });
-  });
-
-  test("the shared crouch and dwell vary for one jumping pair while both pairs meet and land", () => {
-    const { actOf, placed, secondOf, span } = checkVaried;
-    const partner = (who: string) => who + " partner";
-    const jumper = (who: checkVaried.Who, other: boolean) => placeWalker({
-      id: other ? partner(who) : who, legs: 4, height: 0.52, speed: 0, isSlender: who === "beside", x: placed(who, ORIGIN).x + (other ? 0.3 : 0),
-    });
-    checkVaried({
-      seconds: 2, props: [ground, ...PAIR.map((who) => jumper(who, true))],
-      body: (who) => jumper(who, false),
-      numbers: { crouches: span(0.4, "begin", "low"), dwell: span(0.05, "contact", "parts") },
-      cut: ["begin", "low", "flank0"],
-      act: (who, { crouches, dwell }, stop) => {
-        const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
-          const feet = walkerHips(4).map((hip, i) => ({
-            a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { ...hip, x: x + hip.x }, rotation: LEVEL } },
-            b: onPart(id, "foot" + i),
-          }));
-          return {
-            leaves: feet, lands: feet, turns: null, air: UNSTATED,
-            low: { ...UNSTATED, root: {
-              frame: onPart(id), in: { type: "world" }, place: { x, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 },
-            } },
-          };
-        };
-        const x = placed(who, ORIGIN).x;
-        const first = jump(who, x);
-        const second = jump(partner(who), x + 0.3);
-        // The two pairs finish at different times. Each keeps its own four footholds after the timed stand.
-        const stay = (id: string, atX: number, { lands }: AutoMovieMotionSocial.IChestBump.IJump) =>
-          AutoMovieMotionContact.bear({
-            id: id + " stands", from: at(actOf(who) + "/end"), lasts: null,
-            ends: [lands[0]!, ...lands.slice(1)], balanced: [id],
-            pose: { ...UNSTATED, root: {
-              frame: onPart(id), in: { type: "world" }, place: { x: atX, y: 0.52, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 },
-            } },
-          });
-        return [AutoMovieMotionSocial.chestBump({
-          ...stop, id: actOf(who), from: STAGE_START, jumps: [first, second],
-          crouches, pushes: 0.25, flies: 0.4, share: 0.5, dwell, lasts: 0.5,
-          meets: [{ a: onPart(who, "flank0"), b: onPart(partner(who), "flank1"), hold: OPEN }],
-        }), stay(who, x, first), stay(partner(who), x + 0.3, second)];
-      },
-      holds: (played, who) => {
-        const t = (beat: string) => secondOf(played, who, beat);
-        const beats = ["low", "leave", "contact", "parts", "land", "end"].map((beat) => actOf(who) + "/" + beat);
-        assertNear(t("leave") - t("low"), 0.25, "push");
-        assertNear(t("contact") - t("leave"), 0.2, "meet halfway through flight");
-        assertNear(t("land") - t("contact"), 0.2, "dwell does not delay landing");
-        for (const second of [t("contact"), (t("contact") + t("parts")) / 2, t("parts")])
-          assertNear(distanceOf(played.frame(who, "flank0", second).position, played.frame(partner(who), "flank1", second).position), 0, "flanks meet");
-        for (const id of [who, partner(who)]) {
-          assertActJoins(played, id, [null, "foot0", "foot1", "foot2", "foot3"], beats);
-          const height = (at: number) => played.frame(id, null, at).position.y;
-          assertNear(height(t("contact")), (height(t("leave")) + height(t("land"))) / 2 + 9.81 * 0.4 ** 2 / 8, id + " flight apex");
-          for (let i = 0; i < 4; ++i) {
-            const foot = "foot" + i;
-            const start = played.frame(id, foot, 0).position;
-            for (const second of [t("land"), t("end"), 1.9])
-              assertNear(distanceOf(played.frame(id, foot, second).position, start), 0, id + " stands on " + foot + " at " + second);
-          }
-        }
       },
     });
   });
@@ -377,8 +310,7 @@ describe("Social under a manner", (): void => {
         ...PAIR.map((who) => placeReacher({ id: `member-${who}`, length: 0.3, at: checkVaried.placed(who, { x: 1.5, y: 0, z: 0 }) })),
       ],
       body: (who) => checkVaried.aside(who, placeWalker({ id: who, legs: 4, height: 0.52, speed, isSlender: who === "beside" })),
-      cut: ["way/shows0/begin", "way/shows0/arrival", "foot0"],
-      act: (who, { begins, arrives }, stop) => {
+      act: (who, { begins, arrives }) => {
         const shiftSpot = (a: (typeof steps.ends)[number]["contacts"][number]["a"]) =>
           a.type === "offset" ? { ...a, by: { ...a.by, position: checkVaried.placed(who, a.by.position) } } : a;
         const [first, ...others] = steps.ends.map((one) => {
@@ -400,7 +332,7 @@ describe("Social under a manner", (): void => {
           balanced: [who],
         };
         return [AutoMovieMotionSocial.crowdNavigate({
-          ...stop, id: checkVaried.actOf(who), from: STAGE_START, steps: renamed, gaps: [], parts: [],
+          id: checkVaried.actOf(who), from: STAGE_START, steps: renamed, gaps: [], parts: [],
           shows: [{ begins, bends: [{ coordinate: { body: `member-${who}`, of: "bend" }, value: -30 }], arrives, lasts: 0.3 }],
         })];
       },

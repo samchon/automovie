@@ -1,6 +1,5 @@
 import type {
   AutoMovieBodySide,
-  IAutoMovieFrameMass,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingNumber,
@@ -10,7 +9,6 @@ import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
-import { bodyOf } from "../statement/bodyOf";
 import { foothold } from "./foothold";
 import { levelAt } from "./levelAt";
 import type { sized } from "./sized";
@@ -47,14 +45,12 @@ export function standsOn({ body, stood, supportFrame }: standsOn.IStanding) {
     ): IAutoMovieMotionPlacing =>
       ({ frame: onPart(body), in: from(undefined, over), place: { ...along("x", x), ...along("y", y), ...along("z", z) }, facing: 0, spread: spreads.hips }),
 
-    /** The common centre of mass over what bears the body, such as one sole, or both by their shares. Its height is open. */
-    massOver: (
+    /** The hips horizontally over what bears the body, such as one sole or both by their shares. Height is open. */
+    hipsOver: (
       parts: standsOn.IBears,
-      carries?: readonly string[],
     ): IAutoMovieMotionPlacing => {
       const members = Object.entries(parts).map(([part, weight]) => ({ frame: facing(onPart(body, part)), weight }));
-      const weight: IAutoMovieFrameMass = { type: "mass", bodies: carries === undefined || carries.length === 0 ? [bodyOf.id(body)] : [bodyOf.id(body), ...carries] };
-      return { frame: weight, in: members.length === 1 ? members[0]!.frame : { type: "between", members }, place: { x: 0, z: 0 }, spread: spreads.hips };
+      return { frame: onPart(body), in: members.length === 1 ? members[0]!.frame : { type: "between", members }, place: { x: 0, z: 0 }, spread: spreads.hips };
     },
 
     /** The chest over a place. Its height follows. */

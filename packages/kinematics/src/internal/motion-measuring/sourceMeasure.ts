@@ -9,23 +9,19 @@ import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ITrack } from "./ITrack";
 import { measureUnit } from "./measureUnit";
-import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareTrack } from "./prepareTrack";
 import { sourceComfort } from "./sourceComfort";
 import { sourceCoordinate } from "./sourceCoordinate";
 import { sourceCover } from "./sourceCover";
 import { sourceEffort } from "./sourceEffort";
-import { sourceLoad } from "./sourceLoad";
 import { sourceOpen } from "./sourceOpen";
 import { sourceParts } from "./sourceParts";
 import { sourcePower } from "./sourcePower";
 import { sourceSlip } from "./sourceSlip";
 import { sourceSolids } from "./sourceSolids";
-import { sourceSupport } from "./sourceSupport";
 import { sourceSurfaces } from "./sourceSurfaces";
 import { sourceTrack } from "./sourceTrack";
 import { sourceTravel } from "./sourceTravel";
-import { sourceVolume } from "./sourceVolume";
 
 /**
  * Prepare one measure of a motion over an interval.
@@ -116,19 +112,13 @@ export function sourceMeasure(
         ? inner.source ?? sourceSolids(context, inner.a, inner.b, inner.inside, interval)
         : sourceOpen(unit, "a rate of the distance of two solids");
     case "support":
-      return order === 0
-        ? sourceSupport(context, inner.bodies, interval, resolution, question)
-        : sourceOpen(unit, "a rate of the support");
-    case "load": {
-      const { relation, part: along } = inner;
-      const bearing: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context);
-      return sourceParts(context, relation, "N", interval, (part) =>
-        sourceLoad(context, part, along, interval, bearing));
-    }
+      return sourceOpen(unit, "mass-support equilibrium is excluded from Kinematics");
+    case "load":
+      return sourceOpen(unit, "relation force loads are excluded from Kinematics");
     case "cover":
       return sourceCover(context, inner.of, inner.on, interval);
     case "volume":
-      return sourceVolume(context, inner.of, inner.plane, interval);
+      return sourceOpen(unit, "volume measurements are excluded from Kinematics");
     case "comfort":
       return sourceComfort(context, inner.body, inner.by, interval);
     case "effort":

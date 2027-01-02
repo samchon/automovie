@@ -38,7 +38,7 @@ test("final boundary marks keep the actual physical rows on opposing lip sheets"
       "index.web.right": Int32Array.of(0, 1, 3),
       "ring.bank.first": Int32Array.of(0, 1, 3),
     },
-    openBoundaries: new Set(["lip.upper", "lip.lower", "index.web.right", "ring.bank.first"]),
+    openBoundaries: ["lip.upper", "lip.lower", "index.web.right", "ring.bank.first"],
   };
   const select = (wanted: string) => markHumanShape([], {}, (kind) => kind === wanted, mesh);
   const curves = select("boundary");

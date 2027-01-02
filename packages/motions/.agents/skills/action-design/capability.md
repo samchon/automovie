@@ -6,7 +6,7 @@ Never add a branch, feature, type or option for one motion to the interface, com
 
 Request any missing public declaration from its owner immediately, identifying the affected action and caller to the compiler and engine owners for missing behavior. Specify inputs, units, expected motion and findings through frames, constraints, contacts, paths, timing and dependencies.
 
-Treat action data as inputs without naming an action or body part in the general law.
+Treat action data as inputs without naming an action or body part in the general animation operation.
 
 Supply the declaration and a second one for a different action on a different kind of body. Generalize the description if no second example exists.
 

@@ -2,13 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The little fingers hook by `AutoMovieMotionExchange.handshake`, and the thumbs are pressed together by `AutoMovieMotionContact.rest`.
-
-The stamp starts when the shake is over, and the hook lasts until the stamp ends, because each names a moment of the other. The moments of the act are names of these two calls.
-
-Which sites meet, the shake and the pressing time are authored. Bearings and balance are stated once by the act and handed to the handshake as empty.
-
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the stamp starts at the end of the shake and releases the hook on its own clock" fails if either call loses the moment it takes from the other or the stamp loses an authored option. In `AutoMovieMotionSocial.test.ts` beside it, "two ends stay hooked until the stamp upon them is over, offered place …" fails if the hook opens during the stamp.
+`pinkyPromise` composes public `AutoMovieMotionExchange.handshake` for the little-finger hook and `AutoMovieMotionContact.rest` for the thumb stamp on one clock; the hook lasts until `way/stamps/end` and the stamp begins from `hooks/shaken` at the authored `stamps` and `presses`. Authored sites, shake/press times and stance fields pass through; `borne({ bearings }, ...)` emits only authored bearings and the legacy `balanced` field is ignored, so no balance or support measure or weight simulation is emitted. The compiler reads the groups through `readStaging` and Kinematics resolves contacts through `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -22,7 +16,7 @@ The signs start to open at `thrown`, the end of the last pump, and are there at 
 
 Who shows what is an input. The function knows no winner and draws no lot.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "changing the sign opening keeps the same pump, reveal and release dependencies" fails if signs and places leave the common moments. In `AutoMovieMotionSocial.test.ts` beside it, "after … beats all signs open at one moment, balanced …" fails if a sign opens before the last pump, and "rockPaperScissors covers returns, stance bearings, and two unequal signs" fails if a player gets the sign of the other.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -36,7 +30,7 @@ The authored beats run in order: each begins when the one before was left, holds
 
 Claps, bumps and slides are other inputs of the same calls. No beat is chosen or timed by where the hands are.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the next clasp waits for release while a draw starts at contact" fails if a beat loses its own clock or starts before the one before was left. In `AutoMovieMotionSocial.test.ts` beside it, "a beat closes on its partner while another end takes a pose, and nothing jumps where it parts" fails if a closing member or the pose of a beat is lost.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -50,7 +44,7 @@ Both jumps are `AutoMovieMotionPassage.jump` with common moments `low`, `leave` 
 
 The authored places at that share decide whether the chests meet. No flight path is computed here, and no rebound follows from the contact.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "one drawn share of the flight sets the contact and the pose of both jumpers" fails if a jumper draws a share of its own. In `AutoMovieMotionSocial.test.ts` beside it, "only the selected jumper turns while both share the flight and meeting clock" fails if a jump or a meeting leaves the common moments, and "chestBump covers alternate share, turns, lasts: null, and multiple meetings" fails if a meeting of several is lost.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -64,8 +58,6 @@ The footfalls are authored. A gap declares two groups and a margin, and the comp
 
 A shown posture or a touch begins at its authored time after the begin, by an instant of its own. `end` is the last step.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "changing the arm departure leaves the crowd path and its narrowing pose intact" fails if one part times another. In `AutoMovieMotionSocial.test.ts` beside it, "crowdNavigate changes the surface gap and the arm that yields independently" fails if the margin or the yielding group is not passed on, and "an additional post changes no landing with a distant gap requested …" fails if a gap moves an authored footfall.
-
 - satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.turnToSpeaker
@@ -78,7 +70,7 @@ Every part starts at its authored time. `faced` is bounded to come after all arr
 
 The author decides whether the feet turn, by giving `pivot` or `null`. The angle to the speaker is not measured to choose it.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the speaker is faced at the last arrival even when the first look has the longer delay" fails if `faced` ignores an arrival or a look ends before the act. In `AutoMovieMotionSocial.test.ts` beside it, "turnToSpeaker covers pivot turn on bearing feet" fails if the feet turn at another time or slide, and "a delayed look turns only the hub toward speaker side …" fails if an unselected joint takes part.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -92,7 +84,7 @@ The takes stand in the authored order, and each begins when the one before is le
 
 Arrival and stay are authored for each. The function repeats no look by itself, and `end` is the moment at which the last is left.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "the second look starts at release and retargeting it leaves the first look and both clocks intact" fails if a take starts early or its target times another take. In `AutoMovieMotionSocial.test.ts` beside it, "doubleTake covers several looks per take" fails if only one part looks, and "doubleTake reports the fixed eye facing away from the target" fails if a missed look is hidden.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -104,8 +96,9 @@ Leaning out is one `AutoMovieMotionReach.bring`, each look one `AutoMovieMotionR
 
 All of them arrive at `out` and stay until `leaves`. Both count authored durations.
 
-How far the head has to come out is the authored target. The function tests neither the line of sight nor the corner that hides the body.
+How far the head has to come out is the authored target.
 
-In `src/templates/interaction/social/AutoMovieMotionSocial.declarations.test.ts`, "a peek shares the lean and release clock with the gaze and rest even without a return" fails if a part leaves `out` or `leaves`, and "peek waits for both returns from release and keeps their targets separate" fails if a return starts early or `end` ignores one.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

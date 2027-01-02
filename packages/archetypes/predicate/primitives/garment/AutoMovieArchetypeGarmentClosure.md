@@ -2,9 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`button` delegates to `declareButton` in `src/internal/primitives/garment-closure/declareButton.ts`. It takes the authored declaration-level closure pair (`IAutoMovieGarmentDeclaration.IClosure` of flat `IClosureSite` panel points), ledge position and optional body; when the body is absent it uses the published `GARMENT_FASTENERS.shirtButton` estimate from `src/internal/primitives/garment-closure/GARMENT_FASTENERS.ts` (built by `garmentButton.ts` from `PLASTIC_MATERIAL.ts`). It emits the closure pair and calls `declareHardware.ts` in the same directory for the ledge site and solid. No length, mass, density or material is solved or repaired; custom and invalid bodies pass unchanged.
-
-The geometry garment-cut owner evaluates the declaration points into the cut `IAutoMovieGarmentClosure` vertices in `packages/geometry/src/internal/garment-cut/sewPanels.ts`, validates the ledge site in `cutGarment.ts`, computes mass through `cutSolid.ts` and site frames through `readGarmentSite.ts`/`resolveGarmentSite.ts`; physics carries the solid and cloth, and the compiler reports findings.
+`AutoMovieArchetypeGarmentClosure.button` delegates its declaration through `src/internal/primitives/garment-closure/declareButton.ts#declareButton` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -12,9 +10,7 @@ The geometry garment-cut owner evaluates the declaration points into the cut `IA
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`zipper` delegates to `declareZipper` in `src/internal/primitives/garment-closure/declareZipper.ts`. It calls `declarePairs.ts` in the same directory for the ordered teeth and, only when teeth are present, calls `declareHardware.ts` with the authored open-end `at` position, ordered stop positions from the generated pair ids and the authored body or `GARMENT_FASTENERS.slider` from `GARMENT_FASTENERS.ts`. Empty teeth keep the lacing count limit and produce no slider; invalid counts, positions and bodies pass unchanged with no local mass, length or stop solving.
-
-The geometry garment-cut owner resolves declaration closure points and stops into cut vertices in `packages/geometry/src/internal/garment-cut/sewPanels.ts` and `cutGarment.ts`, evaluates solid mass in `cutSolid.ts`, and makes site frames in `readGarmentSite.ts`; physics carries the slider and cloth, and the compiler reports findings.
+`AutoMovieArchetypeGarmentClosure.zipper` delegates its declaration through `src/internal/primitives/garment-closure/declareZipper.ts#declareZipper` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -22,9 +18,7 @@ The geometry garment-cut owner resolves declaration closure points and stops int
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`lacing` delegates to `declarePairs` in `src/internal/primitives/garment-closure/declarePairs.ts`. It names each authored left/right declaration closure site pair (`<id>.<index>`) as an `IAutoMovieGarmentDeclaration.IClosure` unchanged and emits one minimum-one count limit at `<id>.pairs`. It computes no closure coordinate, spacing or count and does not repair empty or duplicate pairs; the compiler reports the count and reference findings.
-
-The geometry garment-cut owner locates and evaluates the closure sites in `packages/geometry/src/internal/garment-cut/sewPanels.ts`, validates them in `cutGarment.ts`, and carries them through `readGarmentSite.ts`; physics uses the closure pairs as cloth ties.
+`AutoMovieArchetypeGarmentClosure.lacing` delegates its declaration through `src/internal/primitives/garment-closure/declarePairs.ts#declarePairs` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -32,9 +26,7 @@ The geometry garment-cut owner locates and evaluates the closure sites in `packa
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`tie` delegates to `declareTie` in `src/internal/primitives/garment-closure/declareTie.ts`, which returns the authored `IAutoMovieGarmentDeclaration.IClosure` unchanged in a closures contribution. No knot position, length or closure topology is computed or repaired; invalid points or references remain authored.
-
-The geometry garment-cut owner evaluates the declaration closure points into cut vertices in `packages/geometry/src/internal/garment-cut/sewPanels.ts` and reports findings in `cutGarment.ts`; physics uses the closure as a knot tie after sewing.
+`AutoMovieArchetypeGarmentClosure.tie` delegates its declaration through `src/internal/primitives/garment-closure/declareTie.ts#declareTie` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -42,9 +34,7 @@ The geometry garment-cut owner evaluates the declaration closure points into cut
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`hardware` delegates to `declareHardware` in `src/internal/primitives/garment-closure/declareHardware.ts`, which emits the authored site and one solid bound by `solidAt.ts` in the same directory to the site id, copying the site's `when` condition onto the solid. The body shape, offset, turn, mass or density, material and inactive conditions are passed through unchanged; no mass, volume, contact or placement is calculated or repaired here.
-
-The geometry garment-cut owner validates the site and solid in `packages/geometry/src/internal/garment-cut/cutGarment.ts`, computes solid mass or density effects in `cutSolid.ts`, and reads the site frame in `readGarmentSite.ts`/`resolveGarmentSite.ts`; physics carries the solid; compiler findings report invalid references, dual or absent mass inputs and shape errors.
+`AutoMovieArchetypeGarmentClosure.hardware` delegates its declaration through `src/internal/primitives/garment-closure/declareHardware.ts#declareHardware` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -52,9 +42,7 @@ The geometry garment-cut owner validates the site and solid in `packages/geometr
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`placket` delegates to `placketPart` in `src/internal/primitives/garment-closure/placketPart.ts`. For each authored mark it calls `declareHardware.ts` in the same directory with a named mark site (`<prefix><index>`, point and toward point) and the authored body, then returns the collected sites and solids. It names positions structurally and performs no coordinate, spacing, button mass or spacing calculation; empty marks returns empty lists and invalid marks or bodies pass unchanged.
-
-The geometry garment-cut owner resolves mark sites and solid mass in `packages/geometry/src/internal/garment-cut/sewPanels.ts`, `cutGarment.ts`, `cutSolid.ts` and `cutSite.ts`, and reports findings; physics carries the solids.
+`AutoMovieArchetypeGarmentClosure.placket` delegates its declaration through `src/internal/primitives/garment-closure/placketPart.ts#placketPart` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -62,8 +50,6 @@ The geometry garment-cut owner resolves mark sites and solid mass in `packages/g
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`pull` delegates to `pullPart` in `src/internal/primitives/garment-closure/pullPart.ts`. With no authored marks it returns empty `sites` and `solids`; otherwise it builds the open-rest mark and ordered stop list from the authored marks and optional top (`closure` ids `<closure>.<index>` or the authored top closure name), and calls `declareHardware.ts` in the same directory with the authored body or `GARMENT_FASTENERS.slider` from `GARMENT_FASTENERS.ts`. It calculates no slider travel, stop position or mass; invalid references and bodies pass unchanged for the compiler.
-
-The geometry garment-cut owner resolves mark sites and stops in `packages/geometry/src/internal/garment-cut/sewPanels.ts`, validates closure/stop references and solid mass in `cutGarment.ts` and `cutSolid.ts`, and makes site frames through `readGarmentSite.ts`; physics carries the moving slider and cloth.
+`AutoMovieArchetypeGarmentClosure.pull` delegates its declaration through `src/internal/primitives/garment-closure/pullPart.ts#pullPart` and the traced closure composes public declarations `AutoMovieArchetypeGarmentFastening`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true

@@ -5,7 +5,6 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
-  IAutoMovieRigMass,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
@@ -17,7 +16,6 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMadeRig } from "../rig-making/IMadeRig";
 import { sameInput } from "../span-recalling/sameInput";
-import { stagedFinding } from "../staged-motion/stagedFinding";
 import { admitMeasuredRig } from "./admitMeasuredRig";
 import { goingOn } from "./goingOn";
 
@@ -54,16 +52,10 @@ export function readDeclaration(props: {
   }
   // Collect the environment once even if a panel precedes it. Findings still follow the bodies.
   const environments = new Map<number, ReturnType<typeof props.rig>>();
-  const masses = new Map<string, IAutoMovieRigMass | null>();
   if (pickup) for (const [index, { rig }] of props.staging.bodies.entries()) {
     if (rig.type !== "reference" || rig.target !== "environment") continue;
     const found = props.rig(rig);
     environments.set(index, found);
-    const world: IMadeRig | null = found.value;
-    for (const { placement, mass } of world?.releases ?? []) {
-      const key = placementKey(placement);
-      masses.set(key, masses.has(key) ? null : mass);
-    }
   }
   const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> | undefined =
     passes.canOmitRigNames?.(passes.admitRig, props.staging) === true
@@ -91,23 +83,9 @@ export function readDeclaration(props: {
     const prior = findingsOf(found);
     findings.push(...prior.map(place));
     if (found.value === null) return;
-    let rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
+    const rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
       ? remainingObstacles(found.value, replaced)
       : found.value;
-    const mass = body.replaces && masses.size ? masses.get(placementKey(body.replaces)) : undefined;
-    if (mass !== undefined) {
-      const link = rig.links.length === 1 ? rig.links[0] : undefined;
-      if (mass && link && link.mass === null) rig = { ...rig, links: [{ ...link, mass }] };
-      else if (!mass || !link || link.mass?.mass !== mass.mass) {
-        findings.push(stagedFinding("readDeclaration", {
-          kind: mass ? "conflict" : "ambiguous", value: body.id, segments: ["bodies", index, "replaces"],
-          expected: mass ? "One rigid piece of " + mass.mass + " kg" : "One environment containing the piece",
-          reason: mass ? "The replacement does not carry the mass of its released piece." :
-            "Several environments supply the same piece.",
-          fix: "Name a unique piece and give it a single link with its mass or with mass left unknown.",
-        }));
-      }
-    }
     const unit: string = `${props.staging.id}/${body.id}`;
     const keep: readonly string[] = named?.(rig) ?? [];
     const admitted = body.rig.type === "reference" && body.rig.target !== "rig"

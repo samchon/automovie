@@ -17,6 +17,7 @@ import { wallPatchForms } from "./wallPatchForms";
 /** The convex cells between the sections of a loft. A stretch without a volume is left out and told. */
 export function loftForms(
   source: IAutoMovieModelShapeLoft, tell: (field: string, reason: string) => void,
+  moments: boolean = true,
 ): IModelForm[] {
   const shape = orderLoft(source);
   const own: readonly IAutoMovieModelShapeLoft.Section[] = [
@@ -72,12 +73,12 @@ export function loftForms(
     }
     // Fill only the cavity below the cut. Both copies of the interface
     // share their vertices, including every intermediate curved row.
-    const plug = loftForms({ type: "loft", outer: floor }, (_, reason) => tell("floorThickness", reason));
+    const plug = loftForms({ type: "loft", outer: floor }, (_, reason) => tell("floorThickness", reason), moments);
     for (const cell of plug) forms.push(cell);
   }
   const open: IModelForm[] | null = inner
     ? null
-    : openLoftForms(outer, holes, tell);
+    : openLoftForms(outer, holes, tell, moments);
   if (open) return open;
   const rows = inner
     ? []
@@ -95,7 +96,7 @@ export function loftForms(
       const cell: IModelForm | null = convexCell([
         ...outer[row - 1]!,
         ...outer[row]!,
-      ]);
+      ], moments);
       if (cell === null)
         tell("outer", `The loft has no volume between sections ${row - 1} and ${row}`);
       else forms.push({ ...cell, sections: [rows[row - 1]!, rows[row]!] });
@@ -107,7 +108,7 @@ export function loftForms(
       for (const k of [row - 1, row])
         points.push(outer[k]![i]!, outer[k]![j]!, inner[k]![j]!, inner[k]![i]!);
       forms.push(
-        ...wallPatchForms(points, `section ${row}, corner ${i}`, (reason) => tell("outer", reason)),
+        ...wallPatchForms(points, `section ${row}, corner ${i}`, (reason) => tell("outer", reason), moments),
       );
     }
   }

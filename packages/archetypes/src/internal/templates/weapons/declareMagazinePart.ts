@@ -37,6 +37,7 @@ export function declareMagazinePart(input: {
     readonly lipLength: Measure;
     readonly follower: Measure;
     readonly followerDrop: Measure;
+    readonly nose: Readonly<{ readonly along: Measure; readonly closed: Measure }>;
   }>>;
   readonly colors?: Readonly<Partial<Record<"shell" | "follower" | "round", string>>>;
 } = {}): IAutoMoviePartAssembly {
@@ -131,9 +132,12 @@ export function declareMagazinePart(input: {
   if (input.loaded === true) {
     const roundDiameter = input.roundDiameter ?? defaults.roundDiameter;
     const roundLength = input.roundLength ?? defaults.roundLength;
+    const noseAlong = build?.nose?.along ?? 0.5;
+    const noseClosed = build?.nose?.closed ?? 0.5;
     const noseLength = input.noseLength ?? defaults.noseLength;
-    const tipDiameter = input.tipDiameter ?? AutoMovieArchetypeMeasure.product([0.35, roundDiameter]);
-    const bodyLen = AutoMovieArchetypeMeasure.difference(roundLength, noseLength);
+    const tipDiameter = input.tipDiameter ?? AutoMovieArchetypeMeasure.product([noseClosed, roundDiameter]);
+    const noseSpan = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.product([2, noseAlong]), noseLength]);
+    const bodyLen = AutoMovieArchetypeMeasure.difference(roundLength, noseSpan);
     parts.round = {
       shape: {
         type: "tube",
@@ -147,11 +151,13 @@ export function declareMagazinePart(input: {
       material: "steel", color: colors.round, weight: { type: "drawing" },
     };
   }
-  const rounds = input.loaded === true ? (input.rounds ?? (kind === "rifle" ? 0.357 : 0.237)) : 0;
   const empty = input.kg ?? defaults.mass;
+  const totalKg = input.loaded === true
+    ? AutoMovieArchetypeMeasure.sum([empty, input.rounds ?? (kind === "rifle" ? 0.357 : 0.237)])
+    : empty;
   return buildAssembly({
     parts,
     sites,
-    totalKg: AutoMovieArchetypeMeasure.sum([empty, rounds]),
+    totalKg,
   });
 }

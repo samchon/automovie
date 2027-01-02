@@ -33,9 +33,8 @@ test("a body is still up to the declared share of its own size", (): void => {
   }
 });
 
-test("the public attention clock prepares rates only for moving free spans", (): void => {
+test("the public attention clock prepares rates only for moving free spans without reading link masses", (): void => {
   const costs: number[][] = [];
-  const sampledBodies: string[][] = [];
   for (const count of [8, 16]) {
     for (const kind of ["still", "held", "moving"] as const) {
       const base = post(kind === "still" ? 0 : 1);
@@ -43,7 +42,6 @@ test("the public attention clock prepares rates only for moving free spans", ():
       const subjects = Array.from({ length: count }, (_, i) => `post${i}`);
       let linkReads: number = 0;
       let massReads: number = 0;
-      const massBodies: Set<string> = new Set();
       const motion = {
         ...base,
         bodies: subjects.map((id) => {
@@ -52,7 +50,6 @@ test("the public attention clock prepares rates only for moving free spans", ():
             get id(): string { ++linkReads; return link.id; },
             get mass(): IAutoMovieRigMass | null {
               ++massReads;
-              massBodies.add(id);
               return link.mass;
             },
           }));
@@ -75,10 +72,8 @@ test("the public attention clock prepares rates only for moving free spans", ():
         kind === "still" ? subjects.map((id) => [id, 0, 4]) : []);
       const linkCount: number = body.rig.rig.links.length;
       if (kind === "moving") {
-        // Only the single unheld moving body (post0) triggers playback and mass/speed reads;
-        // held bystanders are skipped. Four seconds at 24 Hz takes at most 97 samples plus the final mass check.
-        assert.ok(massReads > 0 && massReads <= 98 * linkCount);
-        sampledBodies.push([...massBodies]);
+        // Pure kinematic RMS bodySpeed never reads link masses even on moving spans.
+        assert.equal(massReads, 0);
       } else {
         // Still and held spans never prepare playback or read link masses for bodySpeed.
         // The two extent bounds, plus a midpoint for a still span, read each link id.
@@ -88,7 +83,6 @@ test("the public attention clock prepares rates only for moving free spans", ():
     }
   }
   assert.deepEqual(costs, Array.from({ length: 4 }, () => [0, 0]));
-  assert.deepEqual(sampledBodies, [["post0"], ["post0"]]);
 });
 
 test("shares one rig index across moving bodies and samples terminal cuts from the left limit with velocities", (): void => {
@@ -307,11 +301,11 @@ test("cloth that moves on a still body is not still", (): void => {
   }
 });
 
-test("a body without masses is still when nothing of it moves, and else cannot be judged", (): void => {
+test("a body without masses is judged purely from kinematic link speeds", (): void => {
   const still: ReturnType<typeof observe> = observe(post(0, false));
   assert.ok(still.success && still.value.length === 1);
   const moving: ReturnType<typeof observe> = observe(post(1, false));
-  assert.ok(!moving.success && moving.errors[0]!.reason.includes("masses"));
+  assert.ok(moving.success && moving.value.length === 0);
 });
 
 test("a question that has no answer is refused at its own field", (): void => {

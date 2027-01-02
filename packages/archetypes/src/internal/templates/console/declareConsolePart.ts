@@ -21,6 +21,7 @@ type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string
 
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 const INCH = 0.0254;
+const DEFAULT_SPECIMEN_WIDTH = 60 * INCH;
 
 /** Declare a work surface on two end panels before a hollow steel equipment bay. */
 import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
@@ -31,7 +32,7 @@ export function declareConsolePart(
 ): IAutoMoviePartAssembly {
   const { size: name, mass = 85, drawings, ...stated } = params;
   const catalogue = name !== undefined && name !== "specimen" ? name : undefined;
-  const width: Measure = stated.width ?? sizes[catalogue ?? "60in"].width ?? 60 * INCH;
+  const width: Measure = stated.width ?? (catalogue === undefined ? DEFAULT_SPECIMEN_WIDTH : sizes[catalogue].width ?? DEFAULT_SPECIMEN_WIDTH);
   const height: Measure = stated.height ?? 29 * INCH;
   const depth: Measure = stated.depth ?? 34.625 * INCH;
   const reach: Measure = stated.reach ?? 20 * INCH;

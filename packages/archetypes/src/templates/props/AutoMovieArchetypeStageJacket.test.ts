@@ -97,14 +97,17 @@ test("binds measured cloth to body, sleeve and pocket panels", () => {
 test("the model suspends each of the ten lining panels at its own pocket", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "lining specimen" };
   const laws = partYields(AutoMovieArchetypeStageJacket.part({ sheet }));
-  assert.equal(Object.keys(laws).length, 24);
+  assert.equal(new Set(Object.keys(laws).map((key) => key.split(":")[0])).size, 24);
   for (const side of ["left", "right"] as const)
     for (const panel of ["top", "bottom", "back", "left", "right"]) {
-      const law = laws[`${side}-pocket-${panel}`]!;
-      assert.equal(law.type, "sheet");
-      assert.deepEqual(law.held, [`${side}Pocket`]);
-      assert.equal(law.along, panel === "top" || panel === "bottom" ? "x" : "y");
-      assert.deepEqual(law.fabric, sheet.fabric);
+      const panelLaws = Object.entries(laws).filter(([key]) => key.split(":")[0] === `${side}-pocket-${panel}`);
+      assert.ok(panelLaws.length > 0, `${side}-pocket-${panel}`);
+      for (const [, law] of panelLaws) {
+        assert.equal(law.type, "sheet");
+        assert.ok(law.held.length > 0);
+        assert.equal(law.along, panel === "top" || panel === "bottom" ? "x" : "y");
+        assert.deepEqual(law.fabric, sheet.fabric);
+      }
     }
 });
 

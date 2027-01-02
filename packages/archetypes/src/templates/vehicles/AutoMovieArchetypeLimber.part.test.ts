@@ -24,19 +24,19 @@ test("Limber declares chest lid hinge, seat, load, pintle, coupling and rolling 
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["chest", "leftSpin", "rightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok(product.ports?.leftSpinMark, "leftSpinMark");
   assert.ok(product.ports?.rightSpinMark, "rightSpinMark");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Limber responds to floorDepth and binds symbolic floorDepth", () => {
+test("Limber responds to track and binds symbolic track", () => {
   const base = read(AutoMovieArchetypeLimber.part());
-  const numeric = read(AutoMovieArchetypeLimber.part({ floorDepth: 1.4 }));
+  const numeric = read(AutoMovieArchetypeLimber.part({ track: 1.8 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeLimber.part({ floorDepth: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
+    AutoMovieArchetypeLimber.part({ track: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.8 } } },
   ));
   const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
     + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
@@ -47,7 +47,7 @@ test("Limber responds to floorDepth and binds symbolic floorDepth", () => {
   }
 });
 
-test("Limber forwards faulty floorWidth and spoke count to the compiler", () => {
-  assert.ok(readPartProducts(compiler, AutoMovieArchetypeLimber.part({ floorWidth: -1 })).errors.length > 0);
+test("Limber forwards faulty track and spoke count to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeLimber.part({ track: -1 })).errors.length > 0);
   assert.ok(readPartProducts(compiler, AutoMovieArchetypeLimber.part({ spokes: 2 })).errors.length > 0);
 });

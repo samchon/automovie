@@ -414,7 +414,19 @@ function layInitialStart(
       if (!own) return null;
       const name: readonly number[] =
         part.loose === null ? [part.body] : [part.body, part.loose];
-      if (own.places.length !== places || own.speeds.length !== speeds) {
+      const allFinite = (values: Float64Array): boolean => {
+        for (let i: number = 0; i < values.length; ++i) {
+          const v: number = values[i]!;
+          if (!(v > -Infinity && v < Infinity)) return false;
+        }
+        return true;
+      };
+      if (
+        own.places.length !== places ||
+        own.speeds.length !== speeds ||
+        !allFinite(own.places) ||
+        !allFinite(own.speeds)
+      ) {
         report.tell(
           "range",
           [own.places.length, own.speeds.length],

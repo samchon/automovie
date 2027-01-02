@@ -133,7 +133,7 @@ function shimmies(lead: AutoMovieBodySide): IStagedCase {
 /** Both hands let go together, and the body comes down on both feet. */
 function drops(name: string, rim: IRim): IStagedCase {
   return setCase(name, {
-    beside: () => [rim.thing()], balanced: [...BALANCED, { bodies: ["a"], from: "stood", to: null }],
+    beside: () => [rim.thing()], balanced: [...(BALANCED ?? []), { bodies: ["a"], from: "stood", to: null }],
     positions: [
       ...takes(rim), { ...hung(0, rim), name: "releases", arrives: 0.5 }, { hips: null, arms: setCase.REACHED, hands: onSides.EASED, name: "lands", arrives: 0.13 }, { hips: limbs.metres({ y: -0.16, z: 0.02 }), chest: limbs.metres({ z: 0.16 }), arms: [90, 20], sets: "lands", name: "absorbed", arrives: 0.3 }, { hips: { z: 0.1 }, arms: HANGING, name: "stood", arrives: 0.6 },
     ],
@@ -163,7 +163,7 @@ function climbsOver(name: string, lead: AutoMovieBodySide, crouches: boolean): I
     beside: () => [
       PIPE.thing(), placeModel({ declaration: partModel("landing", AutoMovieArchetypeWall.part({ kind: "low", height: SLAB.thick, length: 2, thickness: SLAB.deep, mass: 1150 })), at: { x: 0, y: top - SLAB.thick, z: AHEAD + SLAB.gap + SLAB.deep / 2 }, facing: 180, fixed: true }),
     ],
-    balanced: [...BALANCED, { bodies: ["a"], from: "risen", to: null }],
+    balanced: [...(BALANCED ?? []), { bodies: ["a"], from: "risen", to: null }],
     positions: [
       ...takes(), { over: rim, hips: limbs.metres({ y: -1.51, z: -0.02 }), chest: limbs.metres({ z: -0.05 }), arms: setCase.REACHED, hands: PIPE.hands, name: "pulled", arrives: 0.7 }, { over: rim, hips: limbs.metres({ y: -1.21, z: -0.08 }), chest: limbs.metres({ z: 0.12 }), arms: HANGING, hands: PIPE.hands, name: "turned", arrives: 0.5 }, { over: rim, hips: limbs.metres({ y: -0.9, z: -0.04 }), chest: limbs.metres({ z: 0.12 }), arms: HANGING, hands: PIPE.hands, name: "pressed", arrives: 0.6 },
       { ...folded, name: "first", arrives: 0.6 }, { ...folded, name: "second", arrives: 0.6 }, { ...low, name: "frees", arrives: 0.5, hands: onSides.EASED }, { ...last, name: "risen", arrives: 0.6 }, { ...last, name: "kept", arrives: 0.5 },

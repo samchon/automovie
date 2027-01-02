@@ -9,7 +9,6 @@ import { standingAt } from "../../../internal/locomotion/standingAt";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import * as atModule from "../../../internal/statement/at";
 import { after } from "../../../internal/statement/after";
-import { bodyOf } from "../../../internal/statement/bodyOf";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { labelled } from "../../../internal/statement/labelled";
@@ -53,13 +52,13 @@ export namespace AutoMovieMotionStance {
     /** When both feet came where they are. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
 
-    /** Whether the weight stays over the feet. State `false` where something else bears the body too. */
-    readonly balanced: boolean;
+    /** Optional legacy field retained for source compatibility; animation ignores balance and weight. */
+    readonly balanced?: boolean;
   }
 
   /** Stand still. Both feet stay where they are, and hands, head and trunk are free for further acts. */
   export function still(
-    { body, lasts, stood, balanced, ...start }: IStill,
+    { body, lasts, stood, balanced: _balanced, ...start }: IStill,
   ): IAutoMovieStagingGroup {
     const origin = stood === undefined
       ? atModule.at("@Contact/begin")
@@ -77,7 +76,6 @@ export namespace AutoMovieMotionStance {
     return AutoMovieMotionContact.bear({
       ...start,
       lasts,
-      balanced: balanced ? [bodyOf.id(body)] : [],
       pose: UNSTATED,
       ends: [first!, ...others],
     });
@@ -114,7 +112,7 @@ export namespace AutoMovieMotionStance {
   ): IAutoMovieStagingGroup {
     const who = { body, stood: standingAt(start.from, stood) };
     const { x, z, ...height } = hips;
-    const { positions, contacts, on, balanced } = stanceWays(who).into({
+    const { positions, contacts, on } = stanceWays(who).into({
       ...(left === undefined ? {} : { left: landing("left", left) }),
       ...(right === undefined ? {} : { right: landing("right", right) }),
       first,
@@ -135,10 +133,6 @@ export namespace AutoMovieMotionStance {
       ...start,
       beats: [beat("still", waits), ...beatsOf(who, positions)],
       contacts: [...contacts, ...on(null)],
-      balanced: [
-        ...balanced,
-        { bodies: [bodyOf.id(body)], from: "stance", to: null },
-      ],
     });
   }
 
@@ -161,7 +155,7 @@ export namespace AutoMovieMotionStance {
     { id, location, from, until, body, stood: origin, to, sinks, share, landingShare, ...goes }: IStep,
   ): IAutoMovieStagingGroup {
     const stood = standingAt(from, origin);
-    const { still: waits, positions, contacts, balanced } = stanceWays({ body, stood }).step({
+    const { still: waits, positions, contacts } = stanceWays({ body, stood }).step({
       ...goes,
       to: landing(goes.side, to),
       sinks: sharedNumber("@Passage/sinks", sinks),
@@ -176,7 +170,6 @@ export namespace AutoMovieMotionStance {
       ...(until === undefined ? {} : { until }),
       beats: [beat("still", waits), ...beatsOf({ body, stood }, positions)],
       contacts,
-      balanced,
     });
   }
 
@@ -245,11 +238,11 @@ export namespace AutoMovieMotionStance {
       { body, side, with: by, count, overlap, numbered = true, still: waits, loads, settles, lifts, stood: origin = at("begin") },
     ) => {
       const stood = sharedMoment("@Stance/stood", origin);
-      const { hipsAt, massOver, footRaised, footing } = standsOn({ body, stood });
+      const { hipsAt, hipsOver, footRaised, footing } = standsOn({ body, stood });
       const { leg, legSpan } = limbsOf(body);
       const toes: boolean = by === "toes";
       const other: AutoMovieBodySide = otherOf(side);
-      const supported = massOver({ [`${other}Sole`]: 1 });
+      const supported = hipsOver({ [`${other}Sole`]: 1 });
       const over = {
         root: hipsAt({ x: null, y: null, z: null }),
         named: [heelShare === null ? supported : {
@@ -287,7 +280,7 @@ export namespace AutoMovieMotionStance {
         ],
         way: [
           AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
+            id: "goes", location, from: at("begin"),
             beats: [beat("still", waits), beat("over", loads, { ...over, sets: "still" })],
             contacts: [...stays.map((part) => footing(part, {}, { from: "begin", to: null, sets: null })), ...beats.map((
               part,

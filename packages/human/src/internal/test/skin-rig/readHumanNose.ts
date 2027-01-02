@@ -6,8 +6,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../../profile-loft/IHumanSkinNode";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
-import { buildHumanSurface } from "../../profile-loft/buildHumanSurface";
 import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
+import { keepOuterSkin } from "../../profile-loft/keepOuterSkin";
 import { drawHumanLids } from "../../profile-loft/face/drawHumanLids";
 import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
 import { drawHumanNose } from "../../profile-loft/face/drawHumanNose";
@@ -86,17 +86,22 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let openedMesh: ((left: number, up: number) => number | null) | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
   const cut: IDistance = (point) => (opened ??= prepare(cutNode))(point);
-  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose!))(point);
+  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance({
+    type: "part", name: "nose", sketch: sketches.nose!,
+  }))(point);
   function prepareMesh(part: IHumanSkinNode.IBlend): (left: number, up: number) => number | null {
-    const { positions, indices } = buildHumanSurface(part, sketches, "deferNormals");
-    // One conversion per retained vertex. Keep both sides, including
-    // triangles on the right of the midline under an unequal lid.
-    const mm = new Float64Array(positions.length);
-    for (let i = 0; i < positions.length; i += 3) {
-      mm[i] = -1000 * positions[i + 2]!;
-      mm[i + 1] = 1000 * positions[i + 1]!;
-      mm[i + 2] = 1000 * positions[i]!;
-    }
+    const { tree, mirror } = composeHumanSkin(part, sketches);
+    // Mesh without the optional face-bound diagnostic pass: the triangles are identical.
+    const raw = AutoMovieGeometryLoftAssembly.mesh(tree, mirror);
+    // Keep the outer connected sheet directly in mm [left, up, forward] (proper rotation + scale).
+    const { positions: mm, indices } = keepOuterSkin({
+      positions: raw.positions,
+      indices: raw.indices,
+      owners: raw.owners,
+      parts: raw.parts,
+      charts: raw.charts,
+      notes: [],
+    });
     return (x: number, y: number): number | null => {
       let foremost: number = -Infinity;
       let hit: boolean = false;
@@ -133,7 +138,7 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   }
   function originals(): NonNullable<typeof leaves> {
     return leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
-      [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
+      [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance({ type: "part", name: key, sketch })] as const);
   }
   function prefixes(): NonNullable<typeof stages> {
     return stages ??= joins(node.children[0]!);

@@ -22,11 +22,11 @@ function courseFor(blow: IBlow | null) {
 }
 
 describe("Fighting course", (): void => {
-  test("places centre of mass over the supporting foot on stance load and kick beats", (): void => {
+  test("places hips over the supporting foot on stance load and kick beats without mass frames", (): void => {
     const guard = courseFor(null);
     const loads = guard.beats.find(({ name }) => name === "loads");
     assert.ok(loads !== undefined);
-    assert.deepEqual(loads.named[0]?.frame, { type: "mass", bodies: ["a"] });
+    assert.deepEqual(loads.named[0]?.frame, onPart("a"));
     assert.deepEqual(loads.named[0]?.in, facing(onPart("a", "rightSole")));
     assert.deepEqual(loads.named[0]?.place, { x: 0, z: 0 });
 
@@ -34,7 +34,7 @@ describe("Fighting course", (): void => {
     for (const beatName of ["bears", "winds", "drives", "draws"] as const) {
       const beat = kick.beats.find(({ name }) => name === beatName);
       assert.ok(beat !== undefined, `missing ${beatName}`);
-      assert.deepEqual(beat.named[0]?.frame, { type: "mass", bodies: ["a"] });
+      assert.deepEqual(beat.named[0]?.frame, onPart("a"));
     }
   });
 

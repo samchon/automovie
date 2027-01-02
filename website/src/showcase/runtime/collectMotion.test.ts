@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeDrinkware, AutoMovieArchetypePart, AutoMovieArchetypeShoppingTrolley,
 } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieErrorBase, IAutoMovieStagingAnswer, IAutoMovieStagingCondition } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -144,7 +145,7 @@ test("Pour and return preserve the reverse miss, timed grip and continuous place
   }
 });
 
-test("A coated trolley takes the supplied link masses into playback without a guessed root load", () => {
+test("A coated trolley keeps animation rigs mass-free while standalone model compilation retains supplied mass", () => {
   const { REFERENCE } = AutoMovieArchetypeShoppingTrolley;
   const model = AutoMovieArchetypePart.model(
     "cart",
@@ -159,8 +160,20 @@ test("A coated trolley takes the supplied link masses into playback without a gu
   });
   assert.ok(result.value, JSON.stringify(result.findings));
   const { links } = result.value.motion.bodies[1]!.rig.rig;
-  assert.deepEqual(links.filter(({ mass }) => mass === null).map(({ id }) => id), []);
-  assert.ok(Math.abs(links.reduce((sum, { mass }) => sum + mass!.mass, 0) - REFERENCE.mass) < 1e-9);
+  // Pure geometric rig projection for animation leaves mass uncomputed (null) rather than fabricating 0 kg.
+  assert.deepEqual(links.filter(({ mass }) => mass !== null).map(({ id }) => id), []);
+  // Standalone model compilation still retains the supplied physical mass.
+  const compiler = new AutoMovieCompiler();
+  try {
+    const compiled = compiler.model.compile(model);
+    assert.ok(compiled.value !== null, JSON.stringify(compiled.success ? [] : compiled.errors));
+    const scene = compiler.model.product(compiled.value, { type: "scene" });
+    assert.ok(scene.value !== null, JSON.stringify(scene.success ? [] : scene.errors));
+    assert.ok(scene.value.body !== null);
+    assert.ok(Math.abs(scene.value.body.mass - REFERENCE.mass) < 1e-9);
+  } finally {
+    compiler.close();
+  }
 });
 
 test("count judged answers independently of wishes, unread paths and ordered witnesses", () => {
@@ -245,32 +258,29 @@ test("only the injected clock origin loses export credit, with all witnesses ret
   ]);
 });
 
-test("the host bow keeps all four supports across the approach and the low hold", async () => {
+test("the host bow keeps both soles planted across the approach and low hold without physics", async () => {
   const recipe = await RECIPES.bow();
   const bow = recipe.statements.find(({ id }) => id === "bow");
   assert.ok(bow?.type === "group");
-  const way = bow.statements.find(({ id }) => id === "way");
-  assert.ok(way?.type === "group");
-  const throughout = { type: "interval", from: mark("@Passage/begin"), to: null };
-  const feet = way.statements.flatMap((one) => {
-    if (one.type !== "relation") return [];
-    assert.deepEqual(one.during, throughout);
-    assert.ok(one.b.type === "offset" && one.b.from.type === "body");
-    assert.equal(one.b.from.body, "host");
-    return [one.b.from.frame];
-  });
-  assert.deepEqual(feet, ["leftHeel", "leftToePads", "rightHeel", "rightToePads"]);
-  const balance = way.statements.find(({ id }) => id === "balance0");
-  assert.ok(balance?.type === "goal");
-  assert.deepEqual(balance.when, throughout);
-  assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["host"] }, within: { least: 0 } });
-  const lean = way.statements.find(({ id }) => id === "leans");
-  assert.ok(lean?.type === "goal" && lean.aim.type === "measure" && lean.aim.measure.type === "angle");
-  assert.deepEqual(lean.approach?.from, mark("@Passage/still"));
-  assert.deepEqual(lean.when, {
-    type: "interval", from: mark("@Passage/low"), to: mark("@Passage/left"), atCoincidence: "moment",
-  });
-  assert.deepEqual(lean.aim.within, { least: 0, most: 0.5 });
+  const phasePose = bow.phasePose;
+  assert.ok(phasePose !== undefined, "bow lowers to a pure animator phasePose");
+  assert.equal(phasePose.body, "host");
+  assert.equal(phasePose.repeat.count, 1);
+  const beat = phasePose.repeat.cycle[0]!;
+  assert.deepEqual(beat.keys.map(({ name }) => name), ["still", "low", "left", "risen"]);
+  for (const key of beat.keys) {
+    const planted = key.targets?.filter(({ mode }) => mode === "plant").map(({ site }) => site) ?? [];
+    assert.deepEqual(planted, ["leftSole", "rightSole"], `bow/${key.name} plants both soles`);
+  }
+  for (const name of ["low", "left"] as const) {
+    const key = beat.keys.find((entry) => entry.name === name)!;
+    const spine = key.channels?.find(({ of, axis }) => of === "spine" && axis === "flexion")?.value;
+    const chest = key.channels?.find(({ of, axis }) => of === "chest" && axis === "flexion")?.value;
+    assert.equal(Number(spine) + Number(chest), 35, `bow/${name} leans 35 degrees`);
+  }
+  const serialized: string = JSON.stringify(bow);
+  assert.equal(serialized.includes('"type":"support"'), false);
+  assert.equal(serialized.includes('"type":"mass"'), false);
 });
 
 test("the motion export gates on evidence, prints witnesses in order and bakes only the browser value", async () => {

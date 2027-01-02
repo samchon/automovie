@@ -275,18 +275,3 @@ test("the rounded seat control plays through the roll and the final supports", (
   }
   assert.ok(played.frame("a", "upperBack", 1.5).position.y < played.frame("a", "upperBack", 0).position.y - 0.8);
 });
-
-test("the shifted stance control plays through the brace and prone landing", () => {
-  const { body, fall, support } = shiftedFeet();
-  const played = playActs({ bodies: [GROUND, body], statements: [fall] }, reactionDetails);
-  for (const [beat, second] of [["still", 0.2], ["kneels", 0.7], ["braced", 1.1], ["prone", 1.6], ["end", 1.6]] as const)
-    assertNear(played.second(`fallsFront/${beat}`), second, beat);
-  for (const side of SIDES) {
-    const pad = side + "ToePads";
-    const knee = side + "Knee";
-    assert.ok(distanceOf(played.frame("a", pad, 0).position, played.frame("a", pad, 0.7).position) <= DISTANCE);
-    onFloor(played.frame("a", knee, 0.7), support("kneels", knee));
-    assert.ok(Math.abs(played.frame("a", side + "Palm", 1.1).position.y) <= DISTANCE);
-  }
-  assert.ok(played.frame("a", "chest", 1.6).position.y < played.frame("a", "chest", 0).position.y - 0.8);
-});

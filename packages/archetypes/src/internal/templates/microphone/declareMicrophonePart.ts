@@ -159,8 +159,16 @@ function declareStand(params: AutoMovieArchetypeMicrophone.IPartParams<AutoMovie
   const tiltDeg: Measure = params.tilt ?? 60;
   const baseD: Measure = params.baseDiameter ?? 0.25;
   const baseH: Measure = params.baseHeight ?? 0.03;
-  const kg: number | undefined = params.kg ?? (isBoomKind ? 2 : 3.6);
-  const w = (d: number) => ({ type: "allocated" as const, density: d });
+  const authoredSize =
+    params.minHeight !== undefined || params.maxHeight !== undefined ||
+    params.boom !== undefined || params.spread !== undefined ||
+    params.lower !== undefined || params.upper !== undefined ||
+    params.leg !== undefined || params.hub !== undefined ||
+    params.overlap !== undefined || params.clip !== undefined ||
+    params.clipWidth !== undefined || params.tilt !== undefined ||
+    params.baseDiameter !== undefined || params.baseHeight !== undefined;
+  const kg: number | undefined = params.kg ?? (authoredSize ? undefined : (isBoomKind ? 2 : 3.6));
+  const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
 
   const outer = AutoMovieArchetypeMeasure.product([0.5, lower]);
   const inner = AutoMovieArchetypeMeasure.product([0.5, upper]);
@@ -218,7 +226,7 @@ function declareStand(params: AutoMovieArchetypeMicrophone.IPartParams<AutoMovie
   ensure("heightClutch").ports.root = AutoMovieArchetypeLocalFrame.port(clutchFrame, "base");
   joins.heightClutch = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "joint:heightClutch"), AutoMovieArchetypePart.ref("heightClutch", "root"), [0, clutch.turn]);
   controls.heightClutch = { joint: "heightClutch" };
-  addUpright("heightClutch", "heightClutch", PLASTIC, AutoMovieArchetypeMeasure.product([clutch.thick, outer]), outer, AutoMovieArchetypeMeasure.difference(sleeve, collar), sleeve, 1200);
+  addUpright("heightClutch", "heightClutchSleeve", PLASTIC, AutoMovieArchetypeMeasure.product([clutch.thick, outer]), outer, AutoMovieArchetypeMeasure.difference(sleeve, collar), sleeve, 1200);
 
   const mountOwner = boomed ? "tilt" : "height";
   const mountZ: Measure = boomed ? boomLen : 0;
@@ -240,7 +248,7 @@ function declareStand(params: AutoMovieArchetypeMicrophone.IPartParams<AutoMovie
     ensure("tiltKnob").ports.root = AutoMovieArchetypeLocalFrame.port(knobFrame, "base");
     joins.tiltKnob = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("height", "joint:tiltKnob"), AutoMovieArchetypePart.ref("tiltKnob", "root"), [0, knob.turn]);
     controls.tiltKnob = { joint: "tiltKnob" };
-    add("tiltKnob", "tiltKnob", PLASTIC, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, reach]), outer: AutoMovieArchetypeMeasure.product([knob.thick, inner]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, reach]), outer: AutoMovieArchetypeMeasure.product([knob.thick, inner]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, reach]), minHeight, 0], [1, 0, 0], [0, 0, 1]), 1200);
+    add("tiltKnob", "tiltKnobCap", PLASTIC, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, reach]), outer: AutoMovieArchetypeMeasure.product([knob.thick, inner]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, reach]), outer: AutoMovieArchetypeMeasure.product([knob.thick, inner]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, reach]), minHeight, 0], [1, 0, 0], [0, 0, 1]), 1200);
     couplings.push(AutoMovieArchetypeCoupling.brake({ id: "tiltLock", leader: "tiltKnob", follower: "tilt" }, { least: knob.turn, most: knob.turn }));
   }
 
@@ -268,12 +276,12 @@ function declareStand(params: AutoMovieArchetypeMicrophone.IPartParams<AutoMovie
     },
     controls,
     rig: { couplings },
-    totalKg: kg,
+    ...(kg === undefined ? {} : { totalKg: kg }),
   });
 }
 
 function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"lavalier">): IAutoMoviePartAssembly {
-  const b = params.build ?? { foam: 0.8, bend: 0.25, lever: 0.25, mount: 2 };
+  const b = { foam: 0.8, bend: 0.25, lever: 0.25, mount: 2, ...params.build };
   const foamR = b.foam ?? 0.8;
   const bendR = b.bend ?? 0.25;
   const leverR = b.lever ?? 0.25;
@@ -288,8 +296,14 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
   const jawGap: Measure = params.jawGap ?? 0.002;
   const cableLength: Measure = params.cableLength ?? 0.09;
   const cableR: Measure = AutoMovieArchetypeMeasure.product([0.5, params.cableDiameter ?? 0.002]);
-  const kg: number = params.kg ?? 0.012;
-  const w = (d: number) => ({ type: "allocated" as const, density: d });
+  const authoredSize =
+    params.capsuleLength !== undefined || params.capsuleDiameter !== undefined ||
+    params.windscreenDiameter !== undefined || params.mountLength !== undefined ||
+    params.clipWidth !== undefined || params.clipHeight !== undefined ||
+    params.clipThickness !== undefined || params.jawGap !== undefined ||
+    params.cableLength !== undefined || params.cableDiameter !== undefined;
+  const kg: number | undefined = params.kg ?? (authoredSize ? undefined : 0.012);
+  const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
 
   const capsuleZ = AutoMovieArchetypeMeasure.sum([clipThickness, mountLength]);
   const bottom = AutoMovieArchetypeMeasure.product([-0.5, capsuleLength]);
@@ -303,7 +317,7 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
   const pin: Point = [0, AutoMovieArchetypeMeasure.product([-1, bend]), AutoMovieArchetypeMeasure.product([-0.5, jawGap])];
   const jawFrame = AutoMovieArchetypeLocalFrame.facing(pin, [-1, 0, 0], [0, 0, 1]);
 
-  const cableEndSite: Site = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, cableEnd, 0], [0, -1, 0], [1, 0, 0]), material: "rubber" });
+  const cableEndSite: Site = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.difference(bottom, cableLength), capsuleZ], [0, -1, 0], [1, 0, 0]), material: "rubber" });
   const cableRootSite: Site = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, bottom, capsuleZ], [0, -1, 0], [1, 0, 0]), material: "steel" });
   const mountSite: Site = AutoMovieArchetypeContact.grip({
     frame: AutoMovieArchetypeLocalFrame.facing([0, low, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([leverOuter, clipThickness])])], [0, 0, -1], [1, 0, 0]),
@@ -322,13 +336,14 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
       "piece:mount": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.sum([clipThickness, AutoMovieArchetypeMeasure.product([0.5, mountLength])])], [0, 0, 1], [1, 0, 0]), "support"),
       "piece:jawFront": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([0.5, clipThickness])], [0, 1, 0], [0, 0, 1]), "support"),
       "piece:clipSpring": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(pin, [1, 0, 0], [0, 1, 0]), "support"),
-      "piece:cable": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, bottom, capsuleZ], [0, 0, 0, 1]), "support"),
+      "piece:cable": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, bottom, capsuleZ], [0, -1, 0], [1, 0, 0]), "support"),
       "joint:jaw": AutoMovieArchetypeLocalFrame.port(jawFrame, "support"),
       "stop:plane": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 0, -1], [1, 0, 0]), "support"),
       cableRoot: AutoMovieArchetypeLocalFrame.port(cableRootSite.frame, "support"),
+      cableEnd: AutoMovieArchetypeLocalFrame.port(cableEndSite.frame, "support"),
       mount: AutoMovieArchetypeLocalFrame.port(mountSite.frame, "support"),
       wear: AutoMovieArchetypeLocalFrame.port(wearSite.frame, "support"),
-    }, { cableRoot: cableRootSite, mount: mountSite, wear: wearSite })),
+    }, { cableRoot: cableRootSite, cableEnd: cableEndSite, mount: mountSite, wear: wearSite })),
     jaw: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
       root: AutoMovieArchetypeLocalFrame.port(jawFrame, "base"),
       "piece:jawBack": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), "support"),
@@ -344,7 +359,7 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     })),
     mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-      element: { ...STEEL, shape: { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5 * mountR, clipThickness]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5 * mountR, clipThickness]), inner: 0 }] }, weight: w(7850) },
+      element: { ...STEEL, shape: { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5, mountR, clipThickness]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5, mountR, clipThickness]), inner: 0 }] }, weight: w(7850) },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     })),
     jawFront: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -379,8 +394,7 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
         shape: { type: "strut", from: { part: null, offset: { x: 0, y: 0, z: 0 } }, to: { part: null, offset: { x: 0, y: cableEnd, z: 0 } }, radius: cableR },
         weight: w(1200),
       },
-      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
-      sites: { cableEnd: cableEndSite },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, -1, 0], [1, 0, 0]), "base") },
       ...(params.cable === undefined ? {} : { yields: { type: "cord", matter: params.cable } }),
     })),
   };
@@ -402,6 +416,7 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
     ports: {
       base: AutoMovieArchetypePart.ref("body", "base"),
       cableRoot: AutoMovieArchetypePart.ref("body", "cableRoot"),
+      cableEnd: AutoMovieArchetypePart.ref("body", "cableEnd"),
       mount: AutoMovieArchetypePart.ref("body", "mount"),
       wear: AutoMovieArchetypePart.ref("body", "wear"),
       lever: AutoMovieArchetypePart.ref("jaw", "lever"),
@@ -411,18 +426,19 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
       mount: AutoMovieArchetypePart.ref("body", "mount"),
       wear: AutoMovieArchetypePart.ref("body", "wear"),
       lever: AutoMovieArchetypePart.ref("jaw", "lever"),
-      cableEnd: AutoMovieArchetypePart.ref("cable", "cableEnd"),
+      cableEnd: AutoMovieArchetypePart.ref("body", "cableEnd"),
     },
     controls: { jaw: { joint: "jaw" } },
-    totalKg: kg,
+    ...(kg === undefined ? {} : { totalKg: kg }),
   });
 }
 
 function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"deskStand">): IAutoMoviePartAssembly {
-  const b = params.build ?? {
+  const b = {
     grille: [{ at: 0.25, radius: 1 }, { at: 0.75, radius: 1 }, { at: 1, radius: 0.8 }],
     band: 0.12, bandPlace: 0.5,
     button: [{ at: 0, radius: 1 }, { at: 0.75, radius: 1 }, { at: 1, radius: 0.8 }],
+    ...params.build,
   };
   const baseHeight: Measure = params.baseHeight ?? 0.022;
   const rubberThickness: Measure = params.rubberThickness ?? 0.003;
@@ -441,14 +457,25 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
   const buttonR = AutoMovieArchetypeMeasure.product([0.5, params.muteDiameter ?? 0.014]);
   const neckTop = AutoMovieArchetypeMeasure.sum([baseHeight, neckRise]);
   const grilleZ = AutoMovieArchetypeMeasure.sum([neckReach, capsuleLength]);
-  const kg: number = params.kg ?? 0.85;
-  const w = (d: number) => ({ type: "allocated" as const, density: d });
+  const authoredSize =
+    params.baseDiameter !== undefined || params.topDiameter !== undefined ||
+    params.baseHeight !== undefined || params.baseMass !== undefined ||
+    params.rubberThickness !== undefined || params.neckReach !== undefined ||
+    params.neckRise !== undefined || params.neckDiameter !== undefined ||
+    params.capsuleLength !== undefined || params.capsuleDiameter !== undefined ||
+    params.grilleDiameter !== undefined || params.grilleLength !== undefined ||
+    params.muteDiameter !== undefined || params.muteHeight !== undefined ||
+    params.muteReach !== undefined || params.muteTravel !== undefined;
+  const kg: number | undefined = params.kg ?? (authoredSize ? undefined : 0.85);
+  const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
 
   const LINKS = 8;
   const BEND = 90;
-  const limit = BEND / (LINKS - 1);
+  const limit: Measure = AutoMovieArchetypeMeasure.ratio(BEND, LINKS - 1);
+  const negLimit: Measure = AutoMovieArchetypeMeasure.product([-1, limit]);
+  const linkAngle = (idx: number): Measure => AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.product([90, idx]), LINKS);
   const hingePos = (idx: number): Point => {
-    const deg = 90 * (idx / LINKS);
+    const deg = linkAngle(idx);
     return [
       0,
       AutoMovieArchetypeMeasure.sum([baseHeight, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sin(deg), neckRise])]),
@@ -474,7 +501,7 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
 
   add("body", "rubber", RUBBER, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, rubberThickness]), outer: foot, inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, rubberThickness]), outer: foot, inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, AutoMovieArchetypeMeasure.product([0.5, rubberThickness]), 0], [0, 0, 0, 1]), w(300));
   add("body", "base", IRON, { type: "tube", stations: [{ y: rubberThickness, outer: foot, inner: 0 }, { y: baseHeight, outer: crown, inner: 0 }] }, IDENTITY_FRAME, { type: "measured", kg: params.baseMass ?? 0.78 });
-  add("body", "gooseneck0", STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: 180, to: 180 - 90 / LINKS }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
+  add("body", "gooseneck0", STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: 180, to: AutoMovieArchetypeMeasure.difference(180, linkAngle(1)) }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
 
   let prev = "body";
   for (let i = 1; i < LINKS; i++) {
@@ -482,9 +509,9 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
     const jf = AutoMovieArchetypeLocalFrame.facing(hingePos(i), [-1, 0, 0], [0, 0, 1]);
     ensure(prev).ports[`joint:${jName}`] = AutoMovieArchetypeLocalFrame.port(jf, "support");
     ensure(jName).ports.root = AutoMovieArchetypeLocalFrame.port(jf, "base");
-    joins[jName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(prev, `joint:${jName}`), AutoMovieArchetypePart.ref(jName, "root"), [-limit, limit], i === 1 ? undefined : { drive: "follower" });
+    joins[jName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(prev, `joint:${jName}`), AutoMovieArchetypePart.ref(jName, "root"), [negLimit, limit], i === 1 ? undefined : { drive: "follower" });
     if (i > 1) couplings.push(AutoMovieArchetypeCoupling.follow({ id: `neck/${jName}`, leader: "neck", follower: jName }));
-    add(jName, `gooseneck${i}`, STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: 180 - (90 * i) / LINKS, to: 180 - (90 * (i + 1)) / LINKS }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
+    add(jName, `gooseneck${i}`, STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: AutoMovieArchetypeMeasure.difference(180, linkAngle(i)), to: AutoMovieArchetypeMeasure.difference(180, linkAngle(i + 1)) }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
     prev = jName;
   }
 
@@ -501,7 +528,7 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
   ensure("muteButton").ports.root = AutoMovieArchetypeLocalFrame.port(muteFrame, "base");
   joins.muteButton = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", "joint:muteButton"), AutoMovieArchetypePart.ref("muteButton", "root"), [0, muteTravel]);
   const btnStations = (b.button ?? []).map((r) => ({ y: AutoMovieArchetypeMeasure.product([r.at, muteHeight]), outer: AutoMovieArchetypeMeasure.product([r.radius, buttonR]), inner: 0 }));
-  add("muteButton", "muteButton", PLASTIC, { type: "tube", stations: btnStations }, AutoMovieArchetypeLocalFrame.quaternion([0, baseHeight, muteReach], [0, 0, 0, 1]), w(1200));
+  add("muteButton", "muteButtonCap", PLASTIC, { type: "tube", stations: btnStations }, AutoMovieArchetypeLocalFrame.quaternion([0, baseHeight, muteReach], [0, 0, 0, 1]), w(1200));
   const muteSite: Site = AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([baseHeight, muteHeight]), muteReach], [0, 1, 0], [1, 0, 0]), radius: AutoMovieArchetypeMeasure.product([0.8, buttonR]), material: "plastic" });
   ensure("muteButton").ports.muteButton = AutoMovieArchetypeLocalFrame.port(muteSite.frame, "support");
   ensure("muteButton").sites.muteButton = muteSite;
@@ -524,6 +551,6 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
     sites: { rest: ports.rest!, muteButton: ports.muteButton!, head: ports.head! },
     controls: { neck: { joint: "neck" }, muteButton: { joint: "muteButton" } },
     rig: { couplings },
-    totalKg: kg,
+    ...(kg === undefined ? {} : { totalKg: kg }),
   });
 }

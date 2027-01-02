@@ -29,7 +29,6 @@ import { MOTIONS } from "../src/showcase/catalog/MOTIONS";
 import { archetypeSmokeCases } from "../src/smoke/catalogue/archetypeSmokeCases";
 import { checkGuide, checkSearch } from "../src/smoke/checkGuide";
 import { checkMotionCards, checkOpenedMotion, checkReducedMotion } from "../src/smoke/checkMotions";
-import { checkPeople } from "../src/smoke/checkPeople";
 import { checkPhotoRuntime } from "../src/smoke/checkPhotoRuntime";
 import { type IContrastFinding, type IContrastReport, measureContrast } from "../src/smoke/measureContrast";
 import {
@@ -166,25 +165,16 @@ const CASES: readonly ICase[] = [
     check: checkReducedMotion,
   },
   {
-    name: "people stand, turn and change on one drawing context",
-    path: "human/",
-    shows: ['[data-person][data-state="ready"]'],
-    lacks: ['[data-state="failed"]'],
-    contexts: 1,
-    check: checkPeople,
-  },
-  {
     name: "the docs open",
     path: "docs/screenplay/review/",
     shows: ["article h1", "nav"],
     lacks: [],
   },
   {
-    name: "the SDK guide links to compiler sessions and the generated API",
+    name: "the SDK guide links to compiler sessions",
     path: "docs/sdk/",
     shows: [
       'article a[href="/docs/sdk/compiler/"]',
-      'article a[href$="/api/modules/_automovie_compiler.html"]',
     ],
     lacks: ["canvas"],
     contexts: 0,
@@ -207,12 +197,6 @@ const CASES: readonly ICase[] = [
     ],
     lacks: ["canvas"],
     contexts: 0,
-  },
-  {
-    name: "the API reference opens a function's entry",
-    path: "api/functions/_automovie_archetypes.AutoMovieArchetypeTable.part.html",
-    shows: ['h1:has-text("part")'],
-    lacks: [],
   },
 ];
 /**
@@ -381,12 +365,8 @@ async function main(): Promise<void> {
       console.log(
         `  shown in ${((Date.now() - opened) / 1000).toFixed(1)} s after it was opened`,
       );
-      if (each.path === "human/") {
-        const selected = await page.locator("[data-person]").evaluateAll((nodes) => nodes[0]?.getAttribute("data-person"));
-        if (people.size !== 1 || !people.has(`/baked/people/${selected}.bin`))
-          problems.push("The People page must request only its selected person on entry.");
-      } else if (people.size) problems.push("A route outside People requested a detailed cast model.");
-      if (each.path === "" || each.path === "human/" || each.path.startsWith("motions/")) {
+      if (people.size) problems.push("A route requested a detailed cast model.");
+      if (each.path === "" || each.path.startsWith("motions/")) {
         const serialized = await page.locator("script:not([src])").allTextContents();
         if (serialized.some((script) => /"(?:massKg|ageYears|pigmentation|cephalicIndex|mandibularWidth)"/.test(script.replaceAll('\\"', '"'))))
           problems.push("Private cast fields reached the serialized page.");
@@ -402,9 +382,9 @@ async function main(): Promise<void> {
           problems.push(
             `unexpected: ${selector}: ${((await page.locator(selector).first().textContent()) ?? "").slice(0, 300)}`,
           );
-      // Each page is measured once. TypeDoc styles the pages of the API.
+      // Each page is measured once.
       const at: string = new URL(page.url()).pathname;
-      if (!measured.has(at) && !each.path.startsWith("api/"))
+      if (!measured.has(at))
         try {
           if (measured.size === 0) await checkContrastMeasure(page);
           if (

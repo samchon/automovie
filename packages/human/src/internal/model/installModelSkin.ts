@@ -358,7 +358,11 @@ export function installModelSkin(
         errors: result.errors.map((error) =>
           humanFinding("human.posedWearer", "range", ["stance"], error.expected, error.reason)),
       };
-      const { accepts, ...neutral } = result.value;
+      const { accepts, ...raw } = result.value;
+      const neutral: Omit<typeof raw, "indices"> & { readonly indices: Uint32Array } = {
+        ...raw,
+        indices: raw.indices instanceof Uint32Array ? raw.indices : Uint32Array.from(raw.indices),
+      };
       const vertices: number[] = [];
       for (let i = 0; i < neutral.positions.length / 3; ++i)
         if (!accepts || accepts(i)) vertices.push(i);

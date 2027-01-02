@@ -8,7 +8,7 @@ Start with a path, a cycle or a pose. Add constraints for the outcomes the scene
 
 ## Compose a beat
 
-[Motion templates](https://automovie.dev/api/modules/_automovie_motions.html) combine simpler declarations. In `src/examples/mugBeat.ts`, the performer walks to a bench, lifts a mug, drinks and sets it down. Follow the named moments through the example.
+Motion templates in `@automovie/motions` combine simpler declarations. In `src/examples/mugBeat.ts`, the performer walks to a bench, lifts a mug, drinks and sets it down. Follow the named moments through the example.
 
 1. At `walks/end`, `AutoMovieMotionHandling.pickUp` begins. Check that the fingers close before the mug leaves the bench.
 2. At `picks/lifts`, `AutoMovieMotionTouch.touch` begins. Watch the rim reach the mouth while the hand holds the grip.
@@ -18,13 +18,13 @@ A change in walking time moves the dependent moments with it. For an action the 
 
 ## Compile motion for a rig
 
-[Kinematics](https://automovie.dev/api/modules/_automovie_kinematics.html) reads the links, joint limits and sites each rig declares. It times paths, solves poses and prepares continuous motion for playback. A template that names a palm needs a rig with a corresponding site. For a mechanical gripper, declare the contacts on its jaws.
+`@automovie/kinematics` reads the links, joint limits and sites each rig declares. It times paths, solves poses and prepares continuous motion for playback. A template that names a palm needs a rig with a corresponding site. For a mechanical gripper, declare the contacts on its jaws.
 
 Compile the interacting bodies together. Read cue times on the staging clock and check which moments survive the edit. A cut can hide the release even if the motion contains it.
 
 ## Check the interval
 
-[Physics](https://automovie.dev/api/modules/_automovie_physics.html) checks collision, clearance and contact over compiled shapes. Two clear poses can hide an intersection between them. Ask for continuous clearance over the swing of a door or the path of a sleeve past a handle. Keep an inconclusive interval open for review.
+`@automovie/physics` checks collision, clearance and contact over compiled shapes. Two clear poses can hide an intersection between them. Ask for continuous clearance over the swing of a door or the path of a sleeve past a handle. Keep an inconclusive interval open for review.
 
 Use the physical effects a shot needs. For cloth, check how loose parts move after the wearer stops. For a boat, `AutoMoviePhysicsFluidWaves` supplies water height, surface normal and particle velocity. Wind and water loads depend on the shapes the scene declares.
 

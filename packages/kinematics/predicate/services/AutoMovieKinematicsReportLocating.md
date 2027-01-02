@@ -2,25 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Optional caller-supplied callback on `AutoMovieKinematicsReportLocating.IProps` invoked by `locateReport` (`src/internal/condition-judging/locateReport.ts`) for each matched `IAutoMovieStagingStatement` to resolve its current source location when the compiler stores locations externally. Contains no motion-, action-, character-, or rig-specific assumptions.
+`IProps.locationOf` is an optional caller-supplied statement-location lookup used by `locateReport` when source locations are stored separately. It is a generic mapping callback with no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. `locateReport` invokes `props.locationOf(declared)` only when `declaredAt(entry.statement)` matches a statement in `staging` and `props.locationOf !== undefined`, making zero calls for missing/unmatched report entries and memoizing repeated occurrences of the same statement.
-- Direct calculation: reviewed and applied. Direct O(1) callback dispatch per unique matched declared statement.
-- Solving: reviewed and not applicable. No unknowns are solved and no simulation runs.
-- Decomposition: reviewed and applied. Decouples location storage (owned by Compiler) from statement address matching (owned by Kinematics `locateReport`).
-- Bounds: reviewed and not applicable. Invoked at most once per unique matched statement in `report.statements`.
-- Simplification: reviewed and applied. Direct function reference with zero wrapper allocation and call-local `locations` `Map` memoization.
-- Approximation: reviewed and not applicable. Exact source location lookup.
+- Demand: Invoked once per distinct resolved statement when its location is needed, with results memoized locally in `locations`.
+- Direct calculation: The callback returns a location directly; no curves or poses are evaluated.
+- Solving: No coordinate/target solve or simulation.
+- Decomposition: One statement maps to one location independently.
+- Bounds: No numeric bound or tolerance is involved.
+- Simplification: `locations` memoizes by statement object so repeated report entries do not re-ask the caller.
+- Approximation: Exact location mapping.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Injected per call with call-local memoization per `declared` statement and no global caches or `WeakMap`, requiring zero playback solves.
+The callback is memoized only inside one `locateReport` call via a local Map; no hidden/global cache is kept.
 
 - satisfied: true
 
@@ -28,24 +28,24 @@ Injected per call with call-local memoization per `declared` statement and no gl
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Re-binds source locations on an existing `IAutoMovieStagingReport` against the current `IAutoMovieStaging` declaration (including generated addresses for relation exclusions, sticking/solid meeting touches, group bindings, and shared coordinate tracks) via `src/internal/condition-judging/locateReport.ts`. A relation has the address of a part for each number up to its count of exclusions. Where one of them comes `every` pass of a cycle, the declaration does not tell the count, so any positive whole number is taken as a part of that relation. Contains no motion-, action-, character-, or rig-specific branches.
+`locate` delegates to `locateReport` (`src/internal/condition-judging/locateReport.ts`), which updates statement locations in a stored report using `findDeclared`, `acceptsRun`, `intervalCoordinates`, `touchName` and phase-pose name reconstruction. It is a generic report-location pass independent of motion dynamics and performs no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Counts `IAutoMovieStagingIntervalTracks` coordinates lazily via `intervalCoordinates(source).size` without reading values or preparing keys (`reads === 0`), skips `locationOf` on unmatched entries, and preserves unmatched report entries with errors instead of recomputing the staging report.
-- Direct calculation: reviewed and applied. Resolves addresses by tree/map lookup (`findDeclared`) and regex/ordinal checks in `generates` with zero motion solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `locate`.
-- Decomposition: reviewed and applied. Separates report relocation from motion compilation so line-number edits above a staging never trigger recompilation.
-- Bounds: reviewed and not applicable. Exact statement-address matching.
-- Simplification: reviewed and applied. `src/internal/condition-judging/locateReport.ts` caches `destinations` group existence and `props.locationOf(declared)` in call-local `Map`s, reuses `entry` by reference whenever `location === entry.location`, and allocates `statements` lazily via copy-on-write so reports whose locations already match return unchanged by identity.
-- Approximation: reviewed and not applicable. Exact address matching.
+- Demand: Work grows linearly with report entries; declarations are indexed once and missing entries keep prior locations with errors, with no excluded physics work.
+- Direct calculation: Declared statement paths are matched directly by `findDeclared`; phase/track generated names are counted/collected through lightweight helpers.
+- Solving: No motion coordinate or target is solved.
+- Decomposition: Location lookup is per report entry, with local caches `phaseNames`, `counts` and `destinations` for repeated rules.
+- Bounds: A report of another staging or a removed statement reports a reference error and keeps its last location; no numeric tolerance is changed.
+- Simplification: `declaredAt`, `phaseNames`, `counts` and destination existence are memoized inside the call; unchanged entry objects are returned intact.
+- Approximation: Exact structural location matching; no numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Memoizes `intervalCoordinates(source).size` (`counts`), `destinations` group existence, and `props.locationOf(declared)` (`locations`) per `locate` call, returns the exact input `report` unchanged by identity when locations match (`same === clean`), leaves the input unmutated, and uses no global caches or `WeakMap`, requiring zero playback solves.
+`locate` builds fresh declaration/index caches per call and copies only changed statement entries; it retains no state between calls and never mutates the input report. Re-running after a source edit relocates all entries relative to the current staging.
 
 - satisfied: true

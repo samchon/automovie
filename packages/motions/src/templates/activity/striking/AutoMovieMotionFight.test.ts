@@ -203,7 +203,12 @@ describe("Blows by their names", (): void => {
     assert.deepEqual(findStatement(head, "way", "group"), findStatement(chest, "way", "group"));
     for (const [act, site] of [[head, "chin"], [chest, "chest"]] as const) {
       const hit = findStatement(act, "blow/hits", "group");
-      const target = { type: "aligned", place: onPart("bag", site), attitude: { type: "held", frame: onPart("a"), at: stood } };
+      const target = {
+        type: "aligned",
+        place: onPart("bag", site),
+        attitude: { type: "held", frame: onPart("a"), at: stood },
+        shared: "@Strike/target",
+      };
       const toward = findStatement(hit, "way/arrives", "goal");
       const back = findStatement(hit, "way/back", "goal");
       assert.ok(toward.aim.type === "frame" && toward.aim.frame.type === "aligned");

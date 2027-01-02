@@ -33,7 +33,7 @@ test("places packet and loose square sites and carries the measured sheet", () =
     },
     ({ site, sites, weigh }) => {
       const stack = 8 * ref.thickness;
-      assert.deepEqual([...sites("loose")].sort(), ["centerDab", "cornerPinch", "middlePinch"]);
+      assert.deepEqual(sites("loose").filter((name) => !name.includes(":")).sort(), ["centerDab", "cornerPinch", "middlePinch"]);
       assertNear(weigh("loose").mass, 0.02, "linen square");
       assertTriple(site("loose", "centerDab").at, [0, 0.001, 0], "flat dab");
       assertTriple(site("loose", "cornerPinch").at, [0.2, 0.0005, 0.2], "flat corner");

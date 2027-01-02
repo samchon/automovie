@@ -22,21 +22,27 @@ interface ISlantedBag {
 export function slantedBagPoints(
   { prefix, depth, sign, clear }: ISlantedBag,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const shifted = (shift: IAutoMovieGarmentDeclaration.Coordinate | undefined): IAutoMovieGarmentDeclaration.Coordinate | undefined =>
-    shift === undefined ? undefined : scale(shift, sign);
   const of = (
     measure: "x" | "y",
     to: string,
-    clearance?: IAutoMovieGarmentDeclaration.Coordinate,
-  ): IAutoMovieGarmentDeclaration.Coordinate =>
-    combine(clearance === undefined ? undefined : shifted(clearance), {
+  ): IAutoMovieGarmentDeclaration.Coordinate => ({
+    at: 0,
+    of: [{
       measure,
       from: { x: 0, y: 0 },
       to: `${prefix}${to}`,
       times: 1,
-    });
-  const bounded = of("x", "pocketBag", clear);
+    }],
+  });
+  const bounded = of("x", "pocketBound");
   return [
+    {
+      type: "shift",
+      id: `${prefix}pocketBound`,
+      from: `${prefix}pocketBag`,
+      degrees: sign === 1 ? 0 : 180,
+      length: clear,
+    },
     {
       type: "toward",
       id: `${prefix}pocketMiddle`,
@@ -67,34 +73,4 @@ export function slantedBagPoints(
       y: of("y", "pocketOuterLow"),
     },
   ];
-}
-
-function combine(extra: IAutoMovieGarmentDeclaration.Coordinate | undefined, term: IAutoMovieGarmentDeclaration.IMeasure): IAutoMovieGarmentDeclaration.Coordinate {
-  if (extra === undefined) return { at: 0, of: [term] };
-  if (typeof extra === "number") return { at: extra, of: [term] };
-  return {
-    at: extra.at,
-    ...(extra.plus === undefined ? {} : { plus: extra.plus }),
-    of: [...(extra.of ?? []), term],
-  };
-}
-
-function scale(value: IAutoMovieGarmentDeclaration.Coordinate, sign: 1 | -1): IAutoMovieGarmentDeclaration.Coordinate {
-  if (typeof value === "number") return sign === 1 ? value : -value;
-  if (sign === 1) return value;
-  return {
-    at: -value.at,
-    ...(value.plus === undefined ? {} : {
-      plus: Object.fromEntries(
-        Object.entries(value.plus).map(([key, amount]) => [key, scaleAmount(amount, sign)]),
-      ),
-    }),
-    ...(value.of === undefined ? {} : {
-      of: value.of.map((term) => ({ ...term, times: scaleAmount(term.times, sign) })),
-    }),
-  };
-}
-
-function scaleAmount(amount: IAutoMovieGarmentDeclaration.Amount, sign: 1 | -1): IAutoMovieGarmentDeclaration.Amount {
-  return typeof amount === "number" ? amount * sign : amount;
 }

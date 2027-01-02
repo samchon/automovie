@@ -1,6 +1,8 @@
 # Render
 
-Use `@automovie/render` to draw compiled scenes and guide passes. Keep the draw-only page, inspection, capture requests and records, and guidance for encoding here.
+AutoMovie is an animator. Use `@automovie/render` to [draw the sampled pose](.agents/skills/drawing/frame.md#pose) at any requested time, including the first seek into an attachment.
+
+Keep scene drawing, guide passes, the draw-only page, inspection, capture requests and records, and guidance for encoding here.
 
 Plan GPU passes, manage GPU resources, apply irradiance probe shading, lay out morphs and surface detail, and draw semantic masks in Render.
 

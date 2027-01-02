@@ -157,7 +157,7 @@ function warrior(kind: "one" | "two", front: AutoMovieBodySide): IStagedCase {
   return setCase(`ritual-warrior-${kind}`, {
     positions: [...way.positions, { ...posed, name: "posed", arrives: 1.2 }, { ...posed, name: "kept", arrives: 2 }, { ...between, name: "rises", arrives: 1.2 }, ...back(front, stride), ...back(rear, 0), { name: "closed", arrives: 0.4, ...setCase.STANDS }],
     contacts: [...way.contacts, ...way.on(`${front}Loads`, [front]), ...way.on(`${rear}Loads`, [rear]), ...SIDES.flatMap(home)],
-    balanced: [...way.balanced, { bodies: ["a"], from: "posed", to: "kept" }, { bodies: ["a"], from: `${rear}Home`, to: null }],
+    balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "posed", to: "kept" }, { bodies: ["a"], from: `${rear}Home`, to: null }],
     also: [
       legSeen.bent(front, "set/posed", 75, 95), legSeen.bent(rear, "set/posed", -2, 20), bodySeen.moved(`${front}Sole`, "set/begin", "set/stance", { least: limbs.leg(0.66) }, AXES.ahead),
       ...(kind === "one" ? SIDES.map((side) => bodySeen.past(`${side}Palm`, "crown", AXES.up, HELD, { least: limbs.arm(0.17) })) : [

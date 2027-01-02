@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypePosed } from "./AutoMovieArchetypePosed";
@@ -59,7 +60,7 @@ test("posed turns a door set off its upright axis and leaves its middle at rest"
     assert.deepEqual(rest.ports?.middle?.xyz, [0, 1, 0]);
     const turned = readPartProducts(compiler, movable, { door: 90 });
     assert.deepEqual(turned.errors, []);
-    assert.deepEqual(turned.ports?.middle?.xyz, [0.4, 1, 0.4]);
+    assertTriple(turned.ports!.middle!.xyz, [0.4, 1, 0.4], "turned middle", 1e-12);
     assert.deepEqual(Object.keys(turned.controls ?? {}), ["door"]);
     assert.deepEqual(Object.keys(movable.controls ?? {}), ["door"]);
 

@@ -257,6 +257,7 @@ export async function keepResult<
   const before: IArchive | undefined = store.archive;
   const previousTrial = store.keptTrial;
   // A refused store cannot consume records. Do not flatten or hash their reads.
+  if (isRead) store.usedArchive = true;
   store.archive = isRead ? archive : undefined;
   store.keptTrial = trial ?? null;
   let made: IAutoMovieResult<Value, Finding, Fallback>;

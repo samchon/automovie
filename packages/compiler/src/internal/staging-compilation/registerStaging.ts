@@ -97,6 +97,8 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     staging: IAutoMovieStaging,
   ) => readonly IAutoMovieStagingRidingSupport[] | undefined,
+  markTrusted?: (item: object) => void,
+  markImmutable?: (item: object) => void,
 ): IQuestions & {
   /** Callbacks behind records whose keys already include a normalized demand. */
   readonly normalized: IQuestions;
@@ -238,6 +240,11 @@ export function registerStaging(
     // Give the basis an edition only after stripping the request's callbacks.
     const retain = (played: AutoMovieKinematicsStagingPlaying.IPlayed): Played => {
       const value = save(played);
+      if (markTrusted !== undefined) {
+        markTrusted(value.reportBasis);
+        if (value.legs !== undefined) markTrusted(value.legs);
+        if (value.flights !== undefined) markTrusted(value.flights);
+      }
       editions.set(value, {
         number: ++edition,
         ...(fitted && { fitted }),
@@ -405,7 +412,7 @@ export function registerStaging(
       if ("id" in request) {
         const found = findStaging(context, request, "staging.motion");
         if (!found.success) return found;
-        staging = readStaging(found.value, false);
+        staging = readStaging(found.value, false, markImmutable);
       } else staging = request.staging;
       // The demand trace reads contact occurrences. Request no measurements
       // during playback. buildReport supplies the actual times and limits.
@@ -843,7 +850,8 @@ export function registerStaging(
     readonly source: AutoMovieKinematicsLoadReading.IPrepareProps | null;
     readonly direct: AutoMovieKinematicsLoadReading.IReader | null;
   };
-  const loadReader = props.records.record<
+  let loadReaderRecord: Operation<LoadSnapshot> | undefined;
+  const openLoadReader = (): Operation<LoadSnapshot> => (loadReaderRecord ??= props.records.record<
     Request,
     LoadSnapshot,
     AutoMovieStagingFindingKind,
@@ -888,7 +896,7 @@ export function registerStaging(
             ...(drawn.warnings && { warnings: drawn.warnings }),
           };
     },
-  });
+  }));
 
   const prepareLoads = (
     context: IAutoMovieCompilerQueryContext,
@@ -896,7 +904,7 @@ export function registerStaging(
     producer = "staging.prepareLoads",
   ): ReturnType<AutoMovieCompilerStagingCompilation.IPrepareLoads> => {
     const input: Request = withReport(request, baseToleranceOf(context, request));
-    const reader = loadReader(context, motionRequestOf(input));
+    const reader = openLoadReader()(context, motionRequestOf(input));
     if (reader.value === null && "id" in request) {
       const found = findStaging(context, request, producer);
       if (!found.success) return found;

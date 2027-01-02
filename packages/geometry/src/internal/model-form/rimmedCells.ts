@@ -23,7 +23,10 @@ import { prismCell } from "./prismCell";
  * @param depth More than twice the radius of the edge.
  */
 export function rimmedCells(
-  rings: readonly (readonly IAutoMovieVector2[])[], depth: number, edge: IAutoMovieModelEdge,
+  rings: readonly (readonly IAutoMovieVector2[])[],
+  depth: number,
+  edge: IAutoMovieModelEdge,
+  moments: boolean = true,
 ): readonly IModelForm[] | null {
   const outlines = rings.map((ring) => cornersOf(ring, edge.radius));
   const [outer, ...holes] = outlines.map(
@@ -36,7 +39,7 @@ export function rimmedCells(
   const cells: (IModelForm | null)[] = core.value.flatMap(
     ({ points, triangles }) =>
       mergeConvexPolygons(points, triangles).map((loop) =>
-        prismCell(loop, depth),
+        prismCell(loop, depth, 0, moments),
       ),
   );
   for (const corners of outlines)
@@ -57,6 +60,7 @@ export function rimmedCells(
               ];
             }),
           ),
+          moments,
         ),
       );
     }

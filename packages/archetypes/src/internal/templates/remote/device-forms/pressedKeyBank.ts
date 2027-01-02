@@ -96,20 +96,34 @@ export function pressedKeyBank(
             ? { type: "cylinder", radius: scaledHalf(key.diameter), height: cap.height }
             : { type: "box", width: key.width, height: cap.height, depth: key.depth },
       },
-      ports: { mount: port([0, scaledHalf(half), 0], "base", DOWN) },
+      ports: { mount: port([0, AutoMovieArchetypeMeasure.product<string>([-0.5, half]), 0], "base", DOWN) },
       sites: {
         face: {
           frame: { xyz: [0, scaledHalf(half), 0], xyzw: UP },
-          surface:
-            "diameter" in key
-              ? { type: "round", radius: scaledHalf(key.diameter) }
-              : {
+          ...("diameter" in key
+            ? { surface: { type: "round", radius: scaledHalf(key.diameter) } }
+            : {
+                width: key.face?.width ?? key.width,
+                depth: key.face?.depth ?? key.depth,
+                surface: {
                   type: "rectangle",
                   width: key.face?.width ?? key.width,
                   depth: key.face?.depth ?? key.depth,
                 },
+              }),
         },
       },
+      ...(!("diameter" in key) && cap.edge !== undefined
+        ? {
+            drawing: {
+              type: "bevel" as const,
+              width: key.width,
+              height: cap.height,
+              depth: key.depth,
+              inset: cap.edge,
+            },
+          }
+        : {}),
     });
     return AutoMovieArchetypeKeyField.part({
       base: "slot",

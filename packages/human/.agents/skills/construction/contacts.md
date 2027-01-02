@@ -25,4 +25,4 @@ Give each opening one closed rim that continues into the lining without a step. 
 - Keep thumb opposition independent of finger curl. Keep palm size independent of finger lengths.
 - Preserve webs and prevent digits from crossing during spread, curl and opposition. Keep nails on their beds through flexion.
 - Locate each digit root by anatomical landmarks so a change in row spacing preserves its position. Start webbed digits clear of the shared cap and keep the thumb's separate base.
-- Distinguish foot bone landmarks from contact points. Bear load on the sole through heel strike, flat support and toe roll. Keep toes clear of the shoe interior.
+- Distinguish foot bone landmarks from contact points. Expose heel, sole and toe anchors for heel strike, flat support and toe roll. Keep toes clear of the shoe interior.

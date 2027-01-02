@@ -35,6 +35,7 @@ export function compilePartLine(
   localLinkFrames: ReadonlyMap<string, IAutoMovieTransform>,
   path: readonly (string | number)[],
   issues: ModelIssues,
+  moments: boolean = true,
 ): {
   readonly spec: IPartLineSpec;
   readonly form: IModelForm;
@@ -336,7 +337,7 @@ export function compilePartLine(
   if (resolved.warnings) issues.warnings.push(...resolved.warnings);
 
   const form: IModelForm | undefined = issues.attempt("model.line", path, () =>
-    lineForm(restSpec, resolved),
+    lineForm(restSpec, resolved, moments),
   );
   if (!form) return null;
 

@@ -220,6 +220,8 @@ function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): I
       controls.track = { joint: "track" };
       exportedPorts.wand = AutoMovieArchetypePart.ref("track", "wand");
       exportedSites.wand = AutoMovieArchetypePart.ref("track", "wand");
+    } else {
+      controls.trackRight = { joint: "trackRight" };
     }
     exportedPorts[`${side}DrawEdge`] = AutoMovieArchetypePart.ref(member, `${side}DrawEdge`);
     exportedSites[`${side}DrawEdge`] = AutoMovieArchetypePart.ref(member, `${side}DrawEdge`);
@@ -369,17 +371,17 @@ function curtainPanel(params: AutoMovieArchetypeWindowCovering.ICurtainPanelPart
           color: colors.cloth,
           roughness: 0.9,
           weight: { type: "density", kgPerM3: ratio(arealMass, thickness) },
-          ...(cloth === undefined
-            ? {}
-            : {
-                yields: {
-                  type: "sheet",
-                  along: "y",
-                  fabric: cloth.fabric,
-                  source: cloth.source,
-                },
-              }),
         },
+        ...(cloth === undefined
+          ? {}
+          : {
+              yields: {
+                type: "sheet",
+                along: "y",
+                fabric: cloth.fabric,
+                source: cloth.source,
+              },
+            }),
         ports: {
           origin: { frame: place([0, halfLength, 0]), accepts: "base" },
           heading: { frame: panelSites.heading.frame, accepts: "support" },
@@ -628,7 +630,7 @@ function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAu
     const slat = "slat{slat}";
     return {
       uses: {
-        [lifted]: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ root: { frame: place([0, y, 0], [0, 1, 0]), accepts: "base" } })),
+        [lifted]: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ root: { frame: place([0, y, 0], [0, 1, 0]), accepts: "both" } })),
         [slat]: AutoMovieArchetypePart.use(
           AutoMovieArchetypePart.frame({
             root: { frame: place([0, y, 0], [1, 0, 0], [0, 0, 1]), accepts: "base" },
@@ -654,6 +656,10 @@ function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAu
           { drive: "follower" },
         ),
         [`${slat}-slat`]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(slat, "solid-slat"), AutoMovieArchetypePart.ref(`${slat}-slat`, "origin")),
+      },
+      controls: {
+        [lifted]: { joint: lifted },
+        [slat]: { joint: slat },
       },
       rig: {
         couplings: [
@@ -693,6 +699,7 @@ function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAu
     controls: {
       lift: { joint: "lift" },
       slatTilt: { joint: "slatTilt" },
+      cordPull: { joint: "cordPull" },
     },
     rig: {
       couplings: [AutoMovieArchetypeCoupling.follow({ id: "cordPullFollows", leader: "lift", follower: "cordPull" })],

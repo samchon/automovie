@@ -68,7 +68,7 @@ export namespace walkHelpers {
 
   /** The beats and the contacts of a walk. */
   export function parts(
-    { body: person, stood: stoodAt, steps, opening, by, seconds, still = 0, settles, on, hold: holds, loads, shared: overlap, carries = [], ...shape }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood,
+    { body: person, stood: stoodAt, steps, opening, by, seconds, still = 0, settles, on, hold: holds, loads, shared: overlap, ...shape }: AutoMovieMotionWalk.IWalk & AutoMovieMotionWalk.IStood,
   ): IParts {
     // Both halves of a swing and the time on both feet divide one step.
     const shared = sharedNumber("@Passage/doubleSupport", overlap);
@@ -76,7 +76,7 @@ export namespace walkHelpers {
     const { toes, lifts, passes, lowers, bobs, sinks, leans, arms, trunk } = shaped(shape);
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
-    const { massOver } = standsOn({ body: person, stood: stoodAt });
+    const { hipsOver } = standsOn({ body: person, stood: stoodAt });
     const leg = limbs.leg;
     const stancePivot: IAutoMovieFrameReference = {
       type: "aligned",
@@ -258,7 +258,7 @@ export namespace walkHelpers {
       const passing: ISpot = halfway(left, comes);
       const swings: IAutoMovieNumberSum<IAutoMovieStagingNumber> = { ...sum(1, { value: shared, factor: -1 }), factor: [own, 0.5] };
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [sum({ value: lowers, factor: 0.5 }), sum(lowers, bobs)];
-      const staysOver = massOver({ [`${otherOf(side)}Sole`]: 1 }, carries);
+      const staysOver = hipsOver({ [`${otherOf(side)}Sole`]: 1 });
       const led = ledBy(bearing);
       const previous = strides[before - 1]?.turn ?? null;
       // A turn needs its own approach and a return on the following step.
@@ -344,16 +344,7 @@ export namespace walkHelpers {
       ],
       contacts: (to) => feet.stands.flatMap((foot) => stands(foot, foot.to ?? (to === null || typeof to === "string" ? to : to[foot.side]))),
       hips: (y) => root(middle(steps.length), y, 0),
-      balanced: strides.length === 0
-        ? [{ bodies: [bodyOf.id(person), ...carries], from: "begin", to: null }]
-        : [
-            {
-              bodies: [bodyOf.id(person), ...carries],
-              from: "begin",
-              to: still === 0 ? first : "still",
-            },
-            { bodies: [bodyOf.id(person), ...carries], from: over, to: null },
-          ],
+      balanced: [],
     };
   }
 

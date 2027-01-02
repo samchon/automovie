@@ -1,6 +1,5 @@
-import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
-
 import type { comparePairs } from "../comparePairs";
+import { digestContent } from "../digestContent";
 import type { IField } from "./IField";
 import type { IMember } from "./IMember";
 import type { measureEdit } from "./measureEdit";
@@ -46,7 +45,7 @@ export function reviseFields(
       },
       get digest(): string {
         if (digest === undefined) {
-          digest = AutoMovieGeometryPlainContentOperations.digestPlainContent(source);
+          digest = digestContent(source);
           // An edge can outlive its snapshot. Only the digest and the
           // identity of the field are needed after the first comparison.
           source = undefined;

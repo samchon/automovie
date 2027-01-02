@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartSurface,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -73,7 +74,10 @@ export function declareHairCarePart(
     const backZ: Measure = params.handleSetback ?? AutoMovieArchetypeMeasure.product([0.3, bodyLength]);
     const frontZ: Measure = AutoMovieArchetypeMeasure.sum([backZ, AutoMovieArchetypeMeasure.product([0.5, handleDepth])]);
     const grilleZ: Measure = AutoMovieArchetypeMeasure.product([form.grilleBack, bodyLength]);
-    const motorLen: Measure = AutoMovieArchetypeMeasure.product([form.motorEnd - form.grilleBack, bodyLength]);
+    const motorLen: Measure = AutoMovieArchetypeMeasure.product([
+      AutoMovieArchetypeMeasure.difference(form.motorEnd, form.grilleBack),
+      bodyLength,
+    ]);
     const ringR: Measure = AutoMovieArchetypeMeasure.product([form.grilleRing, bodyR]);
     const wireR: Measure = AutoMovieArchetypeMeasure.product([form.grilleWire, bodyR]);
     const spokeLen: Measure = AutoMovieArchetypeMeasure.product([form.grilleReach, bodyR]);
@@ -233,8 +237,14 @@ export function declareHairCarePart(
     const rootR: Measure = AutoMovieArchetypeMeasure.product([form.root, barrelR]);
     const reachR: Measure = AutoMovieArchetypeMeasure.sum([barrelR, bristleLength]);
     const halfThick: Measure = AutoMovieArchetypeMeasure.product([0.5, handleThickness]);
-    const span: Measure = AutoMovieArchetypeMeasure.product([form.last - form.first, headLength]);
-    const centreZ: Measure = AutoMovieArchetypeMeasure.sum([handleLength, AutoMovieArchetypeMeasure.product([0.5 * (form.first + form.last), headLength])]);
+    const span: Measure = AutoMovieArchetypeMeasure.product([
+      AutoMovieArchetypeMeasure.difference(form.last, form.first),
+      headLength,
+    ]);
+    const centreZ: Measure = AutoMovieArchetypeMeasure.sum([
+      handleLength,
+      AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([form.first, form.last]), headLength]),
+    ]);
     const authored: boolean =
       params.handleLength !== undefined ||
       params.handleWidth !== undefined ||
@@ -305,8 +315,18 @@ export function declareHairCarePart(
       barrelMount: { accepts: "support", frame: { type: "facing", xyz: [0, reachR, handleLength], out: [0, 0, 1], along: [1, 0, 0] } },
       bristleMount: { accepts: "support", frame: { type: "facing", xyz: [0, reachR, AutoMovieArchetypeMeasure.difference(centreZ, AutoMovieArchetypeMeasure.product([0.5, span]))], out: [0, 0, 1], along: [1, 0, 0] } },
     });
+    const roundDraw = AutoMovieArchetypeDraw.draw<"rings" | "ringBristles">({
+      family: "hairCare",
+      units: { rings: "", ringBristles: "" },
+      fixed: { rings, ringBristles: around },
+      limits: {
+        rings: AutoMovieArchetypeDraw.limitCount(1, "Round hairbrush has at least one bristle ring."),
+        ringBristles: AutoMovieArchetypeDraw.limitCount(1, "Each bristle ring has at least one bristle."),
+      },
+    });
     return AutoMovieArchetypePart.assemble({
       base: "rig",
+      draw: roundDraw,
       ...(totalKg === undefined ? {} : { totalKg }),
       uses: {
         rig: AutoMovieArchetypePart.use(rig),
@@ -381,7 +401,7 @@ export function declareHairCarePart(
   });
   const cushion: IAutoMoviePartLeaf = AutoMovieArchetypeTurned.ball({
     matter: matterOf("rubber", allocated, colors.cushion),
-    radius: AutoMovieArchetypeMeasure.product([0.5 * form.cushion, headWidth]),
+    radius: AutoMovieArchetypeMeasure.product([0.5, form.cushion, headWidth]),
     by: "middle",
   });
   const field: readonly number[] = params.bristleField ?? BRISTLES.field;
@@ -389,9 +409,16 @@ export function declareHairCarePart(
   const paddleDraw: NonNullable<IAutoMoviePartLeaf["drawing"]> = {
     type: "finish",
     bodies: field.map((count, index) => {
-      const share: number = field.length > 1 ? index / (field.length - 1) - 0.5 : 0;
-      const x: Measure = AutoMovieArchetypeMeasure.product([form.field * share, headWidth]);
-      const startY: Measure = AutoMovieArchetypeMeasure.product([-0.5 * (count - 1), spacing]);
+      const share: Measure =
+        field.length > 1
+          ? AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.ratio(index, field.length - 1), 0.5)
+          : 0;
+      const x: Measure = AutoMovieArchetypeMeasure.product([form.field, share, headWidth]);
+      const startY: Measure = AutoMovieArchetypeMeasure.product([
+        -0.5,
+        AutoMovieArchetypeMeasure.difference(count, 1),
+        spacing,
+      ]);
       return {
         size: { x: [0, pin], y: [0, pin], z: [0, AutoMovieArchetypeMeasure.product([0.5, tall])] },
         form: { type: "block", unit: "x", edge: 0.3, cut: true },

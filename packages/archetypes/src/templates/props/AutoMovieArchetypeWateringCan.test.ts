@@ -103,11 +103,11 @@ test("a refused row count omits only the water and reports the authored rows onc
     kg: 0.55,
   }));
 
-test("one outlet takes the whole flow at the centre and a dry can needs no stream rows", () => {
+test("one outlet takes the whole flow at the centre and a dry can emits no stream outputs", () => {
   const sizes = { spoutRise: 0.24, spoutReach: 0.18 };
-  const dry = AutoMovieArchetypeWateringCan.part({ ...sizes, build: { rows: -1 } });
-  assert.deepEqual(dry, AutoMovieArchetypeWateringCan.part(sizes));
-  assert.equal(dry.groups?.length ?? 0, 0);
+  const dry = AutoMovieArchetypeWateringCan.part(sizes);
+  const dryAssembled = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "dry", root: { part: dry } }));
+  assert.equal(dryAssembled.scene.outputs?.length ?? 0, 0);
   const part = AutoMovieArchetypeWateringCan.part({ ...sizes, build: { rows: 1, reach: 0.4 }, stream });
   const { scene } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "can", root: { part } }));
   const [one, ...rest] = scene.outputs ?? [];

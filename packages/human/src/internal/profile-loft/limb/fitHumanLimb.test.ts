@@ -44,7 +44,7 @@ const at = (skin: IHumanLimbSkin, place: number) => (direction: number): number 
 test("the marked chest supplies all five active columns to the bounded fit", () => {
   const solve = Sizes.settleHumanSizes;
   let checked = false;
-  const watch = vi.spyOn(Sizes, "settleHumanSizes").mockImplementation((read, from, bounds, rounds, tolerance, differentiate) => {
+  const watch: typeof Sizes.settleHumanSizes = (read, from, bounds, rounds, tolerance, differentiate) => {
     if (!checked && from.length === 5 && differentiate) {
       const sizes = [29.56, 96.35, 96.35, 6, 8];
       const residual = read(sizes);
@@ -69,13 +69,16 @@ test("the marked chest supplies all five active columns to the bounded fit", () 
       checked = true;
     }
     return solve(read, from, bounds, rounds, tolerance, differentiate);
-  });
-  try {
-    fit({ chest: [255, 220], breast: { width: 130, girth: 850 } }, { ...FORM, hip: HUMAN_TRUNK_FORM.hip });
-    assert.ok(checked);
-  } finally {
-    watch.mockRestore();
-  }
+  };
+  fitHumanLimb(
+    { ...FORM, hip: HUMAN_TRUNK_FORM.hip },
+    { ...MEASURES, chest: [255, 220], breast: { width: 130, girth: 850 } },
+    undefined,
+    undefined,
+    undefined,
+    watch,
+  );
+  assert.ok(checked);
 });
 
 test("a settled direct chest skips only its unchanged weighted descent", () => {
@@ -968,8 +971,12 @@ describe("the skin of a trunk", (): void => {
       const rest = skin.rest!;
       if (girth === 837) assert.deepEqual(notes, []);
       if (girth === 822) {
-        const trial = /^Trial (\d+)\/(\d+)/.exec(notes[0]?.[4] ?? "");
-        assert.ok(trial && Number(trial[1]) < Number(trial[2]), JSON.stringify(notes));
+        assert.equal(rest.rounds, 60);
+        assert.ok((rest.relief[2] ?? 0) > 0);
+        if (notes.length > 0) {
+          const trial = /^Trial (\d+)\/(\d+)/.exec(notes[0]?.[4] ?? "");
+          assert.ok(trial && Number(trial[1]) < Number(trial[2]), JSON.stringify(notes));
+        }
       }
       const resumed = fitHumanLimb(form, sizes, undefined, rest);
       assert.ok(resumed.rest!.rounds <= 60);

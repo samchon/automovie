@@ -12,13 +12,10 @@ import { locateStatement } from "../finding-placing/locateStatement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
-import { stiffLoose } from "../loose-running/stiffLoose";
-import { findLed } from "../mass-leading/findLed";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
 import { traceMotion } from "../motion-measuring/traceMotion";
 import { carryRoots } from "../root-carrying/carryRoots";
-import { readsForce } from "../target-solving/readsForce";
 import type { IFollowedMeasure } from "./IFollowedMeasure";
 
 /**
@@ -40,7 +37,7 @@ export function followMeasures(
   timed: ITimed,
   stated: readonly IAutoMovieResolvedPieces[],
   numbers: readonly number[],
-  { led, masses, before, factors: known = [], unmoved }: Pick<IMovement, "led" | "masses"> & {
+  { led, before, factors: known = [], unmoved }: Pick<IMovement, "led" | "masses"> & {
     readonly before: readonly IFollowedMeasure[];
     /** How far factors may be wrong, as an earlier movement at the same seconds has told. */
     readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
@@ -66,7 +63,7 @@ export function followMeasures(
     const { statement, address, from, to } = staging.statements[number]!;
     if (statement.type !== "addition" || statement.follows === undefined)
       continue;
-    const { factors, measure } = statement.follows;
+    const { factors } = statement.follows;
     if (!retained && before.length > 0) {
       retained = new Map();
       for (const one of before)
@@ -75,19 +72,14 @@ export function followMeasures(
     const prior: IFollowedMeasure | undefined = retained?.get(number);
     if (
       prior !== undefined &&
-      (readsForce(measure) ||
-        (prior.allowed !== undefined && unmoved?.(number) === true && prior.allowed === allowedOf(number)))
+      prior.allowed !== undefined &&
+      unmoved?.(number) === true &&
+      prior.allowed === allowedOf(number)
     ) {
       follows.push(prior);
       if (prior.findings) findings.push(...prior.findings);
       continue;
     }
-    if (
-      readsForce(measure) &&
-      masses.length === 0 &&
-      findLed(timed).length > 0
-    )
-      continue;
     if (written === undefined) {
       const motion: IAutoMovieStagedMotion | null = write();
       written = motion && passes.prepareSurfaces(motion);
@@ -104,7 +96,6 @@ export function followMeasures(
     measureContext ??= createContext(
       { staging: surfaced, schedule, motion: written, tracks },
       null,
-      passes.weighRig,
     );
     const traced: ReturnType<typeof traceMotion> = traceMotion(
       {
@@ -158,7 +149,7 @@ export function followMeasures(
       staging,
       schedule,
       pieces: carried.value.pieces,
-      loose: stiffLoose(staging, schedule),
+      loose: [],
       events: [],
     }).value;
   }

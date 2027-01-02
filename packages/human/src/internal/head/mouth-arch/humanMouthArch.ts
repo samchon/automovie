@@ -2,9 +2,9 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
 
 import type { IHumanMouthArch } from "../IHumanMouthArch";
-import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
+import type { IHumanMouthArchPoint } from "./IHumanMouthArchPoint";
+import { humanMouthArchFrame } from "./humanMouthArchFrame";
 import { humanMouthArchLine } from "./humanMouthArchLine";
-import { humanMouthArchWalk } from "./humanMouthArchWalk";
 
 /**
  * The upper arch through the contact points: its half length is the
@@ -42,37 +42,71 @@ export function humanMouthArch(
 
   // Half an arch is at least half its width long, so no arch is wider than this.
   const widest: number = 2 * total;
-  const sized = (ratio: number): IHumanMouthArch.IArch => {
-    const line: IHumanMouthArchStep[] = humanMouthArchLine(
-      { width: 1, depth: ratio },
+  const sampleUnit = (ratio: number): {
+    readonly arch: IHumanMouthArch.IArch;
+    readonly line: readonly IHumanMouthArchPoint[];
+    readonly chords: readonly number[];
+    readonly length: number;
+  } => {
+    const unit: IHumanMouthArch.IArch = { width: 1, depth: ratio };
+    const line: IHumanMouthArchPoint[] = humanMouthArchLine(
+      unit,
       0,
       accuracy / widest,
     );
+    const chords: number[] = new Array<number>(Math.max(0, line.length - 1));
     let length: number = 0;
-    for (let i: number = 1; i < line.length; ++i)
-      length += AutoMovieGeometryMath.hypot(
+    for (let i: number = 1; i < line.length; ++i) {
+      const chord: number = AutoMovieGeometryMath.hypot(
         line[i]!.lateral - line[i - 1]!.lateral,
         line[i]!.depth - line[i - 1]!.depth,
       );
+      chords[i - 1] = chord;
+      length += chord;
+    }
     const width: number = total / length;
-    return { width, depth: ratio * width };
+    return { arch: { width, depth: ratio * width }, line, chords, length };
   };
   let [lo, hi]: readonly [number, number] = RATIOS;
   while ((hi - lo) * widest > accuracy / 10) {
     const ratio: number = (lo + hi) / 2;
     // Two neighbouring numbers have none between them.
     if (ratio === lo || ratio === hi) break;
-    const step: IHumanMouthArchStep = humanMouthArchWalk(
-      sized(ratio),
-      [cusp],
-      0,
-      accuracy,
-    )[0]!;
+    // A uniform scale by `width` preserves unit normals and relative arc lengths,
+    // so walk the already-subdivided unit curve directly instead of rebuilding it.
+    const { arch, line, chords } = sampleUnit(ratio);
+    const target: number = cusp / arch.width;
+    let travelled: number = 0;
+    let lateral: number;
+    let outX: number;
+    let k: number = 0;
+    while (k < chords.length && travelled + chords[k]! < target) {
+      travelled += chords[k]!;
+      ++k;
+    }
+    if (k < chords.length) {
+      const from: IHumanMouthArchPoint = line[k]!;
+      const to: IHumanMouthArchPoint = line[k + 1]!;
+      const chord: number = chords[k]!;
+      const share: number = chord > 0 ? (target - travelled) / chord : 0;
+      const frame = humanMouthArchFrame(
+        arch,
+        arch.width * (from.origin + share * (to.origin - from.origin)),
+        0,
+      );
+      lateral = arch.width * (from.lateral + share * (to.lateral - from.lateral));
+      outX = frame.out[0];
+    } else {
+      const last: IHumanMouthArchPoint = line[line.length - 1]!;
+      const past: number = target - travelled;
+      lateral = arch.width * (last.lateral + past * last.along[0]);
+      outX = last.out[0];
+    }
     // A deeper arch for the same length is narrower at the molars.
-    if ((step.lateral + buccal * step.out[0]) * 2 > intermolar) lo = ratio;
+    if ((lateral + buccal * outX) * 2 > intermolar) lo = ratio;
     else hi = ratio;
   }
-  return sized((lo + hi) / 2);
+  return sampleUnit((lo + hi) / 2).arch;
 }
 
 /**

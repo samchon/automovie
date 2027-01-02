@@ -1,6 +1,7 @@
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -62,6 +63,7 @@ import { findPieceChanges } from "../piece-joining/findPieceChanges";
 import { isMovedOtherwise } from "../piece-joining/isMovedOtherwise";
 import { standLate } from "../piece-joining/standLate";
 import { linkFrame } from "../staging-reporting/linkFrame";
+import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import type { ILaidRoot } from "./ILaidRoot";
 import type { IRootSection } from "./IRootSection";
 import { basesAt } from "./basesAt";
@@ -373,7 +375,7 @@ function listReads(
     end: interval.start,
   };
   if (typeof by === "number") {
-    const frame = derivedBearer(staging, body, by);
+    const frame = derivedBearer(staging, body, by, schedule.seconds, interval.start);
     const wait = frame ? Math.max(...delaysOfFrame(frame)) : 0;
     const kept = reads.statements[by]!.values.flatMap(({ moment }) => {
       const second: number = schedule.seconds[moment]!;
@@ -385,8 +387,18 @@ function listReads(
         }),
       );
     });
+    const ownHeld = staging.statements[by]!.frames
+      .slice(0, 2)
+      .flatMap((one) =>
+        one !== frame
+          ? heldReadsOfFrame(one, schedule.seconds, interval.start).map(({ body: other, second }) => ({
+              body: other, interval: { start: second, end: second }, root: false,
+            }))
+          : [],
+      );
     return [
       ...kept,
+      ...ownHeld,
       ...(frame ? heldReadsOfFrame(frame, schedule.seconds, interval.start).map(({ body, second }) => ({
         body, interval: { start: second, end: second }, root: false,
       })) : []),
@@ -556,18 +568,29 @@ function layRoot(
       rates: () => standRates(AutoMovieGeometryVector3.length(initial.position)),
     };
     const [a, b] = relation.frames;
-    const isFirst = a?.type === "fixed" && a.body === body &&
-      (b?.type !== "fixed" || b.body !== body || a.link >= b.link);
+    const linkA = a ? rigidFrameLink(a, timed.schedule.seconds, interval.start) : null;
+    const linkB = b ? rigidFrameLink(b, timed.schedule.seconds, interval.start) : null;
+    const isFirst = linkA?.body === body &&
+      (linkB?.body !== body || linkA.link >= linkB.link);
+    const ownLink = isFirst ? linkA : linkB;
     const ownFrame = isFirst ? a : b;
     const source = isFirst ? b : a;
-    if (hold === null || ownFrame?.type !== "fixed" ||
+    if (hold === null || ownLink === null || ownLink.body !== body || ownFrame === undefined ||
         (source?.type !== "fixed" && source?.type !== "derived"))
       return refuse(
         `The numbers at which ${id} is held are known at no second.`,
         "Hold it at numbers, or at keys whose moments come.",
       );
+    const ownResolved: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveOwnTransform(
+      timed,
+      done,
+      interval.start,
+      ownFrame,
+    );
+    if (!ownResolved.success) return ownResolved;
     const { prepareCompose, inverse } = AutoMovieGeometryRigidTransform;
-    const { transform: own, link } = ownFrame;
+    const own: IAutoMovieRigidTransform = ownResolved.value;
+    const { link } = ownLink;
     const bearer = source.type === "fixed" ? source.transform : WORLD_FRAME.transform;
     // No joint lies between the held link and the root, so this place never changes.
     const within: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink(
@@ -1019,4 +1042,66 @@ function joinEntries(
       attitude: chainCurves(group.map((one) => one.attitude!)),
     };
   });
+}
+
+/**
+ * Resolve the constant local transform of a rigid link frame (`fixed`, `offset`, or frozen `carried`)
+ * relative to its owning link.
+ */
+function resolveOwnTransform(
+  timed: ITimed,
+  done: readonly IAutoMovieResolvedPieces[],
+  at: number,
+  frame: IAutoMovieResolvedFrame,
+): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
+  if (frame.type === "fixed") return { success: true, value: frame.transform };
+  if (frame.type !== "derived") return { success: true, value: WORLD_FRAME.transform };
+  if (frame.rule.type === "offset") {
+    const base: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveOwnTransform(
+      timed,
+      done,
+      at,
+      frame.of[0]!,
+    );
+    if (!base.success) return base;
+    const { by, shift } = frame.rule;
+    const local: IAutoMovieRigidTransform = {
+      position: AutoMovieGeometryVector3.add(by.position, {
+        x: shift?.x ?? 0,
+        y: shift?.y ?? 0,
+        z: shift?.z ?? 0,
+      }),
+      rotation: by.rotation,
+    };
+    return {
+      success: true,
+      value: AutoMovieGeometryRigidTransform.prepareCompose(base.value)(local),
+    };
+  }
+  if (frame.rule.type === "carried") {
+    const to: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveOwnTransform(
+      timed,
+      done,
+      at,
+      frame.of[2]!,
+    );
+    if (!to.success) return to;
+    const ends: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      done,
+      [frame.of[0]!, frame.of[1]!],
+      at,
+      "right",
+    );
+    if (!ends.success) return ends;
+    const [carried, from] = ends.value as readonly [IMoving, IMoving];
+    const relative: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(
+      AutoMovieGeometryRigidTransform.inverse(from.at),
+    )(carried.at);
+    return {
+      success: true,
+      value: AutoMovieGeometryRigidTransform.prepareCompose(to.value)(relative),
+    };
+  }
+  return { success: true, value: WORLD_FRAME.transform };
 }

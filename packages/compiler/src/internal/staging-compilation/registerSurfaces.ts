@@ -25,107 +25,141 @@ export function registerSurfaces(
 ): (
   context: Source,
 ) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
-  const canonicalLineList = records.record<
-    IAutoMovieResolvedRig,
-    readonly AutoMovieKinematicsSurfacePreparing.ILine[],
-    AutoMovieStagingFindingKind,
-    readonly AutoMovieKinematicsSurfacePreparing.ILine[]
-  >({
-    name: "stagingCompilation.canonicalLineList",
-    // If the owner of the id table was evicted, the bare numbers still
-    // have to refer to the rig from which the table will be reconstructed.
-    key: (rig) => [solidLinks(rig), rig.links.map(({ id }) => id)],
-    opaque: true,
-    shareable: true,
-    compute: (_context, rig) => ({
-      success: true,
-      value: AutoMovieKinematicsSurfacePreparing.lines(rig),
-    }),
-  });
-  const canonicalLines = records.record<
-    IAutoMovieResolvedRig,
-    ICanonicalLines,
-    AutoMovieStagingFindingKind,
-    ICanonicalLines
-  >({
-    name: "stagingCompilation.canonicalLines",
-    key: solidLinks,
-    opaque: true,
-    shareable: true,
-    compute: (context, rig) => {
-      const lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[] =
-        canonicalLineList(context, rig).value;
-      return {
+  let installed: {
+    readonly mappedLines: (
+      context: IAutoMovieCompilerQueryContext,
+      rig: IAutoMovieResolvedRig,
+    ) => { readonly value: readonly AutoMovieKinematicsSurfacePreparing.ILine[] };
+    readonly canonicalGaps: (
+      context: IAutoMovieCompilerQueryContext,
+      rig: IAutoMovieResolvedRig,
+    ) => { readonly value: AutoMovieKinematicsSurfacePreparing.IGaps };
+  } | undefined;
+  const install = () => {
+    if (installed !== undefined) return installed;
+    const canonicalLineList = records.record<
+      IAutoMovieResolvedRig,
+      readonly AutoMovieKinematicsSurfacePreparing.ILine[],
+      AutoMovieStagingFindingKind,
+      readonly AutoMovieKinematicsSurfacePreparing.ILine[]
+    >({
+      name: "stagingCompilation.canonicalLineList",
+      // If the owner of the id table was evicted, the bare numbers still
+      // have to refer to the rig from which the table will be reconstructed.
+      key: (rig) => [solidLinks(rig), rig.links.map(({ id }) => id)],
+      opaque: true,
+      shareable: true,
+      compute: (_context, rig) => ({
         success: true,
-        value: {
-          lines,
-          linkIds: lines.map(({ link }) => rig.links[link]!.id),
-        },
-      };
-    },
-  });
-  const mappedLines = records.record<
-    IAutoMovieResolvedRig,
-    readonly AutoMovieKinematicsSurfacePreparing.ILine[],
-    AutoMovieStagingFindingKind,
-    readonly AutoMovieKinematicsSurfacePreparing.ILine[]
-  >({
-    name: "stagingCompilation.lines",
-    key: (rig) => rig,
-    opaque: true,
-    shareable: true,
-    compute: (context, rig) => {
-      const base: ICanonicalLines = canonicalLines(context, rig).value;
-      const sameOrder: boolean = base.lines.every(
-        ({ link }, index) => rig.links[link]?.id === base.linkIds[index],
-      );
-      if (sameOrder) return { success: true, value: base.lines };
-      const indexById: ReadonlyMap<string, number> = new Map(
-        rig.links.map(({ id }, index) => [id, index]),
-      );
-      const remapped: AutoMovieKinematicsSurfacePreparing.ILine[] = [];
-      for (let i: number = 0; i < base.lines.length; ++i) {
-        const mapped: number | undefined = indexById.get(base.linkIds[i]!);
-        if (mapped === undefined) continue;
-        const entry: AutoMovieKinematicsSurfacePreparing.ILine = base.lines[i]!;
-        remapped.push(
-          mapped === entry.link ? entry : { ...entry, link: mapped },
+        value: AutoMovieKinematicsSurfacePreparing.lines(rig),
+      }),
+    });
+    const canonicalLines = records.record<
+      IAutoMovieResolvedRig,
+      ICanonicalLines,
+      AutoMovieStagingFindingKind,
+      ICanonicalLines
+    >({
+      name: "stagingCompilation.canonicalLines",
+      key: solidLinks,
+      opaque: true,
+      shareable: true,
+      compute: (context, rig) => {
+        const lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[] =
+          canonicalLineList(context, rig).value;
+        return {
+          success: true,
+          value: {
+            lines,
+            linkIds: lines.map(({ link }) => rig.links[link]!.id),
+          },
+        };
+      },
+    });
+    const mappedLines = records.record<
+      IAutoMovieResolvedRig,
+      readonly AutoMovieKinematicsSurfacePreparing.ILine[],
+      AutoMovieStagingFindingKind,
+      readonly AutoMovieKinematicsSurfacePreparing.ILine[]
+    >({
+      name: "stagingCompilation.lines",
+      key: (rig) => rig,
+      opaque: true,
+      shareable: true,
+      compute: (context, rig) => {
+        const base: ICanonicalLines = canonicalLines(context, rig).value;
+        const sameOrder: boolean = base.lines.every(
+          ({ link }, index) => rig.links[link]?.id === base.linkIds[index],
         );
-      }
-      return { success: true, value: remapped };
-    },
-  });
-  const canonicalGaps = records.record<
-    IAutoMovieResolvedRig,
-    AutoMovieKinematicsSurfacePreparing.IGaps,
-    AutoMovieStagingFindingKind,
-    AutoMovieKinematicsSurfacePreparing.IGaps
-  >({
-    name: "stagingCompilation.gaps",
-    key: (rig) => [
-      solidLinks(rig), rig.rig.sites,
-      rig.sites.map(({ link }) => rig.rig.links[link]?.id),
-    ],
-    opaque: true,
-    shareable: true,
-    compute: (_context, rig) => ({
-      success: true,
-      value: AutoMovieKinematicsSurfacePreparing.gaps(rig),
-    }),
-  });
+        if (sameOrder) return { success: true, value: base.lines };
+        const indexById: ReadonlyMap<string, number> = new Map(
+          rig.links.map(({ id }, index) => [id, index]),
+        );
+        const remapped: AutoMovieKinematicsSurfacePreparing.ILine[] = [];
+        for (let i: number = 0; i < base.lines.length; ++i) {
+          const mapped: number | undefined = indexById.get(base.linkIds[i]!);
+          if (mapped === undefined) continue;
+          const entry: AutoMovieKinematicsSurfacePreparing.ILine = base.lines[i]!;
+          remapped.push(
+            mapped === entry.link ? entry : { ...entry, link: mapped },
+          );
+        }
+        return { success: true, value: remapped };
+      },
+    });
+    const canonicalGaps = records.record<
+      IAutoMovieResolvedRig,
+      AutoMovieKinematicsSurfacePreparing.IGaps,
+      AutoMovieStagingFindingKind,
+      AutoMovieKinematicsSurfacePreparing.IGaps
+    >({
+      name: "stagingCompilation.gaps",
+      key: (rig) => [
+        solidLinks(rig), rig.rig.sites,
+        rig.sites.map(({ link }) => rig.rig.links[link]?.id),
+      ],
+      opaque: true,
+      shareable: true,
+      compute: (_context, rig) => ({
+        success: true,
+        value: AutoMovieKinematicsSurfacePreparing.gaps(rig),
+      }),
+    });
+    installed = { mappedLines, canonicalGaps };
+    return installed;
+  };
   return (context) => (stage) => {
     const multiple = stage.bodies.length > 1;
-    const lines = readers(context, multiple, mappedLines, currentDebit);
-    const gaps = readers(context, multiple, canonicalGaps, currentDebit);
+    const lines = readers(context, multiple, (current, rig) => install().mappedLines(current, rig), currentDebit);
+    const gaps = readers(context, multiple, (current, rig) => install().canonicalGaps(current, rig), currentDebit);
     return {
       ...stage,
-      bodies: stage.bodies.map((body) => ({
-        ...body,
-        lines: lines(body),
-        gaps: gaps(body),
-      })),
+      bodies: stage.bodies.map((body) => (hasAnySolid(body.rig)
+        ? {
+            ...body,
+            lines: lines(body),
+            gaps: gaps(body),
+          }
+        : {
+            ...body,
+            lines: NO_LINES,
+            gaps: NO_GAPS,
+          })),
     };
   };
+}
+
+const EMPTY_LINES: readonly AutoMovieKinematicsSurfacePreparing.ILine[] = Object.freeze([]);
+const EMPTY_GAPS: AutoMovieKinematicsSurfacePreparing.IGaps = new Map();
+const NO_LINES = (): readonly AutoMovieKinematicsSurfacePreparing.ILine[] => EMPTY_LINES;
+const NO_GAPS = (): AutoMovieKinematicsSurfacePreparing.IGaps => EMPTY_GAPS;
+
+/** Whether any link of a rig declares at least one solid. Never touches `rig.digest`. */
+function hasAnySolid(rig: IAutoMovieResolvedRig): boolean {
+  const { links } = rig.rig;
+  for (let i: number = 0; i < links.length; ++i)
+    if (links[i]!.solids.length !== 0) return true;
+  return false;
 }
 
 type Source = IAutoMovieCompilerQueryContext | ReturnType<typeof borrowSurfaces>["read"];

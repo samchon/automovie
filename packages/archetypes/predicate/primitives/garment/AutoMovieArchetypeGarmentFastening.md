@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`AutoMovieArchetypeGarmentFastening.hardware` forwards its arguments to `src/internal/primitives/garment-closure/declareHardware.ts#declareHardware`. The public call in `src/internal/primitives/garment-closure/declareZipper.ts#declareZipper` uses this operation directly. For the zipper fixture the hardware carries one supplied site and one body. solidAt binds the body to the site id and the site condition governs the solid. Shape and mass stay authored values for garment compilation and Physics.
+`AutoMovieArchetypeGarmentFastening.hardware` delegates its declaration through `src/internal/primitives/garment-closure/declareHardware.ts#declareHardware`, the shared two-layer declaration helper paired with `AutoMovieArchetypeGarmentClosure.hardware`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored inputs, expressions, bindings and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics simulation. `@automovie/compiler` compiles the declaration; `@automovie/geometry` evaluates shapes, frames, placement and clearance; `@automovie/kinematics` evaluates declared joints and ranges; `@automovie/physics` evaluates declared matter and contact metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,6 +10,6 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`AutoMovieArchetypeGarmentFastening.lacing` forwards its arguments to `src/internal/primitives/garment-closure/declarePairs.ts#declarePairs`. The public call in `src/internal/primitives/garment-closure/declareZipper.ts#declareZipper` uses this operation directly. The zipper passes ordered tooth pairs. Each pair becomes one closure with the original endpoints and an indexed id. A single minimum count limit includes the supplied length, even for an empty list. The garment compiler reports a missing pair and resolves the closure positions.
+`AutoMovieArchetypeGarmentFastening.lacing` delegates its declaration through `src/internal/primitives/garment-closure/declarePairs.ts#declarePairs`, the shared two-layer declaration helper paired with `AutoMovieArchetypeGarmentClosure.lacing`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored inputs, expressions, bindings and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics simulation. `@automovie/compiler` compiles the declaration; `@automovie/geometry` evaluates shapes, frames, placement and clearance; `@automovie/kinematics` evaluates declared joints and ranges; `@automovie/physics` evaluates declared matter and contact metadata; Motions retains animation timing and paths.
 
 - satisfied: true

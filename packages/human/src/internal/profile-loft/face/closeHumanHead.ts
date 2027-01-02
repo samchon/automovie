@@ -11,7 +11,6 @@ import { joinHumanNeckSide } from "../limb/joinHumanNeckSide";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHeadBack } from "./IHumanHeadBack";
 import { borderHumanJaw } from "./borderHumanJaw";
-import { prepareHumanSubmentalArc } from "./prepareHumanSubmentalArc";
 import { roundHumanJaw } from "./roundHumanJaw";
 
 type ISkin = (place: number, direction: number, section?: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
@@ -520,17 +519,11 @@ export function closeHumanHead(
     const edgeRadius: number = EDGE * gonion[0] * Math.sqrt(1 + 3 * across * across);
     const turn: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(entering, rising);
     const sin2: number = Math.min(1, AutoMovieGeometrySolidVector.dot(turn, turn) / 4);
-    const profile = prepareHumanSubmentalArc(
-      (place) => skin(place, direction), floor.places, direction, way, length, low, radius, 1 - chin,
-    );
     const rounded: ISection = (place) => {
       const point = read(place);
       if (place <= LEAVE * end || place >= over) return point;
       const d: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(point, neck));
-      if (d >= low) {
-        if (!profile || place <= end) return point;
-        return profile(point, shareOf((place - end) / (over - end), first, last));
-      }
+      if (d >= low) return point;
       // Rationalize the difference of the circle and its tangent so that
       // both the offset and its derivative vanish at the point of contact.
       const divisor: number = low - sin2 * d +
@@ -554,7 +547,14 @@ export function closeHumanHead(
         back: (far) => {
           if (buried === 1) return end;
           const along: number = (1 - buried) * (far <= 0 ? 1 : 1 - chin * far / length);
-          return along === 1 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
+          if (!(along > 0)) return end;
+          if (!(along < 1)) return over;
+          const f0: number = shareOf(0, first, last) - along;
+          const f1: number = shareOf(1, first, last) - along;
+          if (f0 === 0) return end;
+          if (f1 === 0) return over;
+          if ((f0 > 0) === (f1 > 0)) return Math.abs(f0) <= Math.abs(f1) ? end : over;
+          return end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
             (way) => shareOf(way, first, last) - along, 0, 1, WAY_TOL * precision,
           );
         },

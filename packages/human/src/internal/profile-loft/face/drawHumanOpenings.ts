@@ -41,7 +41,7 @@ export function drawHumanOpenings(
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const { earPair } = identity;
   const precision = Math.min(1, accuracy / HUMAN_SKIN_ACCURACY);
-  type Plate = Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>>;
+  type Plate = ReturnType<typeof drawHumanEar>;
   const drawEar = (
     side: "left" | "right",
   ): Plate => {
@@ -120,7 +120,7 @@ export function drawHumanOpenings(
         if (!(orientation > 0 && orientation < Infinity && out[0] > 0))
           throw new RangeError("Keep the back, up and outward axes in the left ear frame at tragion.");
       }
-      return drawHumanEar(ear, knots, report, supplied, forms?.ear, measurements.breadth / 2, "plate");
+      return drawHumanEar(ear, knots, report, supplied, forms?.ear, measurements.breadth / 2);
     };
     const trace = (profile: IHumanEar): Plate => {
       if (!supplied) return draw(profile);
@@ -164,7 +164,7 @@ export function drawHumanOpenings(
   const nostril = (side: "left" | "right") => {
     let original: IHumanSkinSketch | undefined;
     const anatomical = (): IHumanSkinSketch => {
-      original ??= drawHumanNostril(head.nose, "pocket");
+      original ??= drawHumanNostril(head.nose);
       return original;
     };
     let outer = head.nose.nostril.outer;
@@ -253,8 +253,8 @@ export function drawHumanOpenings(
       ? {} : nameHumanRightParts(drawEar("right"))),
     ...eyes(),
     ...(features?.has("nostril")
-      ? drawHumanNose(head.nose, () => ({ left: nostril("left"), right: nostril("right") }), bridge, "course")
-      : { ...drawHumanNose(head.nose, undefined, bridge, "course"), nostril: drawHumanNostril(head.nose, "pocket") }),
+      ? drawHumanNose(head.nose, () => ({ left: nostril("left"), right: nostril("right") }), bridge)
+      : { ...drawHumanNose(head.nose, undefined, bridge), nostril: drawHumanNostril(head.nose) }),
     ...oral(),
   };
 }

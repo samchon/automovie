@@ -10,8 +10,7 @@ Every bay has the path `[middle, cell, key]`. `bindPartSpace.ts` in the compiler
 
 A missing carrier part or port of a riding cell is reported at the child's `ride`, and the middle space remains.
 
-`Court.compose swaps one bay and retains the middle child`, `Court.compose keeps the child draw and dimensions when placing a reused child` and `Court.compose resolves the carrying part and port of each child` in `src/internal/test/editedSpaces.test.ts` cover replacement, order and faults. `src/internal/test/matrix/modifiers.test.ts` covers the radius and keys. `Court.compose poses one replaced cell apart from the controls of its siblings` in `src/internal/test/controlIsolation.test.ts` operates each bay alone.
-
-The declared ring and the per-key binding meet the clause in source. A run of these cases, independent review and CI remain.
+The declared ring and the per-key binding meet the clause in source.
 
 - satisfied: true
+

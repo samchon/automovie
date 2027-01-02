@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { during } from "../../../internal/statement/during";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
-import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
-import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 
 useStageCompiler();
@@ -38,8 +35,7 @@ describe("Crouching under a manner", (): void => {
         holds: span(0.3, "lowest", "kept"),
         rises: span(0.6, "kept", "stood"),
       },
-      cut: ["still", "lowest"],
-      act: (who, seconds, stop) => [crouch(who, seconds, stop)],
+      act: (who, seconds) => [crouch(who, seconds)],
       holds: (played, who) => {
         const joins = ["still", "lowest", "kept", "stood"].map((beat) => actOf(who) + "/" + beat);
         assertActJoins(played, who, [null, "leftHeel", "rightHeel", "leftToePads", "rightToePads"], joins);
@@ -65,24 +61,5 @@ describe("Crouching under a manner", (): void => {
         assertNear(played.frame(who, null, stood).position.y, restY, `${who} returns to stand`, 0.03);
       },
     });
-  });
-
-  test("the same crouch at the deck edge reports the two unsupported left contacts", () => {
-    const draw = (key: string, mean: number) =>
-      ({ type: "drawn", law: "even", key, mean, deviation: mean / 8, per: "occurrence" } as const);
-    const seconds = { lowers: draw("lowers", 0.6), holds: draw("holds", 0.3), rises: draw("rises", 0.6) };
-    const { played, errors } = drawActs({
-      seconds: 3,
-      bodies: [GROUND, aside("named", placeStrider("named")), aside("beside", placeStrider("beside"))],
-      statements: [
-        crouch("named", seconds), crouch("beside", seconds),
-        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [actOf("named")], seed: 7 }),
-      ],
-    });
-    assert.deepEqual(errors.map(({ kind }) => kind), ["conflict", "conflict"]);
-    for (const [index, part] of ["leftToePads", "leftHeel"].entries()) {
-      assert.ok(errors[index]!.reason.includes(`${part} does not lie on top`));
-      assertNear(played.frame("beside", part, 0).position.x, 4.09, part);
-    }
   });
 });

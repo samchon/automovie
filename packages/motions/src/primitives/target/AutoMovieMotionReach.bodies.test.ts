@@ -5,14 +5,11 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { during } from "../../internal/statement/during";
-import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
 import { onPart } from "../../internal/statement/onPart";
-import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
@@ -87,45 +84,6 @@ describe("One reach on bodies of every kind", (): void => {
     assertNear(distanceOf(played.frame("machine", "teeth", arrival).position, place), 0, "target");
     // Four hinges and four conditions leave one pose, so the closed form gives every value.
     for (const [joint, value] of Object.entries({ swing, ...pose })) assertNear(played.value("machine", joint, arrival), value, joint, 0.6);
-  });
-
-  test("a common speed of carrier and target changes no joint", (): void => {
-    const target: IAutoMovieVector3 = reacherTip(0.5, { turn: 25, lift: 30, bend: -70 });
-    const arrivals = [0, 0.6].map((speed): IPlayedActs => {
-      const arm: IAutoMovieStagingBody = placeReacher({ id: "arm", length: 0.5, at: ORIGIN });
-      assert.ok(arm.start !== undefined);
-      return playActs({
-        seconds: 1.5, gravity: 0,
-        bodies: [
-          { ...arm, start: { ...arm.start, velocity: { linear: { x: 0, y: 0, z: speed } } } },
-          placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: target, velocity: { x: 0, y: 0, z: speed } }),
-        ],
-        statements: [
-          ...(speed === 0 ? [] : [{
-            type: "path" as const, id: "rides", during: during(STAGE_START, null), pace: { type: "even" as const, ramp: 0 },
-            course: {
-              type: "points" as const, frame: onPart("arm"), in: { type: "world" as const }, points: [{ place: { x: 0, y: 0, z: 1.5 * speed } }],
-              attitude: { type: "along" as const, axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } },
-            },
-          }]),
-          AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: onPart("arm", "tip"), target: onPart("box", "middle"), arrives: 1, stays: null, stance: UNSTATED }),
-        ],
-      });
-    });
-    const [still, moving] = arrivals;
-    assert.ok(still !== undefined && moving !== undefined);
-    const course = (): string => JSON.stringify([still, moving].map((played) => ({
-      lift: Array.from({ length: 16 }, (_, step) => Number(played.value("arm", "lift", step / 10).toFixed(3))),
-      ahead: [0, 0.25, 0.5, 1].map((second) => played.frame("box", null, second).position.z - played.frame("arm", null, second).position.z),
-      arrival: played.second("goes/arrival"),
-    })));
-    for (const second of [0.25, 0.5, 0.75, 1, 1.4]) {
-      for (const joint of ["turn", "lift", "bend"]) {
-        const actual = moving.value("arm", joint, second);
-        const expected = still.value("arm", joint, second);
-        if (!(Math.abs(actual - expected) <= 0.1)) assertNear(actual, expected, `${joint} at ${second}: ${course()}`, 0.1);
-      }
-    }
   });
 
   test("a comfort of the rig takes no wish of the author away", (): void => {

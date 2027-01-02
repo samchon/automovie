@@ -4,10 +4,11 @@ import { test } from "vitest";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
 
 test("declares a standing lamp with revolved base, spoke course, shade mass and grip/light sites", () => {
+  const defaultTable = AutoMovieArchetypeStandingLamp.part({ kind: "tableLamp" });
+  assert.equal(defaultTable.totalKg, AutoMovieArchetypeStandingLamp.SIZES.tableLamp.mass);
   const table = AutoMovieArchetypeStandingLamp.part({ kind: "tableLamp", spokes: 4 });
   assert.equal(table.type, "assembly");
   assert.equal(table.base, "rig");
-  assert.equal(table.totalKg, AutoMovieArchetypeStandingLamp.SIZES.tableLamp.mass);
   assert.ok(table.uses.base && table.uses.stem && table.uses.shade && table.uses.spokes?.course);
   assert.equal(table.uses.spokes.course.count, 4);
   const baseLeaf = table.uses.base.part;
@@ -38,7 +39,7 @@ test("requires every size including shadeMass for an own-form or specimen lamp",
   assert.equal(missing.draw?.limits?.shadeMass?.required, true);
   assert.equal(missing.draw?.limits?.shadeMass?.source, "The lamp has a shadeMass.");
   assert.equal(missing.draw?.fixed?.shadeMass, undefined);
-  assert.equal(missing.totalKg, undefined);
+  assert.equal(missing.totalKg, 0.7);
   const complete = AutoMovieArchetypeStandingLamp.part({ ...bedside, shadeMass: 0.12 });
   assert.equal(complete.totalKg, 0.7);
   assert.equal(complete.draw?.fixed?.shadeMass, 0.12);

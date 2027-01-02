@@ -523,6 +523,6 @@ function buildSeat(
           flight: { outcome: { fracture: fractureEnergy } },
           fragments,
         }),
-    totalKg: each * places,
+    totalKg: AutoMovieArchetypeMeasure.product([each, places]),
   });
 }

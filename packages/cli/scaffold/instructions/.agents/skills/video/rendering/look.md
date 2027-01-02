@@ -14,7 +14,7 @@ Give adopted models contact surfaces and moving nodes under [import](../../3d-mo
 
 ## Clothing and hair
 
-[Combine clothing and other coverings](../../3d-modeling/archetypes.md#combine-coverings) for each change of costume. Give loose cloth or hair the simplest [physical response](../../motion/passage.md#physical-response) that shows the action. Report any effect the representation cannot supply.
+[Combine clothing and other coverings](../../3d-modeling/archetypes.md#combine-coverings) for each change of costume. Animate loose cloth or hair with [secondary movement](../../motion/passage.md#physical-response) relative to its attachment. Report any effect the representation cannot supply.
 
 ## Set dressing
 

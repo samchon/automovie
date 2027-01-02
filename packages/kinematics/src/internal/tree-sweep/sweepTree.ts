@@ -2,15 +2,12 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ISweptLinks } from "./ISweptLinks";
 import { sweepFrames } from "./sweepFrames";
-import { sweepMass } from "./sweepMass";
-import { weighLinks } from "./weighLinks";
 import { writeDerivative } from "./writeDerivative";
 
 const PRODUCER: string = "AutoMovieKinematicsTreeSweep.sweep";
@@ -23,7 +20,7 @@ const DEGREE: number = 180 / Math.PI;
  * links are as full as the channels of the pose say.
  */
 export function sweepTree(
-  { rig, pose: stated, want, masses: known }: AutoMovieKinematicsTreeSweep.IProps,
+  { rig, pose: stated, want }: AutoMovieKinematicsTreeSweep.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> {
   let warnings: StagedFinding[] | null = null;
   if (want.velocities && !(stated.velocity && stated.rates))
@@ -38,11 +35,19 @@ export function sweepTree(
       }),
       severity: "warning",
     });
+  if (want.mass)
+    (warnings ??= []).push({
+      ...stagedFinding(PRODUCER, {
+        kind: "uncalculated",
+        segments: ["bodies", stated.body],
+        value: want.mass,
+        expected: "Pure kinematic frame, velocity, or derivative sweep",
+        reason: "Mass, centre of mass, inertia, and centroidal momentum calculations are excluded from Kinematics.",
+        fix: "Request link frames, velocities, or derivatives without mass properties.",
+      }),
+      severity: "warning",
+    });
   const wantVelocities: boolean = want.velocities === true;
-  const wantMass: boolean = !!want.mass;
-  const action: boolean = want.mass === "action" || want.mass === "actionInertia";
-  const movingJoints: boolean = action && stated.rates !== null &&
-    stated.rates.some((rate, index) => rate !== 0 && rig.coordinates[index]!.link >= 0);
   const pose: IAutoMovieResolvedPose.IBody =
     !wantVelocities || stated.velocity !== null
       ? stated
@@ -53,17 +58,10 @@ export function sweepTree(
             angular: { x: 0, y: 0, z: 0 },
           },
         };
-  const weighed: ReturnType<typeof weighLinks> | null = wantMass
-    ? known
-      ? { masses: known, findings: [] }
-      : weighLinks(rig)
-    : null;
-  if (weighed !== null && weighed.findings.length > 0)
-    (warnings ??= []).push(...weighed.findings);
 
   const linkCount: number = rig.links.length;
   let skip: Uint8Array | null = null;
-  if (want.links && !wantMass) {
+  if (want.links) {
     const wantedLinks: Int32Array = want.links;
     if (linkCount === 1) {
       // The root is always written in full. Keep its visit bit locally
@@ -112,7 +110,7 @@ export function sweepTree(
     pose,
     skip,
     wantVelocities,
-    wantDerivs || want.mass === true || movingJoints,
+    wantDerivs,
   );
   const { frames, velocities } = swept;
   if (velocities !== null) {
@@ -143,16 +141,7 @@ export function sweepTree(
     frames,
     velocities,
     derivatives,
-    ...(weighed && want.mass ? sweepMass(
-      rig,
-      swept,
-      AutoMoviePhysicsContentsWeighing.weigh({
-        rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
-      }),
-      want.mass,
-      action || (want.mass === true && wantVelocities) ? pose : null,
-      movingJoints || (want.mass === true && wantVelocities) ? pose.rates : null,
-    ) : { mass: null }),
+    mass: null,
   };
   return warnings === null
     ? { success: true, value }

@@ -64,8 +64,8 @@ describe("Declared supports during changes of stance", (): void => {
             ...standing, id: "up", off: onto, from: at("down/end"), stood: START.from,
             ...(custom ? { seconds: { stands: 0.9 } } : {}),
           }));
-          assert.deepEqual(down.beats.slice(-2), [last, "end"]);
-          assert.deepEqual(up.beats.slice(-2), ["stands", "end"]);
+          assert.deepEqual(down.beats.slice(custom ? -3 : -2), custom ? [last, "end", "timing0"] : [last, "end"]);
+          assert.deepEqual(up.beats.slice(custom ? -3 : -2), custom ? ["stands", "end", "timing0"] : ["stands", "end"]);
           assert.deepEqual(down.sites("begin"), FEET);
           assert.deepEqual(down.sites(last), up.sites("begin"), onto);
           assert.deepEqual(up.sites("end"), FEET);

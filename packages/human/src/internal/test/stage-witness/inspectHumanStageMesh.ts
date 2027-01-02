@@ -488,6 +488,12 @@ export function inspectHumanStageMesh(
 
   // Follow the physical edges. A vertex set alone cannot distinguish a
   // permutation or a chord that skips an intervening refined sample.
+  const openBoundaries: ReadonlySet<string> | undefined =
+    mesh.openBoundaries === undefined
+      ? undefined
+      : mesh.openBoundaries instanceof Set
+        ? mesh.openBoundaries
+        : new Set(mesh.openBoundaries);
   for (const { name, side, closed, shared } of spec.boundaries ?? []) {
     const rows = mesh.boundaries?.[name];
     const needed = closed ? 3 : 2;
@@ -499,7 +505,7 @@ export function inspectHumanStageMesh(
       });
       continue;
     }
-    if (mesh.openBoundaries && mesh.openBoundaries.has(name) === closed)
+    if (openBoundaries && openBoundaries.has(name) === closed)
       findings.push({
         stage, side, kind: "rimOrder", feature: name,
         detail: `Boundary ${name} should be ${closed ? "closed" : "open"} at this stage.`,

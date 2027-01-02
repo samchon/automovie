@@ -80,7 +80,10 @@ export namespace AutoMovieKinematicsRigMaking {
    */
   export function partModel(
     compiled: IAutoMovieGeometryPartCompiled,
-    extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
+    extra?: {
+      readonly fills?: IAutoMovieModelProducts["fills"];
+      readonly omitMass?: boolean;
+    },
   ): IAutoMovieStagingResult<IMade, IMade> {
     return partModelRig(compiled, extra);
   }

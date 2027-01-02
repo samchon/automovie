@@ -10,8 +10,5 @@ Control of one leaf stays with its opening. `bindRoutes` in Geometry's `installE
 
 A model written again in the same building passes through as stated. `publish` in `packages/compiler/src/internal/records/inputs/snapshotRoot.ts` takes an equal later definition as the first one and ignores its source position. A different definition under the same id leaves the first standing and gives a `duplicate` finding with both positions. Each entry has its own scope, so two buildings never collide. A null or omitted fill model also passes through. Geometry's `environmentInput.ts` reports `Missing placed model.` for that use and continues with the others.
 
-`src/primitives/AutoMovieEnvironmentBuilding.test.ts` covers levels, walls, named edges, openings, roofs and a cut edited after assembly. `Building.building changes only the requested thickness or finish` in `src/internal/test/catalogCoverage.test.ts` separates the solids from the materials. `Building.building keeps both occurrences of one supplied model` in `src/internal/test/declarationFaults.test.ts` compares reuse, references and a conflict. `two occurrences of one model stay separate in two buildings` in the same file edits one of two buildings that state one model. `Building.building reports a missing fill and keeps the window beside it` in `src/internal/test/missingSources.test.ts` removes and restores one fill.
-
-The verdict rests on the source traced above. None of these cases has run since the compiler took over repeated definitions, and neither independent review nor CI has covered this revision.
-
 - satisfied: true
+

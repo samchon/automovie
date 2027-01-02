@@ -57,51 +57,79 @@ export function declarePlankCofferPart(
     skirt,
     difference<string>(depth, scaled<string>(2, board)),
   ];
-  const hasCourses =
-    params.build?.courses !== undefined &&
-    Number.isSafeInteger(build.courses) &&
-    build.courses >= 1;
-  const bodyPieces: Record<string, IObjectPart.IPiece> = hasCourses
-    ? Object.fromEntries(
-        (() => {
-          const entries: [string, IObjectPart.IPiece][] = [];
-          const plankH: Measure = scaled<string>(1 / build.courses, rim);
-          const wallX: Measure = scaled<string>(0.5, difference<string>(box.width, board));
-          const wallZ: Measure = scaled<string>(0.5, difference<string>(box.depth, board));
-          const sideLen: Measure = difference<string>(box.depth, scaled<string>(2, board));
-          entries.push([
-            "floor",
-            { ...boxPiece([box.width, board, box.depth], { matter, at: [0, scaled<string>(0.5, board), 0] }), color: colors.planks[0]! },
-          ]);
-          for (let i = 0; i < build.courses; ++i) {
-            const color = colors.planks[i % colors.planks.length]!;
-            const cy: Measure = scaled<string>(i + 0.5, plankH);
+  const hasCoursesInput: boolean = params.build?.courses !== undefined;
+  const validCourses: boolean =
+    Number.isSafeInteger(build.courses) && build.courses >= 1;
+  const bodyPieces: Record<string, IObjectPart.IPiece> = hasCoursesInput
+    ? validCourses
+      ? Object.fromEntries(
+          (() => {
+            const entries: [string, IObjectPart.IPiece][] = [];
+            const plankH: Measure = AutoMovieArchetypeMeasure.ratio(rim, build.courses);
+            const wallX: Measure = scaled<string>(0.5, difference<string>(box.width, board));
+            const wallZ: Measure = scaled<string>(0.5, difference<string>(box.depth, board));
+            const sideLen: Measure = difference<string>(box.depth, scaled<string>(2, board));
             entries.push([
-              `plank-${i}`,
-              { ...boxPiece([box.width, plankH, board], { matter, at: [0, cy, wallZ] }), color },
+              "floor",
+              { ...boxPiece([box.width, board, box.depth], { matter, at: [0, scaled<string>(0.5, board), 0] }), color: colors.planks[0]! },
             ]);
-            entries.push([
-              `plank-rear-${i}`,
-              { ...boxPiece([box.width, plankH, board], { matter, at: [0, cy, scaled<string>(-1, wallZ)] }), color },
-            ]);
-            entries.push([
-              `plank-left-${i}`,
-              { ...boxPiece([board, plankH, sideLen], { matter, at: [wallX, cy, 0] }), color },
-            ]);
-            entries.push([
-              `plank-right-${i}`,
-              { ...boxPiece([board, plankH, sideLen], { matter, at: [scaled<string>(-1, wallX), cy, 0] }), color },
-            ]);
-          }
-          return entries;
-        })(),
-      )
+            for (let i = 0; i < build.courses; ++i) {
+              const color = colors.planks[i % colors.planks.length]!;
+              const cy: Measure = AutoMovieArchetypeMeasure.product([
+                AutoMovieArchetypeMeasure.sum([i, 0.5]),
+                plankH,
+              ]);
+              entries.push([
+                `plank-${i}`,
+                { ...boxPiece([box.width, plankH, board], { matter, at: [0, cy, wallZ] }), color },
+              ]);
+              entries.push([
+                `plank-rear-${i}`,
+                { ...boxPiece([box.width, plankH, board], { matter, at: [0, cy, scaled<string>(-1, wallZ)] }), color },
+              ]);
+              entries.push([
+                `plank-left-${i}`,
+                { ...boxPiece([board, plankH, sideLen], { matter, at: [wallX, cy, 0] }), color },
+              ]);
+              entries.push([
+                `plank-right-${i}`,
+                { ...boxPiece([board, plankH, sideLen], { matter, at: [scaled<string>(-1, wallX), cy, 0] }), color },
+              ]);
+            }
+            return entries;
+          })(),
+        )
+      : {}
     : openBoxPieces(box, { matter });
+  const overhang: Measure = scaled<string>(0.5, difference<string>(depth, box.depth));
+  const barrelRadius: Measure = scaled<string>(build.barrel, overhang);
+  const barrelLength: Measure = scaled<string>(build.barrelLength, width);
+  const barrelX: Measure = scaled<string>(0.5, scaled<string>(build.barrelsApart, width));
+  const barrelZ: Measure = difference<string>(back, barrelRadius);
+  const hingeBarrel = (xAt: Measure): IObjectPart.IPiece => ({
+    shape: {
+      type: "tube",
+      stations: [
+        { y: scaled<string>(-0.5, barrelLength), outer: barrelRadius },
+        { y: scaled<string>(0.5, barrelLength), outer: barrelRadius },
+      ],
+    },
+    matter: "steel",
+    color: colors.hinges,
+    drawn: true,
+    at: [xAt, rim, barrelZ],
+    turn: OBJECT_TURNS.Y_TO_POS_X,
+  });
   return declareObjectPart({
     kg,
+    ...(hasCoursesInput
+      ? { counts: { courses: { count: build.courses, least: 1, reason: "Plank coffer walls have at least one plank course." } } }
+      : {}),
     pieces: dressPieces(
       {
         ...bodyPieces,
+        hingeLeft: hingeBarrel(barrelX),
+        hingeRight: hingeBarrel(scaled<string>(-1, barrelX)),
         ...(params.lid === undefined
           ? {
               lidTop: boxPiece([width, board, depth], {

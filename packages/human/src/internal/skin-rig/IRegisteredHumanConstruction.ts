@@ -48,7 +48,7 @@ export namespace IRegisteredHumanConstruction {
       /** Anatomically ordered physical rows, before any chart splits. */
       readonly boundaries?: Readonly<Record<string, Int32Array>>;
       /** Names of paths whose ends do not join. */
-      readonly openBoundaries?: ReadonlySet<string>;
+      readonly openBoundaries?: readonly string[];
       /** Paired margins and their directed subdivisions in physical mesh rows. */
       readonly net?: IHumanSurfaceNet;
     };

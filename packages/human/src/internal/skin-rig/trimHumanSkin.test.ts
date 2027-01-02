@@ -141,10 +141,10 @@ describe("trimHumanSkin", (): void => {
       positions: Float64Array.from({ length: names.length * 12 }, (_, i) => i),
       coordinates: new Float64Array(names.length * 12),
       indices: Uint32Array.from(names.flatMap((name) => Array.from(boundaries[name]!))),
-      owners: ["skin"], boundaries, openBoundaries: new Set<string>(),
+      owners: ["skin"], boundaries, openBoundaries: [],
     };
     for (const mesh of [trimHumanSkin(source), trimHumanSkin(source, "geometry")]) {
-      assert.deepEqual(mesh.openBoundaries, new Set());
+      assert.deepEqual(mesh.openBoundaries, []);
       for (const [i, name] of names.entries()) {
         const path = mesh.boundaries![name]!;
         assert.deepEqual(path, Int32Array.of(3 * i + 2, 3 * i, 3 * i + 1), name);
@@ -161,7 +161,7 @@ describe("trimHumanSkin", (): void => {
       indices: Uint32Array.of(1, 2, 4, 4, 2, 3),
       owners: ["lips"],
       boundaries: { upper: Int32Array.of(2, 1, 4), lower: Int32Array.of(2, 3, 4) },
-      openBoundaries: new Set(["upper", "lower"]),
+      openBoundaries: ["upper", "lower"],
       net: {
         rims: { lip: [Int32Array.of(2, 1, 4), Int32Array.of(2, 3, 4)] as const },
         splits: [Int32Array.of(4, 1, 2)],
@@ -169,7 +169,7 @@ describe("trimHumanSkin", (): void => {
       },
     };
     for (const trimmed of [trimHumanSkin(source), trimHumanSkin(source, "geometry")]) {
-      assert.deepEqual(trimmed.openBoundaries, new Set(["upper", "lower"]));
+      assert.deepEqual(trimmed.openBoundaries, ["upper", "lower"]);
       assert.deepEqual(trimmed.boundaries, {
         upper: Int32Array.of(1, 0, 3), lower: Int32Array.of(1, 2, 3),
       });
@@ -188,7 +188,7 @@ describe("trimHumanSkin", (): void => {
     const dense = { ...source, indices: Uint32Array.of(0, 1, 2, 2, 3, 4) };
     dense.boundaries.upper[1] = 5;
     assert.throws(() => trimHumanSkin(dense, "geometry"), /upper lost physical row 5/u);
-    assert.throws(() => trimHumanSkin({ ...dense, openBoundaries: new Set(["unknown"]) }),
+    assert.throws(() => trimHumanSkin({ ...dense, openBoundaries: ["unknown"] }),
       /Open boundary unknown/u);
   });
 

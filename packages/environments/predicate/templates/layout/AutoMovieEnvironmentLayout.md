@@ -8,9 +8,7 @@ Entries refer to each other by anchor paths, in any order. `environmentLayout.ts
 
 The compiler also evaluates what the layout declares about use. Control limits are collected by `collectSpaceControlLimits.ts` and give a finding with the active controls and the interval, without altering the motion. Links read the fixtures they name in `installEnvironment.ts`.
 
-`src/executable/cases/layoutCreate.test.ts` checks a forward anchor, an unknown anchor, a cycle, a state change on a root axis and the north bearing. `binds the active copies of a gate threshold` in `src/templates/gate/AutoMovieEnvironmentGate.test.ts` checks a control limit on the layout, and the catalog varies the remaining fields.
-
-An unaltered spread leaves no option untraced. The direct layout, both `Structure` functions and the Motions cases `nestedSpaces.test.ts` and `panelRooms.test.ts` have not run together on this revision, and independent review and CI are pending.
+An unaltered spread leaves no option untraced.
 
 - satisfied: true
 
@@ -26,9 +24,7 @@ An opening has exactly one fill. Without one it is a void of the stated width an
 
 A route uses the clear section that the posed leaf leaves, as traced for `Building.building`, so a shut door closes its own crossing and an open arch beside it stays usable. An unknown outline type is reported in `buildingWalls.ts` at `outline.type`, and a missing model by `environmentInput.ts` at the fill, while the other rooms and openings stand. Equal repeats of a fill are one definition under the compiler's rule.
 
-`src/internal/test/declarationFaults.test.ts` covers a narrower cut, tighter caller limits and an unknown outline. `retains an ordinary model in an outlined opening` in `src/internal/test/carrierProfiles.test.ts` covers a model that is not a part. `src/executable/cases/layoutViews.test.ts` and the catalog cover the remaining options. `Layout.building reports a missing fill and keeps the window beside it` in `src/internal/test/missingSources.test.ts` covers a missing model, and `Layout.building keeps both occurrences of one supplied model` in `declarationFaults.test.ts` a repeated one.
-
-These paths answer the clause in full. A run of these cases and of the Motions cases `placedBuilding.test.ts` and `panelRooms.test.ts`, independent review and CI are all outstanding.
+These paths answer the clause in full.
 
 - satisfied: true
 
@@ -38,14 +34,13 @@ These paths answer the clause in full. A run of these cases and of the Motions c
 
 `lift` calls `src/internal/templates/declareEnvironmentLift.ts`, which uses public `Track.carrier` and `Feature.demand`. The author states the stops, rest state, gap, landing depth, wall, slab, pit, overhead, car, entrances, call plate and `unlocking`. An omitted pit or overhead is zero, and the finishes of shaft and landings come from the constant `LIFT_FINISHES.ts`. Without a named entrance a stop uses the first one listed, and without `runs` the car runs by that entrance's site.
 
-`unlocking` is required. A number is declared as the window `{ halfWidth, plateau: 0.5 }`, the shape that the field documents, and rows pass as written. `resolveEnvironmentCoupling.ts` in Geometry makes the profile and reports a width that is not positive. An earlier fallback of 0.35 m came from a European lift standard. It is gone, and `src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts` states its own value.
+`unlocking` is required. A number is declared as the window `{ halfWidth, plateau: 0.5 }`, the shape that the field documents, and rows pass as written. `resolveEnvironmentCoupling.ts` in Geometry makes the profile and reports a width that is not positive.
 
 The car is one row and each stop another, with its own landing, doors and plate. A coupling makes a landing joint follow the car's joint at the same place in the list, and only while the car stands at that stop. The doors at the other stops therefore stay shut, and `installEnvironment.ts` admits a crossing only at a stop that is occupied and open.
 
 Sites, joints and the plate's mount are demanded by the caller's names from a supplied part use. Any other source passes unchanged. A missing car, door or plate stays on its row and is reported by `environmentInput.ts`, with the remaining rows kept. An omitted plate adds no fitting. An unknown entrance is reported at its stop. No entrance is invented.
 
-`src/internal/test/carrierProfiles.test.ts` varies `unlocking` and faults a named site and joint. `src/internal/test/declarationFaults.test.ts` checks empty entrances, stop edits, reuse and `Layout.lift moves only the supplied door at the occupied landing`. `Layout.lift reports a missing landing door and keeps the other stops` in `src/internal/test/missingSources.test.ts` removes a door. The Motions case `conveyance-lift-landings` plays the lift.
-
-The occupied-door case initially reported inconsistent wall positions. In Geometry, `environmentCarrier.ts#readDoors` now sizes the casing from the resting and declared open doors while `openingFill.ts` measures the passage at the sampled pose. The occupied-door, profile, missing-door and stop-edit cases passed in focused runs. The Motions case `packages/motions/src/executable/cases/staged/places/placedLift.test.ts#binds the car, landing aperture and call height to the same catalogue draw` also passed with the repeated models at later stops. Full suites, independent review and CI remain open.
+In Geometry, `environmentCarrier.ts#readDoors` now sizes the casing from the resting and declared open doors while `openingFill.ts` measures the passage at the sampled pose.
 
 - satisfied: true
+

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { holdOf } from "../contact-resting/holdOf";
+import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
 import { placedByDeclarations } from "./placedByDeclarations";
 import { placedLock } from "./placedLock";
@@ -65,14 +66,16 @@ export function placedUnknowns(
   if (!held.success) return held;
   for (const { body, phase, holder } of held.value) {
     if (holder < 0 || !holdsWholePlace(staging, holder)) continue;
-    const own: IAutoMovieResolvedFrame | undefined = staging.statements[holder]!.frames
+    const interval = schedule.phases[phase]!.interval;
+    const own = staging.statements[holder]!.frames
       .slice(0, 2)
-      .find((frame: IAutoMovieResolvedFrame): boolean => frame.type === "fixed" && frame.body === body);
+      .map((frame: IAutoMovieResolvedFrame) => rigidFrameLink(frame, schedule.seconds, interval.start))
+      .find((link) => link !== null && link.body === body);
     const stiff: boolean = staging.bodies[body]!.rig.coordinates.every(
       ({ least, most }): boolean => least === most,
     );
-    if (stiff || (own?.type === "fixed" && own.link === 0))
-      add(roots[body]!, schedule.phases[phase]!.interval, holder);
+    if (stiff || (own !== undefined && own !== null && own.link === 0))
+      add(roots[body]!, interval, holder);
   }
   return { success: true, value: placed };
 }

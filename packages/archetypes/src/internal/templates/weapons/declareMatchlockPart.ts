@@ -74,6 +74,8 @@ export function declareMatchlockPart(input: {
   const serpentineLen = lock.serpentine ?? 0.07;
   const cordRadius = lock.cord ?? 0.004;
   const matchTail = lock.tail ?? 0.05;
+  const matchSag = lock.sag ?? 0;
+  const matchLength = add(add(matchTail, 0.032), matchSag);
   const cockRange = lock.cock ?? 40;
   const changed =
     input.length !== undefined || input.barrel !== undefined || input.depth !== undefined ||
@@ -129,10 +131,14 @@ export function declareMatchlockPart(input: {
       },
     },
     match: {
-      shape: { type: "tube", stations: [{ y: 0, outer: cordRadius }, { y: add(matchTail, 0.032), outer: cordRadius }] },
+      shape: { type: "tube", stations: [{ y: 0, outer: cordRadius }, { y: matchLength, outer: cordRadius }] },
       carrier: "serpentine",
       frame: AutoMovieArchetypeLocalFrame.turns(matchStart, [{ axis: "z", degrees: -90 }]),
       material: "cord", color: input.colors?.cord ?? "#3b2a1e", weight: weigh(CORD),
+      ports: {
+        tip: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []), "support"),
+        tail: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, matchLength, 0], []), "support"),
+      },
     },
     trigger: {
       shape: { type: "box", width: triggerWidth, height: triggerHeight, depth: triggerDepth },
@@ -172,10 +178,24 @@ export function declareMatchlockPart(input: {
     triggerFace: AutoMovieArchetypePart.ref("trigger", "triggerFace"),
     ...(hasLock ? { jaw: AutoMovieArchetypePart.ref("serpentine", "jaw") } : {}),
   };
+  const lines: IAutoMoviePartAssembly["lines"] = lock.sag !== undefined || lock.matter !== undefined
+    ? {
+        matchCord: {
+          from: { at: AutoMovieArchetypePart.ref("match", "tip") },
+          to: { at: AutoMovieArchetypePart.ref("match", "tail") },
+          length: matchLength,
+          radius: cordRadius,
+          material: "cord",
+          color: input.colors?.cord ?? "#3b2a1e",
+          ...(lock.matter === undefined ? {} : { matter: lock.matter }),
+        },
+      }
+    : undefined;
   return buildAssembly({
     parts,
     sites,
     partSites,
+    ...(lines === undefined ? {} : { lines }),
     ...(input.kg !== undefined || !changed ? { totalKg: input.kg ?? 4.5 } : {}),
   });
 }

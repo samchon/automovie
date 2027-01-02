@@ -807,27 +807,14 @@ describe("The pose of one moment", (): void => {
     }
   });
 
-  test("a common mass is brought to its place and kept inside its edges", (): void => {
-    const plain: IAutoMovieRig = plane(LENGTHS);
-    // Each link weighs the same around its middle, and the base weighs nothing.
-    const rig: IAutoMovieRig = { ...plain, links: plain.links.map((link, index) => {
-      const moment: number = index === 0 ? 0 : 0.01;
-      return { ...link, mass: { mass: index === 0 ? 0 : 2, centre: { x: 0, y: index === 0 ? 0 : LENGTHS[index - 1]! / 2, z: 0 }, moments: { x: moment, y: moment, z: moment }, products: { x: 0, y: 0, z: 0 } } };
-    }) };
-    const centreOf = (values: Float64Array): readonly [number, number] => {
-      const centres = LENGTHS.map((_, link) => {
-        const [one, other] = [endOf(values, LENGTHS, link), endOf(values, LENGTHS, link + 1)];
-        return [(one[0] + other[0]) / 2, (one[1] + other[1]) / 2] as const;
-      });
-      return [centres.reduce((sum, [y]) => sum + y / 3, 0), centres.reduce((sum, [, z]) => sum + z / 3, 0)];
-    };
+  test("mass-equilibrium directives are ignored while geometric tip goals are solved", (): void => {
+    const rig: IAutoMovieRig = plane(LENGTHS);
     const stated = stateBodies({ bodies: [{ rig, fixed: true, values: joints(BASE) }], statements: [wishFrame({ id: "asked", rank: 1000, of: frame("plane", "tip"), hold: { z: 1 } })] });
-    const placed = ask(stated, { rounds: 200, masses: [{ bodies: Int32Array.of(0), centre: [null, null, 0.3], velocity: null, edges: [], rank: 300 }] });
-    close(centreOf(valuesOf(placed))[1], 0.3, 1e-4);
-    const edged = ask(stated, { rounds: 200, masses: [{ bodies: Int32Array.of(0), centre: [null, null, 0.1], velocity: null, edges: [{ normal: Z, most: 0.35 }], rank: 300 }] });
-    assert.ok(centreOf(valuesOf(edged))[1] <= 0.35 + 1e-3);
-    // The goal comes before the way of the mass inside its edges, so it uses all of them.
-    assert.ok(endOf(valuesOf(edged))[1] >= endOf(valuesOf(placed))[1]);
+    const plain = ask(stated, { rounds: 200 });
+    const withMass = ask(stated, { rounds: 200, masses: [{ bodies: Int32Array.of(0), centre: [null, null, 0.3], velocity: null, edges: [{ normal: Z, most: 0.35 }], rank: 300 }] });
+    close(endOf(valuesOf(plain))[1], 1, 1e-4);
+    close(endOf(valuesOf(withMass))[1], 1, 1e-4);
+    assert.deepEqual(valuesOf(withMass), valuesOf(plain));
   });
 
   test("a machine draws its teeth along a line and moves nothing else", (): void => {

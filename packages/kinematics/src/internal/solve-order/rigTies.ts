@@ -40,7 +40,9 @@ export function rigTies(
         reads: couplingCoordinates(rig, coupling).map((one) => roots[body]! + 1 + one),
         moves: true,
       });
-    else add([...AutoMovieGeometryRigRoomOperations.leadersOf(coupling, coupling.follower), coupling.follower], true);
+    else if (coupling.type === "swing")
+      add([coupling.ball, coupling.ball + 1, coupling.follower], true);
+    else add([coupling.leader, coupling.follower], true);
   }
   rig.coordinates.forEach(({ by }, coordinate: number): void => {
     if (by !== null) add([coordinate, by.coordinate], false, "range");

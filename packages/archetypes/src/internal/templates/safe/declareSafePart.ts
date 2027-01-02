@@ -172,7 +172,7 @@ export function declareSafePart(params: AutoMovieArchetypeSafe.IPartParams = {})
   addTube("handle", handlePorts, "lever", radius, handleLength, spindle, [sign, 0, 0], 0.5);
   const handleGripSite: Site = AutoMovieArchetypeContact.grip({
     frame: AutoMovieArchetypeLocalFrame.facing(
-      [AutoMovieArchetypeMeasure.sum([line, AutoMovieArchetypeMeasure.product([0.5 * sign, handleLength])]), handleHeight, stand],
+      [AutoMovieArchetypeMeasure.sum([line, AutoMovieArchetypeMeasure.product([sign, 0.5, handleLength])]), handleHeight, stand],
       [0, 0, 1],
       [1, 0, 0],
     ),
@@ -283,7 +283,7 @@ export function declareSafePart(params: AutoMovieArchetypeSafe.IPartParams = {})
           range: { least: 0, most: 0 },
           while: [
             { coordinate: { of: "door" }, range: { least: 0, most: 0 } },
-            { coordinate: { of: "handle" }, range: { least: 0, most: (build?.release ?? 0.9) * handleTurn } },
+            { coordinate: { of: "handle" }, range: { least: 0, most: AutoMovieArchetypeMeasure.product([build?.release ?? 0.9, handleTurn]) } },
           ],
         },
         {

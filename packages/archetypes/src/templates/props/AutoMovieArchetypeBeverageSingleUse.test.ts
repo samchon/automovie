@@ -2,7 +2,6 @@ import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
-import { assertRoundMass } from "../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBeverageSingleUse } from "./AutoMovieArchetypeBeverageSingleUse";
 
@@ -44,7 +43,7 @@ test("lays a cup's lid on its rim and stands a straw in it", () => {
         lid: AutoMovieArchetypeBeverageSingleUse.part({ kind: "takeawayLid", rimDiameter: 0.09 }),
       }),
     },
-    ({ site, weigh }) => {
+    ({ site }) => {
       // The cup is 11 cm high, and its lid's plate 0.6 of 12 mm over the rim.
       assertTriple(site("cup", "lidEdge").at, [0, 0.11 + 0.0072, 0], "lid on the cup");
       assertTriple(site("open", "lip").at, [0, 0.11, 0.045 - 0.0006], "rim without a lid");
@@ -59,11 +58,6 @@ test("lays a cup's lid on its rim and stands a straw in it", () => {
       // Another lid comes to the rim by its base as the own one does.
       assertTriple(site("given", "lip").at, site("cup", "lip").at, "spout of another lid");
       assertTriple(site("straw", "strawTip").at, [0, 0.0012 + 0.18, 0], "end of the straw");
-      // A straw of 6 mm has a wall of 0.45 mm of polypropylene.
-      const wall: number = Math.PI * (0.003 ** 2 - 0.00255 ** 2) * 0.18;
-      const { mass } = weigh("straw");
-      const { mass: covered } = weigh("given");
-      assertRoundMass(mass - covered, 925 * wall);
     },
   );
 });

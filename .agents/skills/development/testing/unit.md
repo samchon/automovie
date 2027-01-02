@@ -46,6 +46,8 @@ For growth guarantees or shape-dependent costs, check the bound at N and 2N acro
 
 For pending work, stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
 
+For animation, verify position and orientation at arrival, relative placement throughout a hold and continuity on release. Include a moving anchor, a cut and a referenced subject whose own motion must stay unchanged. Count work from a cold request and require zero implicit physical calculations.
+
 When sampling a prepared reader over time, compare it with a fresh reader at several frame rates and on both sides of each seam. Start with a late instant. Sample in forward, reverse and shuffled order, repeat samples and interleave readers. Require zero preparation, solution searches, solves and integrations during reads.
 
 ## Suites

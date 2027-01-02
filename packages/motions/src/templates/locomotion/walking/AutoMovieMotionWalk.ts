@@ -48,16 +48,45 @@ type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
  * `leftUpperArm`, or says which of its own take their place.
  */
 export namespace AutoMovieMotionWalk {
-  /** An animated walk using the same leg poses on each stride. */
-  export interface IFlat extends IAutoMovieMotionStart {
-    /** A rig with a flexion axis at each upper leg, lower leg and foot. */
-    readonly body: IAutoMovieMotionBody;
-    /** Ordered swings, including the step that brings the feet together. */
-    readonly steps: readonly [IFlat.IStep, ...IFlat.IStep[]];
-    /** Time and local root placement at rest after the last landing. */
-    readonly settle: IKeyed["settle"];
-  }
+  /**
+   * An animated flat walk declared either by explicit root/step poses or by total
+   * distance, step count and duration (resolved via general `Posture.phase`).
+   */
+  export type IFlat = IFlat.IPosed | IFlat.ITravel;
   export namespace IFlat {
+    /** Explicit per-step root placements with fixed leg poses. */
+    export interface IPosed extends IAutoMovieMotionStart {
+      /** A rig with a flexion axis at each upper leg, lower leg and foot. */
+      readonly body: IAutoMovieMotionBody;
+      /** Ordered swings, including the step that brings the feet together. */
+      readonly steps: readonly [IFlat.IStep, ...IFlat.IStep[]];
+      /** Time and local root placement at rest after the last landing. */
+      readonly settle: IKeyed["settle"];
+    }
+
+    /** Distance-and-step-count declarative walk resolved against the actual rig and support frame. */
+    export interface ITravel extends IAutoMovieMotionStart {
+      /** Who walks. */
+      readonly body: IAutoMovieMotionBody;
+      /** Total forward distance along the starting heading in metres. */
+      readonly distance: IAutoMovieStagingNumber;
+      /**
+       * Number of steps (including the closing step).
+       *
+       * @minimum 1
+       * @multipleOf 1
+       */
+      readonly steps: number;
+      /** Total duration across all steps and settling in seconds. */
+      readonly duration: IAutoMovieStagingNumber;
+      /** Foot that moves first. Defaults to `"left"`. */
+      readonly first?: AutoMovieBodySide;
+      /** Optional stationary or moving support frame to walk on. */
+      readonly support?: IAutoMovieFrameReference;
+      /** Optional swing clearance height in metres. Defaults to `0.08`. */
+      readonly lift?: IAutoMovieStagingNumber;
+    }
+
     /** Root placements relative to the starting frame at release, passing and landing. */
     export interface IStep extends Omit<IKeyed.IStep, "swing"> {
       /** Foot leaving the ground. */
@@ -68,13 +97,110 @@ export namespace AutoMovieMotionWalk {
   }
 
   /**
-   * Animate a flat walk from straight legs back to rest. The legs split by 30 degrees
-   * at each ordinary landing. The passing knee bends by 60 degrees with the foot level.
-   * These angles describe a pose, not a stride length. The author places the root.
+   * Animate a flat walk declaratively.
    *
-   * Uses the same moments as {@link keyed}. Use {@link walk} for planted contacts.
+   * - With `{ distance, steps, duration }`, lowers to {@link AutoMovieMotionPosture.phase}
+   *   so the general engine resolves stride scaling, foot planting, moving-support tracking,
+   *   pelvis reach ceiling, and closed-form two-bone leg IK against the actual rig.
+   * - With explicit `{ steps: IStep[], settle }`, plays the authored root and leg poses.
    */
-  export function flat({ body, steps, ...start }: IFlat): IAutoMovieStagingGroup {
+  export function flat(props: IFlat): IAutoMovieStagingGroup {
+    if ("distance" in props) {
+      const {
+        body,
+        distance,
+        steps: count,
+        duration,
+        first = "left",
+        support,
+        lift = 0.08,
+        ...start
+      } = props;
+      const bodyId: string = bodyOf.id(body);
+      const chainOf = (side: AutoMovieBodySide) => ({
+        upper: bodyOf.part(body, `${side}UpperLeg`),
+        bend: bodyOf.part(body, `${side}LowerLeg`),
+        end: bodyOf.part(body, `${side}Foot`),
+        pole: { x: 0, y: 0, z: 1 },
+        sites: [bodyOf.part(body, `${side}Sole`)] as readonly [string, ...string[]],
+      });
+      const leftChain = chainOf("left");
+      const rightChain = chainOf("right");
+      const second: AutoMovieBodySide = otherOf(first);
+      const beatFor = (swing: AutoMovieBodySide, isClosing: boolean) => {
+        const stance: AutoMovieBodySide = otherOf(swing);
+        const swingUpper: string = swing === "left" ? leftChain.upper : rightChain.upper;
+        const swingSite: string = swing === "left" ? leftChain.sites[0] : rightChain.sites[0];
+        const stanceUpper: string = stance === "left" ? leftChain.upper : rightChain.upper;
+        const stanceSite: string = stance === "left" ? leftChain.sites[0] : rightChain.sites[0];
+        const swayX: number = stance === "left" ? 0.025 : -0.025;
+        const offYaw: number = swing === "left" ? -3 : 3;
+        const landYaw: number = swing === "left" ? 4 : -4;
+        const landAdvance: number = isClosing ? 0.5 : 1;
+        return {
+          weight: 1,
+          advance: landAdvance,
+          keys: [
+            {
+              name: "off",
+              phase: 0.2,
+              root: { progress: 0.15, offset: { x: swayX, y: -0.015 }, yaw: offYaw },
+              targets: [
+                { chain: stanceUpper, site: stanceSite, mode: "plant" as const },
+                { chain: swingUpper, site: swingSite, mode: "plant" as const },
+              ],
+            },
+            {
+              name: "mid",
+              phase: 0.6,
+              root: { progress: isClosing ? 0.275 : 0.55, offset: { x: swayX, y: 0.01 }, yaw: 0 },
+              targets: [
+                { chain: stanceUpper, site: stanceSite, mode: "plant" as const },
+                { chain: swingUpper, site: swingSite, mode: "swing" as const, progress: 0.5, lift },
+              ],
+            },
+            {
+              name: "land",
+              phase: 1,
+              root: { progress: landAdvance, offset: { x: 0, y: -0.015 }, yaw: landYaw },
+              targets: [
+                { chain: stanceUpper, site: stanceSite, mode: "plant" as const },
+                { chain: swingUpper, site: swingSite, mode: "plant" as const, progress: landAdvance },
+              ],
+            },
+          ] as const,
+        };
+      };
+      return AutoMovieMotionPosture.phase({
+        ...start,
+        body: bodyId,
+        ...(support !== undefined ? { support } : {}),
+        duration,
+        travel: distance,
+        chains: [leftChain, rightChain],
+        repeat: {
+          count,
+          cycle: [beatFor(first, false), beatFor(second, false)],
+          last: [beatFor(first, true), beatFor(second, true)],
+        },
+        settle: {
+          weight: 0.4,
+          advance: 0,
+          keys: [
+            {
+              name: "settled",
+              phase: 1,
+              root: { progress: 0, offset: { x: 0, y: 0 }, yaw: 0 },
+              targets: [
+                { chain: leftChain.upper, site: leftChain.sites[0], mode: "plant" },
+                { chain: rightChain.upper, site: rightChain.sites[0], mode: "plant" },
+              ],
+            },
+          ],
+        },
+      });
+    }
+    const { body, steps, ...start } = props;
     type Leg = readonly [hip: number, knee: number, ankle: number];
     const straight: Leg = [0, 0, 0];
     const forward: Leg = [15, 0, -15];
@@ -347,7 +473,7 @@ export namespace AutoMovieMotionWalk {
   export function walk(
     { id, location, from, until, stood, ...way }: IWalk & IAutoMovieMotionStart & Partial<IStood>,
   ): IAutoMovieStagingGroup {
-    const { beats: [first, ...others], contacts, balanced } = walkHelpers.parts(
+    const { beats: [first, ...others], contacts } = walkHelpers.parts(
       { ...way, stood: standingAt(from, stood) },
     );
     return AutoMovieMotionPassage.course({
@@ -357,7 +483,6 @@ export namespace AutoMovieMotionWalk {
       ...(until === undefined ? {} : { until }),
       beats: [first!, ...others],
       contacts: contacts(null),
-      balanced,
     });
   }
 
@@ -571,15 +696,11 @@ export namespace AutoMovieMotionWalk {
       value: seconds,
       factor: shared,
     });
-    const balanced: readonly AutoMovieMotionPassage.ICourse.IBalance[] = [
-      { bodies: [bodyOf.id(body)], from: "begin", to: strides[0]!.departure },
-      { bodies: [bodyOf.id(body)], from: strides.at(-1)!.landing, to: null },
-    ];
     const beats: [IBeat, ...IBeat[]] = [
       beat(strides[0]!.departure, strides[0]!.step.waits ?? loads, {
         sets: "begin",
         root: { frame: onPart(body), in: before(bearing, 0), tips: 0, spread: spreads.over },
-        named: [standsOn({ body, stood }).massOver({ [`${bearing}Sole`]: 1 })],
+        named: [standsOn({ body, stood }).hipsOver({ [`${bearing}Sole`]: 1 })],
       }),
     ];
     strides.forEach(({ side, departure, landing, step: { to, waits, lift, leans } }, index) => {
@@ -597,7 +718,6 @@ export namespace AutoMovieMotionWalk {
     });
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }),
-      balanced,
       beats,
       contacts: feet.stands.map(({ side, step, from, to }): IContact => {
         const span = { from, to, sets: null };

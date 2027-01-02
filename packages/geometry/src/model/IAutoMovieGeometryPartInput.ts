@@ -32,11 +32,13 @@ export interface IAutoMovieGeometryPartInput {
   readonly root: IAutoMoviePartUse;
 
   /**
-   * Defer the physical mass tables for readers that only need geometry.
-   * Finish with AutoMovieGeometryModel.finishPartMass before reading
-   * weights, moments, dimensions, the scene body or drive loads.
+   * Control physical mass assembly for callers that do not need full inertia tables immediately:
+   * - `"omit"`: defer mass aggregation while retaining `deferredMass` for `finishPartMass`.
+   * - `"rig"`: pure geometric rig projection skipping all per-part volume/inertia integrals,
+   *   cover/stock weights, balance/totalKg allocation, and mass tables (`deferredMass` absent;
+   *   mass fields remain uncomputed/`null`).
    */
-  readonly mass?: "omit";
+  readonly mass?: "omit" | "rig";
 
   /** Compile for insertion into a parent that may supply the nearest mass budget. */
   readonly reference?: true;

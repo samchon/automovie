@@ -22,7 +22,7 @@ test("defaults place the cloth and sponge on the origin", () => {
 
 test("authored sponge dimensions preserve the grip and wiping face", () =>
   readObjects(
-    { own: AutoMovieArchetypeCleaning.part({ kind: "sponge", width: 0.1, length: 0.2, thickness: 0.05 }) },
+    { own: AutoMovieArchetypeCleaning.part({ kind: "sponge", width: 0.1, length: 0.2, thickness: 0.05, kg: 0.03 }) },
     ({ site, weigh }) => {
       assertTriple(site("own", "face").at, [0, 0, 0], "wiping face");
       assertTriple(site("own", "face").out, [0, -1, 0], "down");
@@ -35,7 +35,10 @@ test("authoring selects measured mass and carries selected yields unchanged", ()
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
   const measured = Object.values(partYields(AutoMovieArchetypeCleaning.part({ sheet })));
   assert.equal(measured.length, 1);
-  assert.deepEqual(measured[0], { type: "sheet", along: "z", ...sheet });
+  assert.equal(measured[0]?.type, "sheet");
+  assert.equal(measured[0]?.along, "z");
+  assert.deepEqual(measured[0]?.fabric, sheet.fabric);
+  assert.equal(measured[0]?.source, sheet.source);
   assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeCleaning.part())), []);
   const squeeze = {
     type: "squeeze",

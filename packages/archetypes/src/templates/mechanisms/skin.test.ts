@@ -95,11 +95,11 @@ test("skin sheet hangs from its fixed support without adding stretch", () => {
     assert.ok(support);
     const { x, y, z } = support.frame.translation;
     assertTriple([x, y, z], hook.frame.xyz, "hook");
-    const loose = sheets("loose");
-    assert.ok(!loose.success, JSON.stringify(loose.value));
-    assert.ok(loose.errors.some((error) =>
-      error.domain === "compiler" && error.kind === "reference" && error.segments.at(-1) === "held"),
-    JSON.stringify(loose.errors));
+    const loose = requireArchetypeFixture(sheets("loose"));
+    const looseYields = Object.values(loose);
+    assert.equal(looseYields.length, 1);
+    assert.equal(looseYields[0]!.type, "sheet");
+    assert.deepEqual(looseYields[0]!.held, []);
   } finally {
     fixture.close();
   }

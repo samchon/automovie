@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -105,4 +106,71 @@ test("a lip builder sees dental edits and every read reports the same bite findi
   }
   assert.deepEqual(seen, [3, 3, 5, 5, 3, 3]);
   assert.deepEqual(work, ["human.headLayout", "human.jawIncisors", "human.headLayout", "human.jawIncisors"]);
+});
+
+test("kinematic rig mode skips headLayout and segment mass while matching jaw ROM and falling back on missing incisors", (): void => {
+  const { params, mass } = HUMAN_TEST_PEOPLE.averageMan;
+  const executed: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ name, type }): void {
+      if (type === "execute") executed.push(name);
+    },
+  });
+  try {
+    const kinematic = compiler.model.product(
+      { type: "human", id: "kinematic-split", parameters: params, massKg: mass },
+      { type: "rig", mass: "rig" } as { readonly type: "rig" },
+    );
+    assert.ok(kinematic.success, kinematic.success ? "" : JSON.stringify(kinematic.errors));
+    const kinematicWork: string[] = executed.splice(0);
+    // Work-count guard: kinematic rig mode never runs headLayout, segments, or segmentProperties.
+    assert.equal(kinematicWork.filter((name) => name === "human.headLayout").length, 0);
+    assert.equal(kinematicWork.filter((name) => name === "human.segments").length, 0);
+    assert.equal(kinematicWork.filter((name) => name === "human.segmentProperties").length, 0);
+
+    // Fallback control: missing both lower central incisors requires lip contact, triggering headLayout.
+    const edentulous: IAutoMovieHumanParameters = structuredClone(params);
+    edentulous.head.face.mouth.dentition = {
+      occlusalCant: 5,
+      missing: ["lower.left.centralIncisor", "lower.right.centralIncisor"],
+    };
+    const kMissing = compiler.model.product(
+      { type: "human", id: "kinematic-missing", parameters: edentulous, massKg: mass },
+      { type: "rig", mass: "rig" } as { readonly type: "rig" },
+    );
+    assert.ok(kMissing.success, kMissing.success ? "" : JSON.stringify(kMissing.errors));
+    const missingWork: string[] = executed.splice(0);
+    assert.equal(missingWork.filter((name) => name === "human.headLayout").length, 1);
+
+    // Positive control: full physical rig matches jaw ROM, sites, ends, landmarks and runs segments.
+    const physical = compiler.model.product(
+      { type: "human", id: "kinematic-split", parameters: params, massKg: mass },
+      { type: "rig" },
+    );
+    assert.ok(physical.success, physical.success ? "" : JSON.stringify(physical.errors));
+    const physicalWork: string[] = executed.splice(0);
+    assert.equal(physicalWork.filter((name) => name === "human.segments").length, 1);
+
+    const kJaw = kinematic.value.joints!.find(({ id }) => id === "jaw");
+    const pJaw = physical.value.joints!.find(({ id }) => id === "jaw");
+    assert.ok(kJaw && pJaw && kJaw.motion.type === "axes" && pJaw.motion.type === "axes");
+    assert.deepEqual(kJaw.frame, pJaw.frame);
+    assert.ok(nclose(kJaw.motion.axes[0]!.range!.most, pJaw.motion.axes[0]!.range!.most, 1e-9));
+    assert.deepEqual(kinematic.value.sites, physical.value.sites);
+    assert.deepEqual(kinematic.value.ends, physical.value.ends);
+    assert.deepEqual(kinematic.value.landmarks, physical.value.landmarks);
+    assert.equal(kinematic.value.joints!.length, physical.value.joints!.length);
+
+    const pMissing = compiler.model.product(
+      { type: "human", id: "kinematic-missing", parameters: edentulous, massKg: mass },
+      { type: "rig" },
+    );
+    assert.ok(pMissing.success);
+    assert.deepEqual(
+      kMissing.value.joints!.find(({ id }) => id === "jaw"),
+      pMissing.value.joints!.find(({ id }) => id === "jaw"),
+    );
+  } finally {
+    compiler.close();
+  }
 });

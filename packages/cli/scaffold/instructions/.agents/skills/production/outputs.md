@@ -20,6 +20,6 @@ The director records [acceptance or handoff](../review/delivery-review.md#accept
 
 Before programming the whole film, complete the screenplay's [acceptance or handoff](../review/delivery-review.md#narrative).
 
-Start with the director's [first programming assignment](director.md#first-programming-assignment) and return findings to [their owners](director.md#repair-owners).
+Plan the [visible action](../motion/passage.md#stage-the-beat) from the intended target and audience cue. Start with the director's [first programming assignment](director.md#first-programming-assignment) and return findings to [their owners](director.md#repair-owners).
 
 Keep motion hints and direct 3D films silent by default. Follow [commissioned soundtrack](../audio/soundtrack.md) when the commission includes sound.

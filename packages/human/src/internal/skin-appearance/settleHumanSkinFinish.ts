@@ -11,13 +11,12 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
-import { HUMAN_PIGMENT_RANGES } from "./HUMAN_PIGMENT_RANGES";
 
 /**
  * Bring an authored skin into the ranges that can be drawn, and name what was changed.
  *
  * A number outside its range takes the nearest one inside, and an iris of an
- * unknown colour becomes brown, the commonest one. So no ring or dark edge leaves the iris.
+ * unknown colour becomes brown, the commonest one.
  *
  * @param pigmentation Authored pigment.
  * @param finish Authored finish of the skin.
@@ -44,16 +43,15 @@ export function settleHumanSkinFinish(
       "pigmentation",
       input,
       {
-        melanin: HUMAN_PIGMENT_RANGES.melanin,
+        melanin: MELANIN,
         eumelaninShare: SHARE,
-        haemoglobin: HUMAN_PIGMENT_RANGES.haemoglobin,
+        haemoglobin: HAEMOGLOBIN,
         epidermisMm: [0.01, 1],
         oxygenation: SHARE,
       },
       findings,
     );
-    const { left, right }: NonNullable<IAutoMovieHumanPigmentation["eyes"]> = input.eyes ??
-      {};
+    const { left, right }: NonNullable<IAutoMovieHumanPigmentation["eyes"]> = input.eyes ?? {};
     return {
       ...drawn,
       iris: settleIris("pigmentation.iris", input.iris),
@@ -72,7 +70,7 @@ export function settleHumanSkinFinish(
   ): IAutoMovieHumanEyeAppearance {
     const drawn: IAutoMovieHumanEyeAppearance = settleHumanFields(
       path,
-      seed(path, input),
+      settleSeed(path, input),
       EYE,
       findings,
     );
@@ -102,7 +100,7 @@ export function settleHumanSkinFinish(
   ): IAutoMovieHumanSkinAppearance {
     const drawn: IAutoMovieHumanSkinAppearance = settleHumanFields(
       "skin",
-      seed("skin", input),
+      settleSeed("skin", input),
       {
         oiliness: SHARE,
         wrinkles: SHARE,
@@ -120,15 +118,19 @@ export function settleHumanSkinFinish(
     { own, ...kinds }: IAutoMovieHumanSkinMarks,
   ): IAutoMovieHumanSkinMarks {
     return {
-      ...Object.fromEntries((Object.entries(kinds) as [string, IAutoMovieHumanSkinMark | undefined][])
-        .map(([name, mark]): [string, IAutoMovieHumanSkinMark | undefined] =>
-          [name, mark && settleMark(`skin.marks.${name}`, mark, {})])) as IAutoMovieHumanSkinMarks,
+      ...Object.fromEntries(
+        (Object.entries(kinds) as [string, IAutoMovieHumanSkinMark | undefined][]).map(
+          ([name, mark]): [string, IAutoMovieHumanSkinMark | undefined] => [
+            name,
+            mark && settleMark(`skin.marks.${name}`, mark, {}),
+          ],
+        ),
+      ) as IAutoMovieHumanSkinMarks,
       ...(own && {
-        own: own.map((
-          mark: IAutoMovieHumanOwnSkinMark,
-          i: number,
-        ): IAutoMovieHumanOwnSkinMark =>
-          settleMark(`skin.marks.own[${i}]`, mark, OWN)),
+        own: own.map(
+          (mark: IAutoMovieHumanOwnSkinMark, i: number): IAutoMovieHumanOwnSkinMark =>
+            settleMark(`skin.marks.own[${i}]`, mark, OWN),
+        ),
       }),
     };
   }
@@ -140,7 +142,7 @@ export function settleHumanSkinFinish(
   ): Mark {
     const drawn: Mark = settleHumanFields(
       path,
-      seed(path, mark),
+      settleSeed(path, mark),
       { amount: SHARE, contrast: SHARE, sizeMm: SIZE, ...more },
       findings,
     );
@@ -148,23 +150,22 @@ export function settleHumanSkinFinish(
       ...drawn,
       ...(drawn.sites && {
         sites: settleHumanFields(
-          `${path}.sites`, drawn.sites, Object.fromEntries(Object.keys(drawn.sites).map((
-            place,
-          ) => [place, SHARE])), findings,
+          `${path}.sites`,
+          drawn.sites,
+          Object.fromEntries(Object.keys(drawn.sites).map((place: string): [string, readonly [number, number]] => [place, SHARE])),
+          findings,
         ),
       }),
       ...(drawn.placed && {
-        placed: drawn.placed.map((
-          one: IAutoMovieHumanPlacedSkinMark,
-          i: number,
-        ): IAutoMovieHumanPlacedSkinMark =>
-          settleHumanFields(`${path}.placed[${i}]`, one, { sizeMm: SIZE }, findings)),
+        placed: drawn.placed.map(
+          (one: IAutoMovieHumanPlacedSkinMark, i: number): IAutoMovieHumanPlacedSkinMark =>
+            settleHumanFields(`${path}.placed[${i}]`, one, { sizeMm: SIZE }, findings),
+        ),
       }),
     };
   }
 
-  /** A seed is a whole number of 32 bits. */
-  function seed<Group extends { seed?: number }>(
+  function settleSeed<Group extends { seed?: number }>(
     path: string,
     group: Group,
   ): Group {
@@ -178,13 +179,10 @@ export function settleHumanSkinFinish(
   }
 }
 
-/** Range of a share. */
+const MELANIN: readonly [number, number] = [0, 0.5];
+const HAEMOGLOBIN: readonly [number, number] = [0.001, 0.32];
 const SHARE: readonly [number, number] = [0, 1];
-
-/** An opaque sRGB colour. */
 const SWATCH: RegExp = /^#[0-9A-Fa-f]{6}$/u;
-
-/** Ranges of what one eye departs in. */
 const EYE: Readonly<Record<string, readonly [number, number]>> = {
   fibers: [8, 1000],
   contrast: SHARE,
@@ -194,18 +192,11 @@ const EYE: Readonly<Record<string, readonly [number, number]>> = {
   vessels: [0, 400],
   redness: [0, 4],
 };
-
-/** Range of the diameter of a mark, millimetres. */
 const SIZE: readonly [number, number] = [0.5, 200];
-
-/** Ranges of what a kind of its own states beside the fields of every kind. */
 const OWN: Readonly<Record<string, readonly [number, number]>> = {
   perSquareCm: [0, 40],
-  melanin: [-HUMAN_PIGMENT_RANGES.melanin[1], HUMAN_PIGMENT_RANGES.melanin[1]],
-  blood: [
-    -HUMAN_PIGMENT_RANGES.haemoglobin[1],
-    HUMAN_PIGMENT_RANGES.haemoglobin[1],
-  ],
+  melanin: [-MELANIN[1], MELANIN[1]],
+  blood: [-HAEMOGLOBIN[1], HAEMOGLOBIN[1]],
   edge: SHARE,
   uneven: [0, 0.9],
   heightMm: [-5, 5],

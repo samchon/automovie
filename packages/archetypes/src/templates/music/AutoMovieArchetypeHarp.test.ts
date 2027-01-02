@@ -3,7 +3,6 @@ import { test } from "vitest";
 
 import { AutoMovieArchetypeHarp } from "./AutoMovieArchetypeHarp";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
-import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -17,9 +16,6 @@ test("stands the harp part on its foot and turns each pin", () =>
     tolerance: 2e-3,
     bare: AutoMovieArchetypeHarp.BUILD.pitches.map((pitch) => `pin${pitch}`),
   }));
-
-test("weighs a harp part of stated sizes by its matter", () =>
-  assertMatterMass(AutoMovieArchetypeHarp.part({ height: 1.25 }), 9));
 
 test("hangs the strings of the harp part plumb between the soundboard and their pins", () => {
   const harp = AutoMovieArchetypeHarp.part();

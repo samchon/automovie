@@ -2,22 +2,14 @@ import {
   AutoMovieGeometryGarment,
   AutoMovieGeometryGarmentPlacement,
   AutoMovieGeometryMath,
-  AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple, IAutoMovieDressingSurface, IAutoMovieGarmentRing,
-  IAutoMovieGarmentTopology, IAutoMovieVector2,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { it } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
-import { assertGarmentTranslation } from "../../internal/test/archetypes/assertGarmentTranslation";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { AutoMovieArchetypeDressing } from "../../primitives/garment/AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarmentFabric } from "../../primitives/garment/AutoMovieArchetypeGarmentFabric";
 import { AutoMovieArchetypeHandwear } from "./AutoMovieArchetypeHandwear";
 
 const finger = { width: 0.021, length: 0.07, gusset: 0.01 };
@@ -283,86 +275,6 @@ function assertWristSupport(
     }
   }
 }
-
-/** A palm with five separate fingers. The dimensions are independent of the glove chart. */
-function handForm(scale: number): IAutoMovieDressingSurface {
-  const rings: Record<string, IAutoMovieGarmentRing> = {};
-  const children: AutoMovieGeometryLoftAssembly.IPart[] = [];
-  for (const [name, x, base, tip, radius] of [
-    ["rightHand", 0, 0, 0.1, 0.025],
-    ["rightThumb", 0.05, 0.035, 0.085, 0.009],
-    ["rightIndex", 0.0315, 0.1, 0.165, 0.006],
-    ["rightMiddle", 0.0105, 0.1, 0.175, 0.006],
-    ["rightRing", -0.0105, 0.1, 0.165, 0.006],
-    ["rightLittle", -0.0315, 0.1, 0.15, 0.006],
-  ] as const) {
-    const section = (y: number, centre: number = x, width: number = radius, depth: number = radius) =>
-      Array.from({ length: 24 }, (_, i): AutoMovieVector3Tuple => [
-        centre + scale * width * AutoMovieGeometryMath.cos(i * Math.PI / 12),
-        y, scale * depth * AutoMovieGeometryMath.sin(i * Math.PI / 12),
-      ]);
-    const circle = section(base);
-    rings[name] = {
-      line: [{ x, y: base, z: 0 }, { x, y: tip, z: 0 }], front: { x: 0, y: 0, z: 1 },
-      points: circle.map(([x, y, z]) => ({ x, y, z })),
-    };
-    const palm = name === "rightHand";
-    const from = name === "rightThumb" ? 0.028 : x;
-    const start: AutoMovieVector3Tuple = [from, base - (palm ? 0.04 : 0.02), 0];
-    const rows = palm
-      ? [section(-0.03), circle, section(0.04, 0, 0.039, 0.015), section(0.093, 0, 0.04, 0.012)]
-      : [section(base - 0.012, from), circle, section(tip - radius)];
-    children.push({ type: "part", name, sketch: { rows, start, end: [x, tip, 0], detail: 0.003 } });
-  }
-  const { positions, indices } = AutoMovieGeometryLoftAssembly.mesh({ type: "union", radius: 0.001, children });
-  return {
-    type: "surface", positions, indices, rings,
-    joints: { wrist: { x: 0, y: 0, z: 0 }, knuckles: { x: 0, y: 0.1, z: 0 } },
-  };
-}
-
-it.each([0.95, 1])("carries the complete closed glove from its wrist on a hand of scale %s", (scale) => {
-  const wearer = handForm(scale);
-  const fabric = AutoMovieArchetypeGarmentFabric.declare({ preset: "interlock", density: params.density, thickness: 0.001 });
-  const glove = AutoMovieArchetypeHandwear.draft(undefined, { ...params, spacing: 0.007, fabric });
-  const stack = AutoMovieArchetypeDressing.draft(undefined, {
-    id: "hand", wearer,
-    layers: [AutoMovieArchetypeDressing.layer({
-      id: "glove", garment: glove, at: { x: 0, y: 0, z: 0 },
-      clearance: 0.0005, stretch: 0.5, fabric,
-    })],
-    coverage: {
-      standoff: { minimum: 0, maximum: 0.04 },
-      regions: [{ name: "hand", by: ["glove"], parts: [{
-        bounds: [{ type: "beyond", from: ["wrist"], to: ["knuckles"], share: 0.1 }],
-      }] }],
-    },
-  });
-  const layers = archetypeFamilyCompiler.model.product(stack, { type: "layers" });
-  assert.ok(layers.success, layers.success ? "" : JSON.stringify(layers.errors));
-  assert.deepEqual(layers.warnings ?? [], []);
-  const { cut } = layers.value[0]!;
-  assert.deepEqual(cut.holds.map(({ opening, around }) => [opening, around]), [["wrist", "rightHand"]]);
-  assert.deepEqual(cut.topology!.rims.map(({ names }) => names[0]), ["wrist"]);
-  assert.deepEqual(cut.sites.map(({ id, depth }) => [id, depth]), [["mouth", params.palm]]);
-  const fit = archetypeFamilyCompiler.model.product(stack, { type: "fit" });
-  assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
-  assert.deepEqual(fit.warnings ?? [], []);
-  const { positions } = fit.value.layers[0]!;
-  const draw = new Float32Array(positions.length);
-  const report = fit.value.update(wearer.positions, [draw], true);
-  assert.ok(report.success, JSON.stringify(report));
-  assert.deepEqual(report.findings ?? [], []);
-  assert.deepEqual(report.warnings ?? [], []);
-  assert.equal(report.regions[0]!.bare, undefined);
-  assert.deepEqual(report.contacts?.map(({ inner, outer }) => [inner, outer]), [[null, "glove"]]);
-  assert.ok(report.contacts![0]!.gap >= 0);
-  assert.deepEqual(report.regions.map(({ name, success, reason, uncovered, unresolved }) =>
-    [name, success, reason, uncovered, unresolved]), [["hand", true, null, 0, 0]]);
-  assert.ok(report.regions[0]!.required > 0);
-  for (const [i, value] of draw.entries()) assert.ok(Math.abs(value - positions[i]!) < 1e-6);
-  assertGarmentTranslation(fit.value, wearer.positions, report);
-});
 
 it("rejects a thumb root above the palm", () => {
   const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, thumbBase: 0.08 }));

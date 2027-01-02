@@ -156,13 +156,6 @@ export namespace AutoMovieMotionMount {
               id: "goes",
               location,
               from: at("begin"),
-              balanced: [
-                {
-                  bodies: [bodyOf.id(body)],
-                  from: "begin",
-                  to: step === null ? null : "holds",
-                },
-              ],
               beats: [
                 beat("holds", times.holds),
                 ...(ascent === null ? [] : [beat("steps", ascent.times.steps), beat("rises", ascent.times.rises, { ...raisedOf(body, on, ascent.step, side, spreads.over), sets: "steps" })]),
@@ -300,7 +293,7 @@ export namespace AutoMovieMotionMount {
         moments: [...names.map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
         way: [
           AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), balanced: [{ bodies: [bodyOf.id(body)], from: last, to: null }],
+            id: "goes", location, from: at("begin"),
             beats: [
               beat("rises", times.rises, step === null ? {} : { ...raisedOf(body, on, step, side, spreads.over), sets: "begin" }), beat("over", times.over, freeFootAt(body, on, side, passes.over, spreads.swinging)), beat("behind", times.behind, freeFootAt(body, on, side, passes.behind, spreads.swinging)),
               beat("down", times.down), ...(descent === null ? [] : [beat("lands", descent.lands)]),

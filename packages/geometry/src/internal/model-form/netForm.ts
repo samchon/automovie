@@ -23,7 +23,9 @@ import { meshForm } from "./meshForm";
  * weave share nothing.
  */
 export function netForm(
-  rule: IAutoMovieModelShapePattern.IStrings, tell: (reason: string) => void,
+  rule: IAutoMovieModelShapePattern.IStrings,
+  tell: (reason: string) => void,
+  moments: boolean = true,
 ): IModelForm {
   const { width, depth, panel, weave } = rule;
   if (width <= 0 || depth <= 0)
@@ -44,8 +46,11 @@ export function netForm(
   if (folds)
     tell(`The panel of the net doubles back. Its strings are cut off square there, at ${folds} places`);
   // The triangles stand in order with three corners of their own each, as the moments read them.
-  return {
-    ...meshForm({ type: "mesh", mesh: { ...mesh, skin: null } }),
-    ...closedMoments(mesh.positions),
-  };
+  const base: IModelForm = meshForm(
+    { type: "mesh", mesh: { ...mesh, skin: null } },
+    undefined,
+    undefined,
+    moments,
+  );
+  return moments ? { ...base, ...closedMoments(mesh.positions) } : base;
 }

@@ -1,6 +1,6 @@
 ---
 name: contracts
-description: Defines evidence for public Kinematics operations.
+description: Defines evidence clauses for public Kinematics operations.
 ---
 
 # Kinematics evidence

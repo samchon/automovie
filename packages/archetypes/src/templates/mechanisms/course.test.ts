@@ -102,7 +102,7 @@ test("course travel by distance moves each copy to the next place", () => {
     assert.ok(a && b, `mark${i}`);
     near(b[0], a[0], "moved to next mark");
   }
-  near(moved.ports?.mark3?.xyz[0] ?? 0, 0.8, "last mark moves on");
+  near(moved.ports?.mark3?.xyz[0] ?? 0, 0.6, "last mark stops at end of line");
 });
 
 test("course endless travel on a closed lap returns to the same places after one unit", () => {

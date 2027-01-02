@@ -16,9 +16,13 @@ export function courseGoals(course: IAutoMovieStagingGroup, body: string) {
   const frames = (beat: string): readonly IAutoMovieStagingAimFrame[] =>
     at(beat).flatMap(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.frame.body === body ? [aim] : []);
   const frame = (beat: string, part?: string): IAutoMovieStagingAimFrame => {
-    const matches = frames(beat).filter(({ frame }) => frame.type === "body" && frame.frame === part);
-    assert.equal(matches.length, 1, `${body} ${part ?? "root"} at ${beat}`);
-    return matches[0]!;
+    const matches = at(beat).filter((goal): goal is IAutoMovieStagingGoal & { readonly aim: IAutoMovieStagingAimFrame } =>
+      goal.aim.type === "frame" && goal.aim.frame.type === "body" && goal.aim.frame.body === body && goal.aim.frame.frame === part);
+    const chosen = part === undefined && matches.length > 1
+      ? matches.filter(({ id }) => id.startsWith("root"))
+      : matches;
+    assert.equal(chosen.length, 1, `${body} ${part ?? "root"} at ${beat}`);
+    return chosen[0]!.aim;
   };
   return { at, frames, frame };
 }

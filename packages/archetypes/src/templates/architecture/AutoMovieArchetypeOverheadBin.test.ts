@@ -8,9 +8,9 @@ test("Overhead luggage bin with shell, lifting door and latch contacts composes 
   const assembly = AutoMovieArchetypeOverheadBin.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "doorHinge", "latch", "mouth", "inside"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["doorHinge", "latch", "mouth", "inside"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+  for (const port of ["base", "mouth", "inside", "latchFace"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  for (const site of ["mouth", "inside", "latchFace"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  for (const control of ["doorHinge", "latch"] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
 });
 
 test("Overhead luggage bin with shell, lifting door and latch contacts preserves symbolic measures, faulty values and mirrored uses", () => {

@@ -245,8 +245,8 @@ test("cord reports both independent faults in order and keeps the sound sibling"
         : path,
   }));
   assert.deepEqual(faults, [
-    { kind: "range", field: "matter" },
     { kind: "range", field: "deviation" },
+    { kind: "range", field: "matter" },
   ]);
   assert.ok(
     Object.keys(result.masses ?? {}).some((id) => id.includes("sound")),

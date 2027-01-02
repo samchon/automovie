@@ -103,7 +103,7 @@ export function declareRollatorPart(
   };
   const sites: Record<string, IObjectPart.ISite> = {
     seat: aidContact({
-      at: [0, plus(seatY, seatThick), seatZ],
+      at: [0, plus(seatY, seatThick), plus(seatZ, times(0.5, seatDepth))],
       turn: OBJECT_TURNS.TURN_180_Y,
       matter: "plastic",
       on: "seatFold",

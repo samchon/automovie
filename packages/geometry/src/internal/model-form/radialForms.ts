@@ -48,6 +48,7 @@ export function radialForms(
   shape: IAutoMovieModelShapeDome | IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeRing |
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,
   tell: (field: string | readonly (string | number)[], reason: string, value?: number) => void,
+  moments: boolean = true,
 ): IModelForm[] {
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
@@ -83,7 +84,7 @@ export function radialForms(
   );
   const full: boolean = directions.length === segments;
   // Facets that nobody stated only draw the round solid, so its matter is that of the round.
-  const round: boolean = (shape.type === "ellipsoid" || shape.type === "dome"
+  const round: boolean = moments && (shape.type === "ellipsoid" || shape.type === "dome"
     ? shape.latitudes ?? shape.longitudes
     : shape.segments) === undefined;
   /** Half of the angle of one sector, radians. */
@@ -274,7 +275,7 @@ export function radialForms(
             shape.radius,
             y,
           );
-          const bar: IModelForm = betweenForm(a, b, shape.tube, shape.round);
+          const bar: IModelForm = betweenForm(a, b, shape.tube, shape.round, undefined, moments);
           if (!round) {
             result.push(bar);
             continue;
@@ -347,7 +348,7 @@ export function radialForms(
             // Each pole is one point, whichever direction it is written in.
             ...convexForm(rowsOfPoints.flatMap((
               row: IAutoMovieVector3[], j: number,
-            ): IAutoMovieVector3[] => j % rows ? row : [row[0]!])),
+            ): IAutoMovieVector3[] => j % rows ? row : [row[0]!]), moments),
             ...(round && turnedMatter(ball, {
               middle: { x: cosBinary64(angle), y: sinBinary64(angle) },
               half: around * (Math.PI / 360),
@@ -570,7 +571,7 @@ export function radialForms(
     sections?: IModelForm.Ends,
     matter?: ReturnType<typeof turnedMatter>,
   ): void {
-    const cell: IModelForm | null = convexCell(points);
+    const cell: IModelForm | null = convexCell(points, moments);
     if (cell !== null) result.push({ ...cell, ...(sections && { sections }), ...matter });
   }
 

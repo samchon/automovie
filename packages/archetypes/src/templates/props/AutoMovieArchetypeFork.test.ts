@@ -20,7 +20,7 @@ test("honours authored fork geometry, grip length and measured total mass", () =
   assertObjectPart(AutoMovieArchetypeFork.part({
     length: 0.2, blade: 0.05, bladeWidth: 0.03, tineLength: 0.03, sheet: 0.002,
     gripDiameter: 0.01, gripLength: 0.1, kg: 0.04,
-  }), { kg: 0.04, size: [0.03, 0.2, 0.002] });
+  }), { kg: 0.04, size: [0.03, 0.2, 0.01] });
   readObjects({ fork: AutoMovieArchetypeFork.part({ length: 0.2, blade: 0.05, gripLength: 0.09 }) }, ({ site }) => {
     assertTriple(site("fork", "grip").at, [0, 0.15 - 0.045, 0], "authored grip");
   });

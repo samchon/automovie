@@ -31,18 +31,26 @@ test("supports yielding leather strap sheet", () => {
     sheet: { fabric: { bending: 1e-2 }, source: "leather strap" },
   });
   assertObjectPart(part, { kg: AutoMovieArchetypeAccessoryWearable.REFERENCE.mass, tolerance: 2e-3 });
-  assert.ok("strap" in part.uses);
+  const drawn = part.uses.drawn?.part;
+  assert.ok(drawn !== undefined && drawn.type === "assembly" && "strap" in drawn.uses);
 });
 
 test("locates the wear origin below the buckle bar for a round or oval waist", () => {
+  const { buckleWidth, thickness, length } = AutoMovieArchetypeAccessoryWearable.REFERENCE;
   for (const [waist, depth] of [
     [0.25 * Math.PI, 0.25],
     [{ breadth: 0.31, depth: 0.22 }, 0.22],
   ] as const) {
     const buckle = { bar: 1.25, round: 0.5 };
-    readObjects({ belt: AutoMovieArchetypeAccessoryWearable.part({ waist, buckle }) }, ({ site }) => {
-      assertTriple(site("belt", "wear").at, [0.4775, -depth / 2, 0], "part wear");
-      assertTriple(site("belt", "wear").out, [0, 0, 1], "waist axis");
+    readObjects({
+      derived: AutoMovieArchetypeAccessoryWearable.part({ waist, buckle }),
+      stated: AutoMovieArchetypeAccessoryWearable.part({ waist, buckle, length }),
+    }, ({ site }) => {
+      const buckleBarX = site("derived", "buckle").at[0] - 0.5 * buckleWidth + 0.5 * buckle.bar * thickness;
+      assertTriple(site("derived", "wear").at, [buckleBarX, -depth / 2, 0], "waist-derived part wear");
+      assertTriple(site("derived", "wear").out, [0, 0, 1], "waist axis");
+      assertTriple(site("stated", "wear").at, [0.4775, -depth / 2, 0], "reference-length part wear");
+      assertTriple(site("stated", "wear").out, [0, 0, 1], "stated waist axis");
     });
   }
 });

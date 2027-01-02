@@ -172,26 +172,78 @@ test("a single pass with finite pieces keeps both sides when its total duration 
     }
 });
 
-test("the final safe pass keeps the incoming and outgoing pieces distinct", () => {
-  const period = Number.EPSILON / 4;
-  const unsafe = 1 / period;
-  // At this index an increment and a decrement both fail to make progress.
-  assert.equal(unsafe + 1, unsafe);
-  assert.equal(unsafe - 1, unsafe);
-  const count = Number.MAX_SAFE_INTEGER;
-  const curve: IAutoMovieStagedCurve = {
-    kind: "scalar", width: 1, times: Float64Array.of(0, period),
-    coefficients: Float64Array.of(0, 1, 0, 0),
-    repeats: { count, rise: Float64Array.of(0) },
-  };
-  const second = (count - 1) * period;
-  for (const side of ["left", "right"] as const)
-    for (const only of [null, { second, side }]) {
-      const value = new Float64Array(1);
-      const rate = new Float64Array(1);
-      const groups = groupCurves([curve], Int32Array.of(0), value, only);
-      evaluateGroups(groups, second, side, value, rate);
-      assert.equal(value[0], side === "left" ? period : 0);
-      assert.equal(rate[0], 1);
+  test("the final safe pass keeps the incoming and outgoing pieces distinct", () => {
+    const period = Number.EPSILON / 4;
+    const unsafe = 1 / period;
+    // At this index an increment and a decrement both fail to make progress.
+    assert.equal(unsafe + 1, unsafe);
+    assert.equal(unsafe - 1, unsafe);
+    const count = Number.MAX_SAFE_INTEGER;
+    const curve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, period),
+      coefficients: Float64Array.of(0, 1, 0, 0),
+      repeats: { count, rise: Float64Array.of(0) },
+    };
+    const second = (count - 1) * period;
+    for (const side of ["left", "right"] as const)
+      for (const only of [null, { second, side }]) {
+        const value = new Float64Array(1);
+        const rate = new Float64Array(1);
+        const groups = groupCurves([curve], Int32Array.of(0), value, only);
+        evaluateGroups(groups, second, side, value, rate);
+        assert.equal(value[0], side === "left" ? period : 0);
+        assert.equal(rate[0], 1);
+      }
+  });
+
+  test("uniform clocks use checked O(1) arithmetic piece indexing without allocating buckets", (): void => {
+    const count: number = 64;
+    const times: Float64Array = Float64Array.from({ length: count + 1 }, (_, i) => 0.5 + i * 0.25);
+    const coefficients: Float64Array = new Float64Array(4 * count);
+    for (let i: number = 0; i < count; ++i) {
+      coefficients[4 * i] = i * 2;
+      coefficients[4 * i + 1] = 8;
     }
-});
+    const uniformCurve: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times,
+      coefficients,
+    };
+    const still: Float64Array = new Float64Array(1);
+    const groups = groupCurves([uniformCurve], Int32Array.of(0), still);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0]!.bucketStart.length, 0);
+    assert.equal(groups[0]!.invBucketWidth, 0);
+    assert.ok((groups[0]!.invUniformStep ?? 0) > 0);
+
+    let reads: number = 0;
+    const countedTimes: Float64Array = new Proxy(times, {
+      get(target, field) {
+        if (typeof field === "string" && /^\d+$/.test(field)) ++reads;
+        const v = Reflect.get(target, field, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const countedGroup = [{ ...groups[0]!, times: countedTimes }];
+    const value: Float64Array = new Float64Array(1);
+    const rate: Float64Array = new Float64Array(1);
+    for (let i: number = 0; i < count; ++i) {
+      const idx: number = (i * 17) % count;
+      const second: number = 0.5 + idx * 0.25 + 0.1;
+      evaluateGroups(countedGroup, second, "right", value, rate);
+      assert.ok(Math.abs(value[0]! - (idx * 2 + 0.8)) < 1e-12);
+      assert.equal(rate[0], 8);
+    }
+    // 4 knot reads per random seek: t0, endSecond, times[p], times[p + 1].
+    assert.ok(reads <= 4 * count, `expected <= ${4 * count} knot reads, got ${reads}`);
+
+    // Exact boundary check on both left and right sides at interior knots.
+    for (const knot of [1, 16, 32, 63]) {
+      const sec: number = times[knot]!;
+      evaluateGroups(groups, sec, "left", value, rate);
+      assert.ok(Math.abs(value[0]! - knot * 2) < 1e-12);
+      evaluateGroups(groups, sec, "right", value, rate);
+      assert.ok(Math.abs(value[0]! - knot * 2) < 1e-12);
+    }
+  });

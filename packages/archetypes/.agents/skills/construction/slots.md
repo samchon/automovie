@@ -14,7 +14,7 @@ Require a part for every indispensable slot. Leave an optional slot empty when o
 
 ## Preserve the supplied part
 
-Refer to the supplied part's size, count, mass and rolling radius through its public declarations. Drop the dimensions, mass and sites of the replaced part.
+Refer to the supplied part's size, count and rolling radius through its public declarations. Drop the dimensions and sites of the replaced part.
 
 If the parent cannot reference a required measure, [request a public reference](principle.md#missing-capabilities). Never assume a default, copy the measure or ask the caller to repeat it on the parent.
 

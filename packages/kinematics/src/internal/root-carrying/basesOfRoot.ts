@@ -16,14 +16,19 @@ export function basesOfRoot(
     const { statement, bodies, frames } = staging.statements[i]!;
     if (
       statement.type !== "base" ||
-      statement.root === undefined ||
+      (statement.root === undefined && statement.phasePose?.writesRoot !== true) ||
       bodies[0] !== body
     )
       continue;
     any = true;
-    if (statement.root.in !== undefined) {
+    if (statement.root?.in !== undefined) {
       beside ??= new Set();
       for (const one of bodiesRead(staging, frames[0]!)) beside.add(one);
+    }
+    if (statement.phasePose?.support !== undefined) {
+      beside ??= new Set();
+      const supportIdx: number = statement.root?.in !== undefined ? 1 : 0;
+      for (const one of bodiesRead(staging, frames[supportIdx]!)) beside.add(one);
     }
   }
   if (!any) return NO_BASES;

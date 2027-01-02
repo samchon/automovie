@@ -79,7 +79,7 @@ function assertPhysicalRows(surface: Omit<IHumanSurface, "normals">): void {
   for (const [name, ids] of Object.entries(surface.boundaries)) {
     assert.ok(ids.length >= 2, name);
     assert.equal(new Set(ids).size, ids.length, name);
-    const end = surface.openBoundaries.has(name) ? ids.length - 1 : ids.length;
+    const end = surface.openBoundaries.includes(name) ? ids.length - 1 : ids.length;
     for (let i = 0; i < end; ++i) {
       const a = ids[i]!;
       const b = ids[(i + 1) % ids.length]!;
@@ -118,7 +118,7 @@ function assertSharedWebs(surface: Omit<IHumanSurface, "normals">): void {
         const web = rails[name]!;
         const a = rails[`${digits[k - 1]}.root${suffix}`]!;
         const b = rails[`${digits[k]}.root${suffix}`]!;
-        assert.ok(surface.openBoundaries!.has(name), name);
+        assert.ok(surface.openBoundaries!.includes(name), name);
         assert.equal(web.length, 5);
         assert.ok(outer.has(web[0]!) && outer.has(web.at(-1)!), name);
         assert.ok(follows(a, web, 1) && follows(b, web, -1), name);
@@ -385,7 +385,7 @@ describe("buildSharedHumanSurface", (): void => {
               surface.positions[3 * v + 2]!], air);
             return AutoMovieGeometrySolidVector.sub(p, AutoMovieGeometrySolidVector.scale(axis, AutoMovieGeometrySolidVector.dot(p, axis)));
           };
-          assert.ok(path.length >= 12 && !surface.openBoundaries!.has(name + suffix));
+          assert.ok(path.length >= 12 && !surface.openBoundaries!.includes(name + suffix));
           let turn = 0;
           let sweep = 0;
           for (let k = 0; k < path.length; ++k) {
@@ -405,10 +405,10 @@ describe("buildSharedHumanSurface", (): void => {
       for (const name of ["wrist", "calf", "knee", "thigh", "ankle", "ankleTape", "heel", "axilla", "palm", "ball"]) {
         for (const suffix of ["", ".right"]) {
           assert.ok(rails[name + suffix], name);
-          assert.ok(!surface.openBoundaries!.has(name + suffix), name);
+          assert.ok(!surface.openBoundaries!.includes(name + suffix), name);
         }
       }
-      assert.ok(surface.openBoundaries!.has("floor"));
+      assert.ok(surface.openBoundaries!.includes("floor"));
       for (const name of ["lip", "slit"]) {
         const upper = rails[`${name}.upper`]!;
         const lower = rails[`${name}.lower`]!;
@@ -434,7 +434,7 @@ describe("buildSharedHumanSurface", (): void => {
         for (const suffix of ["", ".right"]) {
           const path = (part: string): Int32Array => {
             const key = `${name}.${part}${suffix}`;
-            assert.ok(surface.openBoundaries!.has(key), key);
+            assert.ok(surface.openBoundaries!.includes(key), key);
             return rails[key]!;
           };
           const bed = path("bed");
@@ -750,7 +750,7 @@ describe("buildSharedHumanSurface", (): void => {
     for (const [name, row] of Object.entries(direct.boundaries!)) {
       const refined = limit.boundaries![name]!;
       assert.deepEqual(refined.filter((v) => v < direct.owners.length), row, name);
-      if (direct.openBoundaries!.has(name)) {
+      if (direct.openBoundaries!.includes(name)) {
         assert.equal(refined[0], row[0], name);
         assert.equal(refined.at(-1), row.at(-1), name);
       }

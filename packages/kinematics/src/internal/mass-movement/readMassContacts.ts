@@ -2,25 +2,31 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IMovementSource } from "./IMovementSource";
-import { prepareContactInputs } from "./prepareContactInputs";
-import { preparePhaseContacts } from "./preparePhaseContacts";
 
 /**
- * Turn each relation of a phase between the bodies and something else into a contact.
- *
- * Two sides that do not lie on each other still press as their relation states it, at the place of
- * the borne side. A contact of which nobody knows how it goes stays where it was read. A relation
- * that has no bearing side, or a side without a place, gives none. Each of them is told.
+ * Reject excluded mass-contact bearing and axle-force reading in Kinematics without weighing links.
  */
 export function readMassContacts(
-  props: AutoMovieKinematicsContactReading.IProps,
-  lookup?: IMovementSource["lookup"],
+  _props: AutoMovieKinematicsContactReading.IProps,
+  _lookup?: IMovementSource["lookup"],
 ): IAutoMovieStagingResult<
   readonly AutoMovieKinematicsMassMovement.IContact[],
   readonly AutoMovieKinematicsMassMovement.IContact[]
 > {
-  const inputs = prepareContactInputs(props);
-  if (lookup) inputs.lookup = lookup;
-  return preparePhaseContacts(props, undefined, true, inputs).readAt(props.second, props.side);
+  return {
+    success: false,
+    value: [],
+    errors: [
+      stagedFinding("AutoMovieKinematicsContactReading.read", {
+        kind: "uncalculated",
+        segments: [],
+        value: null,
+        expected: "Pure kinematic geometry without mass-contact bearing",
+        reason: "Mass-contact bearing, friction-cone, and axle-force calculations are excluded from Kinematics.",
+        fix: "Author contacts and attachments as geometric relations without mass-bearing loads.",
+      }),
+    ],
+  };
 }

@@ -22,9 +22,9 @@ type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
 
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
-const STEEL_DRUM_DIAMETER = 22.5 * 0.0254;
-const KEG_DIAMETER = 0.5 * (0.379 + 0.383);
-const KEG_HEIGHT = 0.5 * (0.597 + 0.603);
+const STEEL_DRUM_DIAMETER = 0.5715;
+const KEG_DIAMETER = 0.381;
+const KEG_HEIGHT = 0.6;
 /** Reference empty mass of a keg, kilograms. */
 const KEG_REFERENCE_MASS = 12;
 
@@ -213,7 +213,7 @@ export function declareBarrelPart(params: AutoMovieArchetypeBarrel.IPartParams =
 
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
 
-  const fixed: Partial<Record<"diameter" | "height" | "wall" | "mass" | "load", number>> = {};
+  const fixed: Partial<Record<"diameter" | "height" | "wall" | "mass" | "load" | "contentsDepth", number>> = {};
   if (useModel) {
     fixed.diameter = typeof stated.diameter === "number" ? stated.diameter : stockDiameter;
     fixed.wall = typeof stated.wall === "number" ? stated.wall : stockWall;
@@ -223,11 +223,15 @@ export function declareBarrelPart(params: AutoMovieArchetypeBarrel.IPartParams =
   const hasLoad = contents !== undefined;
   const wallNum = typeof stated.wall === "number" ? stated.wall : stockWall;
   const depthNum = typeof contents?.depth === "number" ? contents.depth : undefined;
+  if (depthNum !== undefined) {
+    fixed.contentsDepth = depthNum;
+    if (fixed.wall === undefined) fixed.wall = wallNum;
+  }
   const heightConstraint = depthNum !== undefined && (useModel || typeof stated.height === "number")
     ? [
-        AutoMovieArchetypeDraw.constraint({
-          terms: { height: 1 },
-          minimum: depthNum + 2 * wallNum,
+        AutoMovieArchetypeDraw.constraint<"height" | "wall" | "contentsDepth">({
+          terms: { height: 1, wall: -2, contentsDepth: -1 },
+          minimum: 0,
           reason: "The contents stand between the two heads.",
         }),
       ]
@@ -245,9 +249,9 @@ export function declareBarrelPart(params: AutoMovieArchetypeBarrel.IPartParams =
   if (hasLoad) fixed.load = contents.mass;
 
   const drumDraw = useModel
-    ? AutoMovieArchetypeDraw.draw<"diameter" | "height" | "wall" | "mass" | "load">({
+    ? AutoMovieArchetypeDraw.draw<"diameter" | "height" | "wall" | "mass" | "load" | "contentsDepth">({
         family: "steelDrum",
-        units: { diameter: "m", height: "m", wall: "m", mass: "kg", load: "kg" },
+        units: { diameter: "m", height: "m", wall: "m", mass: "kg", load: "kg", contentsDepth: "m" },
         fixed,
         ...(hasLoad ? { limits: loadLimits } : {}),
         ...(heightConstraint.length === 0 ? {} : { constraints: heightConstraint }),
@@ -266,11 +270,12 @@ export function declareBarrelPart(params: AutoMovieArchetypeBarrel.IPartParams =
         },
       })
     : hasLoad || heightConstraint.length > 0
-      ? AutoMovieArchetypeDraw.draw<"height" | "load">({
+      ? AutoMovieArchetypeDraw.draw<"height" | "wall" | "contentsDepth" | "load">({
           family: kind,
-          units: { height: "m", load: "kg" },
+          units: { height: "m", wall: "m", contentsDepth: "m", load: "kg" },
           fixed: {
             ...(typeof stated.height === "number" ? { height: stated.height } : {}),
+            ...(depthNum === undefined ? {} : { wall: wallNum, contentsDepth: depthNum }),
             ...(hasLoad ? { load: contents.mass } : {}),
           },
           ...(hasLoad ? { limits: loadLimits } : {}),

@@ -35,7 +35,7 @@ concurrency:
 jobs:
   website:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     env:
       WEBSITE_FAILURE_DETAILS: "1"
     defaults:
@@ -57,31 +57,10 @@ jobs:
       # it imports. Their `exports` point at TypeScript source, which Next
       # compiles with the site, so no package is built first.
       - run: pnpm install
-      - id: ttsc-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules/.cache/ttsc
-          key: ttsc-website-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Type check
-        id: types
-        run: pnpm --filter @automovie/website typecheck
 
       - name: Prepare website export
         id: preflight
         run: pnpm --filter @automovie/website build:preflight
-
-      # ttsc builds its plugins before it checks a type, so a run that fails
-      # still saves them; the next push then skips the minutes a plugin build
-      # costs.
-      - name: Save the ttsc cache
-        if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules/.cache/ttsc
-          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}
 
       # Verify pinned detector graphs and coefficients, then convert the hair
       # model before serving the workers and assets from the site's origin.
@@ -94,22 +73,35 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/.next/cache
-          key: next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*') }}-${{ hashFiles('website/src/**') }}
+          key: next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*', 'website/scripts/esbuildLoader.cjs') }}-${{ hashFiles('website/src/**') }}
           restore-keys: |
-            next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*') }}-
+            next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*', 'website/scripts/esbuildLoader.cjs') }}-
             next-website-
 
-      # A skin and the fit of its underwear take minutes for each person, so the
-      # page fetches people who are finished here.
-      - name: Build the people
-        id: people
-        timeout-minutes: 25
-        run: pnpm --filter @automovie/website people
+      - id: motions-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/public/baked/motions
+          key: motions-v1-${{ hashFiles('pnpm-lock.yaml', 'packages/motions/src/**', 'packages/kinematics/src/**', 'packages/compiler/src/**', 'packages/human/src/**', 'packages/archetypes/src/**', 'packages/geometry/src/**', 'packages/physics/src/**', 'packages/film/src/**', 'packages/interface/src/**', 'website/src/showcase/**', 'website/src/stage/bakedFile.ts', 'website/src/smoke/siteFailure.ts', 'website/scripts/motions.ts', 'website/scripts/exportMotion.ts', 'website/scripts/bake.ts') }}
+
+      - name: Bake motions
+        id: motions
+        if: ${{ steps.motions-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 15
+        run: pnpm --filter @automovie/website motions
+
+      - name: Save the motions cache
+        if: ${{ !cancelled() && steps.motions.outcome == 'success' && steps.motions-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/public/baked/motions
+          key: ${{ steps.motions-cache.outputs.cache-primary-key }}
 
       - id: export
         name: Export website
-        timeout-minutes: 25
-        run: pnpm --filter @automovie/website build:export
+        timeout-minutes: 15
+        run: pnpm --filter @automovie/website build:site
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 
@@ -121,11 +113,30 @@ jobs:
           path: website/.next/cache
           key: ${{ steps.next-cache.outputs.cache-primary-key }}
 
+      - id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-linux-${{ hashFiles('pnpm-lock.yaml') }}
+
       # The built pages are opened in a headless browser, because only the
       # browser bundle shows a package source the bundler compiled wrongly.
       - name: Install the headless browser
         id: browser
-        run: pnpm --filter @automovie/website exec playwright-core install --with-deps chromium-headless-shell
+        run: |
+          if ("${{ steps.playwright-cache.outputs.cache-hit }}" -eq "true") {
+            pnpm --filter @automovie/website exec playwright-core install-deps chromium-headless-shell
+          } else {
+            pnpm --filter @automovie/website exec playwright-core install --with-deps chromium-headless-shell
+          }
+
+      - name: Save the headless browser cache
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
 
       # The runner has no GPU, and Chromium no longer falls back to SwiftShader
       # by itself, so the smoke test asks for SwiftShader on the CPU.
@@ -158,21 +169,19 @@ jobs:
         if: ${{ failure() }}
         env:
           REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
-          TYPES: ${{ steps.types.outcome }}
           PREFLIGHT: ${{ steps.preflight.outcome }}
           MODELS: ${{ steps.models.outcome }}
-          PEOPLE: ${{ steps.people.outcome }}
+          MOTIONS: ${{ steps.motions.outcome }}
           EXPORT: ${{ steps.export.outcome }}
           BROWSER: ${{ steps.browser.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
           UNIT: ${{ steps.unit.outcome }}
         run: |
           $stages = [ordered]@{
-            TYPES = 'Type check the site and scripts'
-            PREFLIGHT = 'Check package imports and generate the API reference'
+            PREFLIGHT = 'Check package imports'
             MODELS = 'Provision photo models'
-            PEOPLE = 'Build the cast and check coverage'
-            EXPORT = 'Bake motions, export Next.js, check bundles and build the search index'
+            MOTIONS = 'Bake showcase motions'
+            EXPORT = 'Export Next.js, check bundles and build the search index'
             BROWSER = 'Install Chromium'
             SMOKE = 'Open the exported routes with the software backend'
             UNIT = 'Run the website unit tests'

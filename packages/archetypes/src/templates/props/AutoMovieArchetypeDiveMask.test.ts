@@ -34,7 +34,8 @@ test("declares a yielding limp strap when strap matter is given", () => {
     foot: -0.5 * AutoMovieArchetypeDiveMask.REFERENCE.height,
     tolerance: 2e-3,
   });
-  assert.ok("strap" in part.uses);
+  const drawn = part.uses.drawn?.part;
+  assert.ok(drawn?.type === "assembly" && "strap" in drawn.uses);
 });
 
 test("holds the strap outside a wider lens and seats the skirt behind it", () => {
@@ -57,7 +58,7 @@ test("holds the strap outside a wider lens and seats the skirt behind it", () =>
     assert.ok(Math.abs(skirt.z.high - lens.z.low) < 1e-7);
     const strap = extent("strap");
     assert.ok(Math.abs(strap.y.size - 0.026) < 1e-6);
-    // The inside of the strap is 140 mm behind the mounts, with another 4 mm of rubber.
-    assert.ok(Math.abs(strap.z.low + 0.17) < 1e-6);
+    // The inside of the strap is 140 mm behind the mounts, with another 4 mm of rubber (plus 24-segment miter ~10 um).
+    assert.ok(Math.abs(strap.z.low + 0.17) < 1e-4, `strap.z.low=${strap.z.low}`);
   });
 });

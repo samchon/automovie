@@ -30,12 +30,16 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
-const scaled = (f: number, v: PartMeasure): PartMeasure =>
+const scaled = (f: PartMeasure, v: PartMeasure): PartMeasure =>
   f === 0 ? 0 : AutoMovieArchetypeMeasure.product([f, v]);
-const unit = (v: readonly [number, number, number]): Bind<IAutoMovieVector3> => {
+const unit = (v: readonly [PartMeasure, PartMeasure, PartMeasure]): Bind<IAutoMovieVector3> => {
   if (v[0] === 0 && v[1] === 0 && v[2] === 0) return { x: 0, y: 0, z: -1 };
   const len = AutoMovieArchetypeMeasure.sqrt(
-    AutoMovieArchetypeMeasure.sum([v[0] * v[0], v[1] * v[1], v[2] * v[2]]),
+    AutoMovieArchetypeMeasure.sum([
+      AutoMovieArchetypeMeasure.product([v[0], v[0]]),
+      AutoMovieArchetypeMeasure.product([v[1], v[1]]),
+      AutoMovieArchetypeMeasure.product([v[2], v[2]]),
+    ]),
   );
   return {
     x: v[0] === 0 ? 0 : AutoMovieArchetypeMeasure.ratio(v[0], len),
@@ -110,13 +114,13 @@ export function declareMyriapodBuildPart(
         shape: {
           type: "strut",
           radius: segR,
-          from: { part: null, offset: { x: 0, y: 0, z: scaled(-made.radius, segLen) } },
-          to: { part: null, offset: { x: 0, y: 0, z: scaled(made.radius - 1, segLen) } },
+          from: { part: null, offset: { x: 0, y: 0, z: AutoMovieArchetypeMeasure.product([-1, made.radius, segLen]) } },
+          to: { part: null, offset: { x: 0, y: 0, z: scaled(AutoMovieArchetypeMeasure.difference(made.radius, 1), segLen) } },
           round: true,
         },
         material,
         color: colors.body,
-        weight: { type: "allocated", share: 0.7 / made.segments },
+        weight: { type: "allocated", share: AutoMovieArchetypeMeasure.ratio(0.7, made.segments) },
       },
       ports: {},
       ...(i === 1 && input.drawing !== undefined ? { drawing: input.drawing } : {}),
@@ -153,11 +157,13 @@ export function declareMyriapodBuildPart(
   ): void => {
     const r0 = pts[0]!;
     const tip = pts.at(-1)!;
-    const lx = r0[2] - tip[2];
-    const lz = tip[0] - r0[0];
+    const lx: PartMeasure = AutoMovieArchetypeMeasure.difference(r0[2], tip[2]);
+    const lz: PartMeasure = AutoMovieArchetypeMeasure.difference(tip[0], r0[0]);
     for (const [side, sign] of SIDES) {
       const id = `${side}${idBase}`;
-      const lateral = lx === 0 && lz === 0 ? { x: -1, y: 0, z: 0 } : unit([lx, 0, sign * lz]);
+      const lateral = r0[2] === tip[2] && tip[0] === r0[0]
+        ? { x: -1, y: 0, z: 0 }
+        : unit([lx, 0, AutoMovieArchetypeMeasure.product([sign, lz])]);
       let prevUse = ownerBody;
       let prevPt: readonly [number, number, number] = [0, ownerYOffset, 0];
       for (let b = 0; b < pts.length - 1; b += 1) {
@@ -168,14 +174,14 @@ export function declareMyriapodBuildPart(
         const joinKey = `${id}Joint${b + 1}`;
         const lim = jointsCfg[b] ?? {};
         const rel = [
-          scaled(sign * (p0[0] - prevPt[0]), segLen),
-          scaled(p0[1] - prevPt[1], segLen),
-          scaled(p0[2] - prevPt[2], segLen),
+          AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.difference(p0[0], prevPt[0]), segLen]),
+          scaled(AutoMovieArchetypeMeasure.difference(p0[1], prevPt[1]), segLen),
+          scaled(AutoMovieArchetypeMeasure.difference(p0[2], prevPt[2]), segLen),
         ] as const;
         const vec = [
-          scaled(sign * (p1[0] - p0[0]), segLen),
-          scaled(p1[1] - p0[1], segLen),
-          scaled(p1[2] - p0[2], segLen),
+          AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.difference(p1[0], p0[0]), segLen]),
+          scaled(AutoMovieArchetypeMeasure.difference(p1[1], p0[1]), segLen),
+          scaled(AutoMovieArchetypeMeasure.difference(p1[2], p0[2]), segLen),
         ] as const;
         addPort(prevUse, `${joinKey}_from`, AutoMovieArchetypeLocalFrame.quaternion(rel, IDENTITY_Q), "support");
         addPort(boneKey, "base", AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], IDENTITY_Q), "base");
@@ -190,7 +196,7 @@ export function declareMyriapodBuildPart(
             },
             material,
             color: colors.limbs,
-            weight: { type: "allocated", share: 0.3 / (made.segments * 4) },
+            weight: { type: "allocated", share: AutoMovieArchetypeMeasure.ratio(0.3, AutoMovieArchetypeMeasure.product([made.segments, 4])) },
           },
           ports: {},
           ...(isFoot && isLast
@@ -210,7 +216,11 @@ export function declareMyriapodBuildPart(
           AutoMovieArchetypePart.ref(prevUse, `${joinKey}_from`),
           AutoMovieArchetypePart.ref(boneKey, "base"),
           {
-            axis: unit([sign * (p1[0] - p0[0]), p1[1] - p0[1], p1[2] - p0[2]]),
+            axis: unit([
+              AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.difference(p1[0], p0[0])]),
+              AutoMovieArchetypeMeasure.difference(p1[1], p0[1]),
+              AutoMovieArchetypeMeasure.difference(p1[2], p0[2]),
+            ]),
             side: lateral,
             x: rangeFreedom(lim.flexion, false),
             y: rangeFreedom(lim.abduction, sign < 0),

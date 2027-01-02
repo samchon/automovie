@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypePotLid.part` forwards its arguments to `src/internal/templates/cookingpot/declarePotLidPart.ts#declarePotLidPart`. The public call in `src/internal/templates/cooking-vessel/declareCookingPotPart.ts#declareCookingPotPart` uses this operation directly. The pot can supply its own lid. The default lid combines the selected diameter and wall with saucepan build defaults for lip and knob. Symbolic measure expressions retain the seat slack. Only explicit kilograms request an allocated total. Geometry and Physics evaluate fit and mass.
+`AutoMovieArchetypePotLid.part` delegates to `src/internal/templates/cookingpot/declarePotLidPart.ts#declarePotLidPart`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. All `COOKING_POT_LID_BUILD` fields including `build.plate` default the lid thickness symbolically without conflicting local constants, with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions and assemblies; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints if any; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true

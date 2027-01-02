@@ -68,8 +68,9 @@ export namespace AutoMovieMotionTravel {
     readonly marks: readonly [IStay] | readonly [IMark, IMark, ...IMark[]] | null;
 
     /**
-     * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it
-     * also banks and pitches so that weight and turning press straight into its floor.
+     * `keyed`, its attitude is that of the marks (including explicit bank/roll and pitch).
+     * `along`, it looks along the way with `+Y` upright (`leans` is a deprecated alias for `along`,
+     * as animation never computes gravity-derived bank angles).
      * A keyed attitude gives turns and turning speeds at moments of their own, in the
      * frame at the begin, even when the way needs only two places.
      */
@@ -101,6 +102,9 @@ export namespace AutoMovieMotionTravel {
 
     /** Metres per second there. Absent, it follows from the neighbours. */
     readonly velocity?: IAutoMovieStagingVector3;
+
+    /** Degrees per second turning speed there, for `faces: "keyed"`. Absent, it follows from the neighbours. */
+    readonly rate?: IAutoMovieStagingVector3;
   }
 
   /** A single place is held from the beginning, without a departure velocity. */
@@ -215,13 +219,13 @@ export namespace AutoMovieMotionTravel {
         const fixed = staying || (
           typeof yaw === "number" && typeof pitch === "number" && typeof roll === "number" &&
           stations.every(([, mark]) =>
-            (mark.yaw ?? 0) === yaw && (mark.pitch ?? 0) === pitch && (mark.roll ?? 0) === roll)
+            (mark.yaw ?? 0) === yaw && (mark.pitch ?? 0) === pitch && (mark.roll ?? 0) === roll && mark.rate === undefined)
         );
         return {
           type: "keyed",
           keys: fixed
             ? [{ at: when, rotation: leaning({ yaw, pitch, roll }) }]
-            : stations.map(([moment, mark]) => ({ at: moment, rotation: leaning(mark) })),
+            : stations.map(([moment, mark]) => stated({ at: moment, rotation: leaning(mark), rate: mark.rate })),
         };
       };
       return {
@@ -243,7 +247,7 @@ export namespace AutoMovieMotionTravel {
                 : stated({ place: ORIGIN, shift: displacement(mark), at: when, velocity: mark.velocity })),
               attitude: typeof faces === "object" ? faces : faces === "keyed"
                 ? keyed()
-                : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
+                : { type: "along" as const, axis: AHEAD, upright: UP },
             },
           })]),
           ...(rolls === undefined ? [] : rolling(location, rolls, end)),

@@ -20,6 +20,9 @@ Use the first suitable weight source.
 
 ## Attachments
 
-- Fit a rigid attachment once at rest and move it with its part. Never skin it.
+- Fit a permanent rigid attachment once at rest and move it with its part. Never skin it.
+- For a temporary attachment, identify the two sites, local offset, allowed axes and interval. Reach the specified position and orientation at acquisition. If no alignment is specified, retain the incoming world pose in the new anchor's local frame.
+- Follow the moving anchor throughout the hold. Use one trajectory for a shared prop and bring each hand to its own grip. Transfer ownership at the named cue without a world-space jump.
+- Start departure from the outgoing pose and carry its velocity into the blend unless the author states a break. Check both sides of each switch, including an interrupted hold.
 - Attach what follows the skin to a triangle, never a vertex number. Report a missing triangle without substituting another.
 - After a mesh changes, check its weights and refit its attachments.

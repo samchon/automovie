@@ -7,7 +7,6 @@ import { pinSurface } from "../surface-touch/pinSurface";
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
 import { addBodyEnds } from "./addBodyEnds";
-import { addMassEnds } from "./addMassEnds";
 import { solidLinks } from "./solidLinks";
 
 /**
@@ -30,11 +29,8 @@ export function addFrameEnds(
 
   function add(one: IAutoMovieResolvedFrame): void {
     if (one.type === "loose") {
-      loose.add(one.body);
       const carried = pinSurface(staging, one);
       if (carried.type === "fixed") source.ends.push({ body: one.body, link: carried.link, target });
-      // Loose points are read in world space. The other end still has a
-      // complete chain of movable links even when there is no second link.
       source.world = true;
       return;
     }
@@ -76,7 +72,6 @@ export function addFrameEnds(
           addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), target);
         break;
       case "mass":
-        addMassEnds(staging, masses, source, bodies, target);
         break;
     }
   }

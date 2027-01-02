@@ -3,9 +3,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedFrame,
   IAutoMovieStagedCurve,
-  IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
   IAutoMovieVector3,
@@ -118,7 +116,7 @@ describe("Following frames of a motion", (): void => {
   test("the speed of each kind of frame is the slope of its place and attitude", (): void => {
     const rigs = [BALL_AND_SLIDE_RIG, BALL_AND_SLIDE_RIG, BALL_AND_SLIDE_RIG, BALL_AND_SLIDE_RIG];
     const reader = follow(
-      carryMotion(5, rigs), on(2, "shade"), beside(on(3, "arm"), { x: 0.3, y: -0.2, z: 0.4 }, TILTED), { type: "mass", bodies: ["body-0", "body-3"] },
+      carryMotion(5, rigs), on(2, "shade"), beside(on(3, "arm"), { x: 0.3, y: -0.2, z: 0.4 }, TILTED),
       { type: "between", members: [{ frame: on(1), weight: 2 }, { frame: beside(on(1), { x: 0.4, y: 0, z: 0 }, TILTED), weight: 1 }] },
       { type: "aimed", from: on(0, "arm"), axis: { x: 0, y: 0, z: 1 }, toward: beside(on(1, "shade"), { x: 0, y: 4, z: 0 }) },
       { type: "aimed", from: on(3), axis: { x: 1, y: 0, z: 0 }, toward: beside({ type: "world" }, { x: 9, y: 1, z: 2 }), upright: { axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 1, z: 0 } } },
@@ -188,100 +186,22 @@ describe("Following frames of a motion", (): void => {
     assert.deepEqual([errors[0]?.kind, errors[0]?.segments, errors[0]?.value], ["reference", ["frames", 1], 0]);
   });
 
-  test("a common mass has with it what the body carries, while it carries it", (): void => {
-    const base: IAutoMovieStagedMotion = carryMotion(3, [EXCAVATOR_RIG, FOUR_LEGGED_RIG, TWO_LEGGED_RIG, BALL_AND_SLIDE_RIG]);
-    const fixed = (body: number): IAutoMovieResolvedFrame => ({ type: "fixed", body, link: 0, site: -1, transform: { position: NONE, rotation: UPRIGHT } });
-    const motion: IAutoMovieStagedMotion = { ...base, relations: [{ ...base.relations[0]!, a: fixed(0), b: fixed(3) }] };
-    const [reader, player] = [follow(motion, { type: "mass", bodies: ["body-0"] }), whole(motion)];
-    const centre = (second: number, bodies: readonly number[]): IAutoMovieVector3 => {
-      let [total, sum] = [0, NONE];
-      for (const number of bodies) {
-        const body = player.read({ second }).bodies[number]!;
-        assert.ok(body.type === "present");
-        const { rig } = motion.bodies[number]!;
-        rig.links.forEach(({ id }, link) => {
-          const mass = rig.rig.links.find((one) => one.id === id)!.mass!;
-          const { position, rotation } = linkOf(body.frames, link);
-          sum = AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, mass.centre)), mass.mass);
-          total += mass.mass;
-        });
-      }
-      return AutoMovieGeometryVector3.scale(sum, 1 / total);
-    };
-    // The relation holds from 0.5 to 2.5 s.
-    for (const second of [0.2, 2.5, 2.9]) near(reader.read({ second })[0]!.at.position, centre(second, [0]), 1e-12);
-    for (const second of [0.5, 1.4, 2.4]) near(reader.read({ second })[0]!.at.position, centre(second, [0, 3]), 1e-12);
-  });
-
   const banner = (seed: number): IAutoMovieStagedMotion => carryMotion(seed, [EXCAVATOR_RIG, CLOTHED_RIG, GROUND_RIG, GROUND_RIG]);
-  /** Where the sites of the banner lie in the axes in which its loose parts are stated. */
-  const SITES: readonly (readonly [string, IAutoMovieVector3])[] = [["spot", { x: 0.5, y: 0.25, z: 0.5 }], ["patch", { x: 0.375, y: 0.0625, z: 0.125 }], ["knot", { x: 0, y: -0.2, z: 0 }]];
 
-  test("a cloth that rides on a link moves its sites as the link would", (): void => {
-    const motion: IAutoMovieStagedMotion = drapeBody(banner(2), 1, (place) => ({ place, speed: NONE }), 1);
-    const reader = follow(motion, ...SITES.flatMap(([id, place]) => [beside(on(1, id), { x: 0.2, y: 0.1, z: -0.3 }, TILTED), beside(on(1, "pole"), AutoMovieGeometryVector3.add(place, { x: 0.2, y: 0.1, z: -0.3 }), TILTED), on(1, id), beside(on(1, "pole"), place)]));
-    for (const second of SECONDS) {
-      const found = reader.read({ second });
-      SITES.forEach(([id], index) => {
-        const [moved, wanted, site, place] = [0, 1, 2, 3].map((one) => found[4 * index + one]!);
-        near(site!.at.position, place!.at.position, 1e-6);
-        near(site!.velocity.linear, place!.velocity.linear, 1e-5);
-        if (id === "knot") return;
-        near(moved!.at.position, wanted!.at.position, 1e-6);
-        near(turnOf(wanted!.at.rotation, moved!.at.rotation), NONE, 1e-4);
-        near(moved!.velocity.linear, wanted!.velocity.linear, 1e-4);
-        near(moved!.velocity.angular, wanted!.velocity.angular, 1e-2);
-      });
-      // A cord tells its direction and nothing of its twist: `-Y` of its site lies along it.
-      const [knot, pole] = [found[10]!, found[11]!];
-      near(AutoMovieGeometryQuaternion.rotateVector(knot.at.rotation, { x: 0, y: -1, z: 0 }), AutoMovieGeometryQuaternion.rotateVector(pole.at.rotation, { x: 0, y: -1, z: 0 }), 1e-6);
-    }
-  });
-
-  test("a cloth in the world has its own place, and its sites the slopes of theirs", (): void => {
-    const move = ({ x, y, z }: IAutoMovieVector3, second: number) => ({
-      place: { x: x + 0.3 * second * second, y: y + second * (1 + 0.2 * x), z: z - 0.1 * second * second * second + 0.1 * y * second },
-      speed: { x: 0.6 * second, y: 1 + 0.2 * x, z: -0.3 * second * second + 0.1 * y },
+  test("mass and loose point-cloud frames report unsupported findings", (): void => {
+    const base: IAutoMovieStagedMotion = carryMotion(3, [EXCAVATOR_RIG, FOUR_LEGGED_RIG, TWO_LEGGED_RIG, BALL_AND_SLIDE_RIG]);
+    const massPrepared = AutoMovieKinematicsFramePlaying.prepare({
+      motion: base, tolerance: 1e-3, frames: [{ type: "mass", bodies: ["body-0"] }],
     });
-    const motion: IAutoMovieStagedMotion = drapeBody(banner(6), 1, move);
-    const reader = follow(motion, ...SITES.map(([id]) => on(1, id)));
-    const h: number = 1e-3;
-    for (const second of SECONDS) {
-      const [before, at, after] = [second - h, second, second + h].map((one) => reader.read({ second: one }));
-      SITES.forEach(([, rest], index) => {
-        const { place, speed } = move(rest, second);
-        const found = at![index]!;
-        near(found.at.position, place, 1e-6);
-        near(found.velocity.linear, speed, 1e-5);
-        near(found.velocity.angular, AutoMovieGeometryVector3.scale(turnOf(before![index]!.at.rotation, after![index]!.at.rotation), 1 / (2 * h)), 0.1 + 1e-3 * AutoMovieGeometryVector3.length(found.velocity.angular));
-      });
-    }
-  });
+    assert.equal(massPrepared.success, false);
+    if (!massPrepared.success) assert.equal(massPrepared.errors[0]?.kind, "unsupported");
 
-  test("a site stays with one half of a cloth that is cut through it", (): void => {
-    const base: IAutoMovieStagedMotion = drapeBody(banner(8), 1, (place) => ({ place, speed: NONE }));
-    const [cloth, rope] = base.bodies[1]!.loose as readonly [IAutoMovieStagedLoose, IAutoMovieStagedLoose];
-    // From 1.5 s on the cloth is parted along the line from point 0 over its middle to point 2, and both halves go apart.
-    const origins: readonly number[] = [0, 1, 2, 3, 4, 0, 2, 4];
-    const side = (point: number): number => (point === 3 || point > 4 ? 1 : -1);
-    const states = [0, 1].flatMap((step) => origins.map((point, at) => ({ place: AutoMovieGeometryVector3.add({ x: cloth.places[3 * point]!, y: cloth.places[3 * point + 1]!, z: cloth.places[3 * point + 2]! }, { x: 0, y: 0, z: 1.5 * step * side(at) }), speed: { x: 0, y: 0, z: side(at) } })));
-    const flat = (points: readonly IAutoMovieVector3[]): Float32Array => Float32Array.from(points.flatMap(({ x, y, z }) => [x, y, z]));
-    const parted: IAutoMovieStagedLoose = {
-      ...cloth, interval: { start: 1.5, end: 3 }, step: 1.5, points: 8, cells: Uint32Array.of(0, 1, 4, 1, 2, 4, 6, 3, 7, 3, 5, 7),
-      from: { points: Uint32Array.from(origins.flatMap((point) => [point, point, point])), weights: Float64Array.from(origins.flatMap(() => [1, 0, 0])) },
-      places: flat(states.map(({ place }) => place)), speeds: flat(states.map(({ speed }) => speed)),
-    };
-    const motion: IAutoMovieStagedMotion = {
-      ...base, bodies: base.bodies.map((body, number) => (number === 1 ? { ...body, loose: [{ ...cloth, interval: { start: 0, end: 1.5 } }, parted, rope] } : body)),
-    };
-    const reader = follow(motion, on(1, "spot"), on(1, "patch"));
-    for (const [index, [, rest]] of SITES.slice(0, 2).entries()) {
-      near(reader.read({ second: 1.5, side: "left" })[index]!.at.position, rest, 1e-6);
-      near(reader.read({ second: 1.5 })[index]!.at.position, rest, 1e-6);
-      near(reader.read({ second: 2.1 })[index]!.at.position, AutoMovieGeometryVector3.add(rest, { x: 0, y: 0, z: -0.6 }), 1e-6);
-      near(reader.read({ second: 2.1 })[index]!.velocity.linear, { x: 0, y: 0, z: -1 }, 1e-6);
-      near(turnOf(UPRIGHT, reader.read({ second: 2.1 })[index]!.at.rotation), NONE, 1e-4);
-    }
+    const clothMotion: IAutoMovieStagedMotion = drapeBody(banner(2), 1, (place) => ({ place, speed: NONE }), 1);
+    const loosePrepared = AutoMovieKinematicsFramePlaying.prepare({
+      motion: clothMotion, tolerance: 1e-3, frames: [on(1, "spot")],
+    });
+    assert.equal(loosePrepared.success, false);
+    if (!loosePrepared.success) assert.equal(loosePrepared.errors[0]?.kind, "unsupported");
   });
 
   test("a lamp follows the middle of a plank that is driven past it", (): void => {
@@ -316,8 +236,8 @@ describe("Following frames of a motion", (): void => {
   });
 
   test("seconds in any order, in one batch and from two readers give the same bits", (): void => {
-    const motion: IAutoMovieStagedMotion = drapeBody(banner(3), 1, (place) => ({ place, speed: NONE }), 0);
-    const frames: readonly IAutoMovieFrameReference[] = [on(1, "spot"), on(3), on(3), { type: "aimed", from: on(0), axis: { x: 1, y: 0, z: 0 }, toward: on(1, "patch") }];
+    const motion: IAutoMovieStagedMotion = banner(3);
+    const frames: readonly IAutoMovieFrameReference[] = [on(1, "pole"), on(3), on(3), { type: "aimed", from: on(0), axis: { x: 1, y: 0, z: 0 }, toward: on(2) }];
     const requests = Array.from({ length: 40 }, (_, index) => ({ second: ((index * 23) % 41) / 13, side: index % 3 ? ("right" as const) : ("left" as const) }));
     const [ahead, back] = [follow(motion, ...frames), follow(motion, ...frames)];
     const first = requests.map((request) => ahead.read(request));

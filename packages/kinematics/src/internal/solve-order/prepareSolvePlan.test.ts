@@ -1,34 +1,24 @@
 import type { IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
-import { AutoMoviePhysicsImpact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
-import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
-import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
-import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { replayLoads } from "../leg-solving/replayLoads";
-import { massAt } from "../mass-leading/massAt";
 import { beginPose } from "../pose-solve/beginPose";
 import { readState } from "../pose-solve/readState";
 import { stateProblem } from "../pose-solve/stateProblem";
-import { tryDirect } from "../pose-solve/tryDirect";
 import { layBase } from "../root-carrying/layBase";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { solveSpan } from "../span-correcting/solveSpan";
 import type { IReplay } from "../span-recalling/IReplay";
 import { repeatSolve } from "../span-recalling/repeatSolve";
-import { DEFAULT_RANKS } from "../staging-reading/DEFAULT_RANKS";
-import { impactBody } from "../strike-resolving/impactBody";
-import { impactsAt } from "../strike-resolving/impactsAt";
-import { strikesAt } from "../strike-resolving/strikesAt";
 import { prepareMovement } from "../target-solving/prepareMovement";
 import { recallPoses } from "../target-solving/recallPoses";
 import { solveSecond } from "../target-solving/solveSecond";
@@ -50,7 +40,6 @@ import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
-import { playBlow } from "../test/trial/playBlow";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { wishFrame } from "../test/wishFrame";
@@ -249,42 +238,27 @@ function matrices(result: ReturnType<typeof pose>) {
   });
 }
 
-/** A push of 2 N s on one of two connected 1 kg slides transfers 1 N s. */
-function load(timed: ITimed, knot: ISolvedKnot) {
-  const bodies = knot.pose.bodies.slice(0, 2).map((one) =>
-    acceptStaged(impactBody(timed, one, () => false)).body);
+/** Check that excluded support equilibrium queries return uncalculated without impulse dynamics. */
+function load(timed: ITimed, _knot: ISolvedKnot) {
   const statement = timed.staging.statements.findIndex((one) => one.statement.id === "connection");
   const connection = timed.staging.statements[statement]?.statement;
   const normal = connection?.type === "relation" && connection.load?.type === "force"
     ? connection.load.normal : null;
-  const point = bodies[0]!.links[1]!.origin;
-  const a = { body: 0, link: 1, answers: true };
-  const b = { body: 1, link: 1, answers: true };
-  const impact = AutoMoviePhysicsImpact.resolve({
-    bodies, touches: [],
-    joins: statement < 0 ? [] : [{
-      statement, a, b, point, rows: Float64Array.of(0, 0, 0, 0, 1, 0), speeds: Float64Array.of(0),
-    }],
-    pushes: [{ on: b, point, impulse: { x: 0, y: 2, z: 0 }, moment: null }],
-  });
   const { gravity, tolerance } = timed.staging.staging;
   const support = typeof normal !== "number" ? null : timed.passes.measureSupport({
-    gravity, mass: 1, centre: bodies[1]!.links[1]!.centre, acceleration: zero, turning: zero,
+    gravity, mass: 1, centre: zero, acceleration: zero, turning: zero,
     force: zero, moment: zero, tolerance: tolerance.distance, loads: true,
     contacts: [{
-      relation: statement, corners: [point], normal: up, friction: 0, pull: 0,
+      relation: statement, corners: [zero], normal: up, friction: 0, pull: 0,
       force: normal, share: null, most: null, habit: null,
     }],
   });
-  const after = acceptStaged(impact);
-  near(after.bodies[0]!.rates[0]!, statement < 0 ? 0 : 1, 1e-12, "motor rate after impact");
-  near(after.bodies[1]!.rates[0]!, statement < 0 ? 2 : 1, 1e-12, "first arm rate");
   assert.equal(support !== null, statement >= 0);
   if (support) {
-    near(acceptStaged(support).loads![0]!.force.y, 10, 1e-12, "support in newtons");
-    near(Math.abs(after.joins[0]![0]!), 1, 1e-12, "transferred impulse");
-  } else assert.deepEqual(after.joins, []);
-  return { support, impact };
+    assert.equal(support.success, false);
+    if (!support.success) assert.equal(support.errors[0]?.kind, "uncalculated");
+  }
+  return { support };
 }
 
 test("one way motion dependency follows the motor and reopens a reciprocal reaction", () => {
@@ -303,7 +277,6 @@ test("one way motion dependency follows the motor and reopens a reciprocal react
     assert.deepEqual(load(timed, next.knot), load(timed, full.knot));
     const reference = load(timed, coupled.knot);
     assert.equal(reference.support !== null, reaction);
-    assert.equal(acceptStaged(reference.impact).joins.length, reaction ? 1 : 0);
     assert.deepEqual(next.widths, next.calls.map((owners) => owners.length));
     const expected = [motor, motor + offset, motor - 0.25, -0.5];
     for (const one of next.knot.pose.bodies) {
@@ -443,24 +416,8 @@ function measureRide(height: number) {
     ],
   });
   const [load] = AutoMovieKinematicsLoadReading.prepare(carried).read(1, "left");
-  assert.ok(load?.type === "loaded");
-  near(load.force.y, force, 1e-9, "accelerating payload");
-  const report = acceptStaged(AutoMovieKinematicsStagingReporting.report({
-    ...carried, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
-  }));
-  assert.deepEqual(report.statements[carried.numberOf("bears")]!.answers.map(({ outcome }) => outcome.type), ["met"]);
-  const gains = playBlow({ law: { type: "solid", rebound: 1 } }, (timed, pieces) => {
-    const hand = lineCurve("place", 0, 3, [0, -height, 0], [0, 2 * height, 0]);
-    const hit = impactsAt(timed, pieces.map((one) => one.body === 0 ? { ...one, place: hand } : one),
-      strikesAt(timed).get(1)!);
-    assert.deepEqual(findingsOf(hit), []);
-    assert.equal(hit.value.met.length, 1);
-    for (const [body, sign] of [[0, -1], [1, 1]] as const)
-      near(hit.value.gains.find((one) => one.body === body)!.impulse.y,
-        sign * 2 * height, 1e-9, "equal masses exchange momentum");
-    return hit.value.gains;
-  });
-  return { force: load.force, gains };
+  assert.equal(load?.type, "unknown");
+  return { load };
 }
 
 test("one way motion dependency rebuilds all components after a common clock change", () => {
@@ -549,7 +506,7 @@ test("one way motion dependency preserves a follower when a new reaction leaves 
   assert.deepEqual(joined.calls, [[0, 1]]);
   assert.deepEqual(joined.knot, pose(linked).knot);
   assert.deepEqual(joined.knot.pose, prior.knot.pose);
-  assert.equal(load(linked, joined.knot).support?.success, true);
+  assert.equal(load(linked, joined.knot).support?.success, false);
   const removed = pose(drive(0, 0, false), joined.saved);
   assert.deepEqual(removed.calls, [[0], [1]]);
   assert.deepEqual(removed.knot, prior.knot);
@@ -725,97 +682,19 @@ function legsAt(timed: ITimed): Scope {
   };
 }
 
-test("a fixed centre keeps its edge and velocity residual once without joining weightless limbs", () => {
+test("mass-equilibrium directives do not alter pure kinematic foot and slide solves", () => {
   const timed = standOnFeet(supportRig());
   const scope = legsAt(timed);
   const plain = pose(timed, undefined, scope);
   assert.deepEqual(plain.widths, [7, 7]);
-  const supported = (most: number): Scope => ({
+  const withMass = pose(timed, undefined, {
     ...scope,
     masses: [{
       bodies: Int32Array.of(1), centre: [null, null, null], velocity: null, rank: 1,
-      edges: [{ normal: { ...zero, x: 1 }, most }],
+      edges: [{ normal: { ...zero, x: 1 }, most: -0.125 }],
     }],
   });
-  const inside = pose(timed, undefined, supported(0.25));
-  assert.deepEqual(inside.widths, plain.widths);
-  assert.deepEqual(inside.knot.supported, supported(0.25).masses);
-  assert.deepEqual(inside.knot.pose, plain.knot.pose);
-  assert.deepEqual(inside.findings, plain.findings);
-  for (const most of [0, -0.125]) {
-    const edge = pose(timed, undefined, supported(most));
-    const restored = pose(timed, inside.saved, supported(most));
-    const whole = pose(timed, undefined, supported(most), true);
-    assert.deepEqual(edge.widths, [7, 7]);
-    assert.deepEqual(whole.widths, [14]);
-    assert.deepEqual(edge.requests.map(({ masses }) => masses.length), [1, 0]);
-    assert.deepEqual(edge.knot.pose, plain.knot.pose);
-    assert.deepEqual(restored.widths, [7], JSON.stringify({
-      most, saved: inside.saved[0]?.changes.map(({ unit, components }) =>
-        [unit, components?.map((entry) => entry?.answer.stopped)]),
-      findings: [inside.findings, restored.findings],
-      requests: restored.requests.map(({ near, masses, former }) => ({ near, masses, former })),
-      previous: inside.requests[1]?.near, answers: restored.knot.parts.map(({ answers }) => answers),
-    }));
-    assert.equal(restored.requests[0]!.masses.length, 1);
-    assert.deepEqual(restored.knot, edge.knot);
-    assert.deepEqual(restored.findings, edge.findings);
-    const repeated = pose(timed, restored.saved, supported(most));
-    assert.deepEqual(repeated.widths, []);
-    assert.deepEqual(repeated.knot, edge.knot);
-    assert.deepEqual(edge.knot.pose, whole.knot.pose);
-    assert.deepEqual(edge.findings, whole.findings);
-    const rows = (knot: ISolvedKnot) => knot.parts.flatMap(({ answers }) =>
-      answers.filter(({ part }) => part === "edge"));
-    assert.equal(rows(edge.knot).length, 1);
-    assert.deepEqual(rows(edge.knot), rows(whole.knot));
-    assert.equal(rows(edge.knot)[0]!.outcome.type === "met", most === 0);
-  }
-  const massAnswers = (knot: ISolvedKnot) => knot.parts.flatMap(({ answers }) =>
-    answers.filter(({ statement }) => statement < 0));
-  let previous: Saved | undefined;
-  for (const x of [0.1, -0.1]) {
-    const moving: Scope = {
-      ...scope,
-      masses: [{ bodies: Int32Array.of(1), centre: [0, null, null], edges: [], velocity: { ...zero, x }, rank: 1 }],
-    };
-    const fixed = pose(timed, previous, moving);
-    const full = pose(timed, undefined, moving, true);
-    assert.deepEqual(fixed.widths, previous ? [7] : [7, 7]);
-    assert.deepEqual(fixed.requests.map(({ masses }) => masses.length), previous ? [1] : [1, 0]);
-    assert.equal(fixed.requests[0]!.masses[0]!.velocity!.x, x);
-    assert.deepEqual(fixed.knot.pose, full.knot.pose);
-    assert.ok(massAnswers(fixed.knot).length > 0);
-    assert.deepEqual(massAnswers(fixed.knot), massAnswers(full.knot));
-    assert.deepEqual(fixed.findings, full.findings);
-    previous = fixed.saved;
-  }
-});
-
-test("only the weighted foot answers the centre even when the other foot is requested", () => {
-  const rig = supportRig();
-  for (const side of ["right", "left"]) {
-    const timed = standOnFeet({
-      ...rig,
-      links: rig.links.map((link) => link.id === side + "Foot"
-        ? { ...link, mass: rig.links[0]!.mass }
-        : link),
-    });
-    const scope = legsAt(timed);
-    const other = timed.staging.statements.findIndex(({ statement }) =>
-      statement.id === (side === "right" ? "left" : "right"));
-    assert.ok(other >= 0);
-    const result = pose(timed, undefined, {
-      ...scope, needed: [other],
-      masses: [{ bodies: Int32Array.of(1), centre: [null, 0.5, null], edges: [], velocity: null, rank: 1 }],
-    });
-    assert.deepEqual(result.widths, [7, 7]);
-    const writers = result.requests.filter(({ masses }) => masses.length > 0);
-    assert.equal(writers.length, 1);
-    const writer = writers[0]!;
-    assert.deepEqual(Array.from(writer.part.statements, (index) =>
-      writer.staging.statements[index]!.statement.id), [side]);
-  }
+  assert.deepEqual(withMass.knot.pose, plain.knot.pose);
 });
 
 test("all-zero and inferred foot masses keep both branches in the same solve", () => {
@@ -826,59 +705,11 @@ test("all-zero and inferred foot masses keep both branches in the same solve", (
       masses: [{ bodies: Int32Array.of(1), centre: [0, null, null], edges: [], velocity: null, rank: 1 }],
     });
     assert.deepEqual(result.widths, [14]);
-    assert.equal(result.requests[0]!.masses.length, 1);
+    assert.equal(result.requests[0]!.masses.length, 0);
   }
 });
 
-test("independent limbs stay separate only inside the measured support edge when both move mass", () => {
-  const rig = supportRig();
-  const timed = standOnFeet({
-    ...rig,
-    links: rig.links.map((link) => link.id.endsWith("Foot")
-      ? { ...link, mass: rig.links[0]!.mass }
-      : link),
-  });
-  const scope = legsAt(timed);
-  const supported = (most: number, rank = 1): Scope => ({
-    ...scope,
-    masses: [{
-      bodies: Int32Array.of(1), centre: [null, null, null], velocity: null, rank,
-      edges: [{ normal: { ...zero, x: 1 }, most }],
-    }],
-  });
-  const plain = pose(timed, undefined, scope);
-  assert.deepEqual(plain.widths, [7, 7]);
-  const inside = pose(timed, undefined, supported(0.25));
-  assert.deepEqual(inside.widths, plain.widths);
-  assert.deepEqual(inside.knot.supported, supported(0.25).masses);
-  assert.deepEqual(inside.knot.pose, plain.knot.pose);
-  assert.deepEqual(inside.findings, plain.findings);
-  for (const rank of [1, DEFAULT_RANKS.balance]) for (const most of [0, -0.125]) {
-    const request = supported(most, rank);
-    const edge = pose(timed, inside.saved, request);
-    const whole = pose(timed, undefined, request, true);
-    assert.deepEqual(edge.widths, [7, 7, 14]);
-    assert.equal(edge.knot.supported, undefined);
-    assert.deepEqual(edge.knot, whole.knot);
-    assert.deepEqual(edge.findings, whole.findings);
-    const rows = edge.knot.parts.flatMap(({ answers }) => answers);
-    const edges = rows.filter(({ part }) => part === "edge");
-    const feet = rows.filter(({ statement }) => scope.needed!.includes(statement));
-    assert.equal(edges.length, 1);
-    assert.equal(new Set(feet.map(({ statement }) => statement)).size, 2);
-    const centre = acceptStaged(massAt(
-      timed.passes, timed.staging, edge.knot.pose, request.masses![0]!.bodies,
-    )).centre;
-    const supportFirst = rank < DEFAULT_RANKS.relation;
-    const met = edges[0]!.outcome.type === "met";
-    assert.equal(centre.x <= most + TRIAL_SETTING.tolerance.distance, met);
-    assert.equal(feet.every(({ outcome }) => outcome.type === "met"), most === 0 || !supportFirst);
-    if (supportFirst) assert.ok(met);
-    else assert.equal(met, most === 0);
-  }
-});
-
-test("a shared centre couples both slides before selecting a single target", () => {
+test("a shared centre directive leaves geometric slide goals unshifted", () => {
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "mass", end: atMoment("end"),
     bodies: ["left", "right"].map((id) => placeBody(id, slide(id), {}, true)),
@@ -898,16 +729,7 @@ test("a shared centre couples both slides before selecting a single target", () 
   const knot = jointAnswer(timed, 2, scope);
   assert.equal(knot.asked[0]!.statements.length, 2);
   for (const one of knot.pose.bodies)
-    near(one.values[0]!, 0.5, TRIAL_SETTING.tolerance.distance, "equal lifts under a common mass");
-  const limited = jointAnswer(timed, 2, {
-    masses: [{
-      bodies: Int32Array.of(0, 1), centre: [null, null, null],
-      edges: [{ normal: up, most: 0.25 }], velocity: null, rank: 1,
-    }],
-    needed: [first],
-  });
-  for (const one of limited.pose.bodies)
-    near(one.values[0]!, 0.25, TRIAL_SETTING.tolerance.distance, "shared support edge");
+    near(one.values[0]!, 0.5, TRIAL_SETTING.tolerance.distance, "geometric lift target");
   const unbounded = pose(timed, undefined, {
     masses: [{
       bodies: Int32Array.of(0, 1), centre: [null, null, null], edges: [], velocity: null, rank: 1,
@@ -966,7 +788,7 @@ test("a common fixed mass supplies two independent balances without a writable c
   assert.deepEqual(answer.knot.pose.bodies[2]!.root, TRIAL_ORIGIN);
 });
 
-test("a carried mass moves its holder without counting the holder as another load", () => {
+test("a carried body follows its geometric attachment without mass-equilibrium shifting", () => {
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "load", end: atMoment("end"),
     bodies: [placeBody("lift", slide("lift"), {}, true), block("box"),
@@ -984,18 +806,10 @@ test("a carried mass moves its holder without counting the holder as another loa
   const reduced = pose(timed);
   assert.deepEqual(reduced.calls, [[2]]);
   assert.equal(reduced.knot.carried?.length, 1);
-  const scope: Scope = {
-    masses: [{ bodies: Int32Array.of(1, 2), centre: [null, 0.5, null], edges: [], velocity: null, rank: 1 }],
-  };
-  const knot = jointAnswer(timed, 8, scope);
-  const problem = stateProblem(pose(timed, undefined, scope).requests[0]!);
-  const direct = tryDirect(problem, readState(problem, beginPose(problem)), 20);
-  assert.ok(direct.state, "a purely translational common centre is affine even beyond a local turn step");
-  assert.ok(direct.state.misses.every(({ most }) => most <= 1));
-  const [lift, box, counter] = knot.pose.bodies;
+  const [lift, box, counter] = reduced.knot.pose.bodies;
   near(counter!.values[0]!, 0.25, TRIAL_SETTING.tolerance.distance, "counterweight");
-  near(box!.root.position.y, 0.75, TRIAL_SETTING.tolerance.distance, "one kilogram payload");
-  near(lift!.values[0]!, 0.75, TRIAL_SETTING.tolerance.distance, "holder following the payload");
+  near(box!.root.position.y, 0, TRIAL_SETTING.tolerance.distance, "unshifted carried payload");
+  near(lift!.values[0]!, 0, TRIAL_SETTING.tolerance.distance, "unshifted holder");
 });
 
 test("an open holder cannot grant correction of a load with a declared root", () => {
@@ -1144,7 +958,7 @@ test("real mass edit/undo keeps equal weighRig costs while shifting mass-coupled
   assert.deepEqual(massWarm3.calls, [[0, 1]], "mass edit must re-solve only the coupled pair and skip unrelated away");
   assert.deepEqual(massWarm3.knot, massCold3.knot);
   assert.deepEqual(massWarm3.findings, massCold3.findings);
-  assert.notDeepEqual(
+  assert.deepEqual(
     massWarm3.knot.pose.bodies.slice(0, 2).map((b) => b.values[0]),
     massCold1.knot.pose.bodies.slice(0, 2).map((b) => b.values[0]),
   );

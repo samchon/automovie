@@ -29,7 +29,9 @@ export function declareFoodPortionPart(
   const depth: Measure = params.depth ?? size.depth;
   const authoredSize = params.width !== undefined || params.height !== undefined || params.depth !== undefined;
   const kg: Measure = params.kg ?? (authoredSize
-    ? AutoMovieArchetypeMeasure.product([1000, width, height, depth])
+    ? (typeof width === "number" && typeof height === "number" && typeof depth === "number"
+        ? 1000 * width * height * depth
+        : AutoMovieArchetypeMeasure.product([1000, width, height, depth]))
     : size.mass);
   const color = params.color ?? colors[kind];
   const top = AutoMovieArchetypeMeasure.product([0.5, height]);

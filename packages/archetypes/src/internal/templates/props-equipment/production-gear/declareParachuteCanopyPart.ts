@@ -170,7 +170,6 @@ export function declareParachuteCanopyPart(
         at: AutoMovieArchetypePart.ref("body", "top"),
         demand: { mount: "center" },
         travel: [0, 1.5],
-        publish: { sites: { middle: "middle" } },
       },
     },
     publish: {

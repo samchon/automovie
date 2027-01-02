@@ -1,10 +1,8 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IAnswer } from "./IAnswer";
 import type { IStore } from "./IStore";
+import { digestBytes } from "./digestBytes";
 
 /** Say in one text what a plain answer is, with its warnings and errors. */
 export function digestAnswer(store: IStore, answer: IAnswer, frozen = false): string {
@@ -21,7 +19,7 @@ export function digestAnswer(store: IStore, answer: IAnswer, frozen = false): st
   try {
     trial?.debit("operations", bytes.length);
     trial?.debit("traversed", bytes.length);
-    return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+    return digestBytes(bytes);
   } finally {
     release?.();
   }

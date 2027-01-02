@@ -93,11 +93,14 @@ export function readBody(
     name: string,
     place: number,
   ): readonly number[] => {
-    const found = bodyLayout(reading, index)?.names.frames.get(name);
-    if (found?.kind === "loose") return [found.index];
-    AutoMovieGeometryRigReadingOperations.refuseName(report, [...segments, "simulates", place], name, "a loose part", (rig.rig.loose ?? []).map((
-      one,
-    ): string => one.id));
+    AutoMovieGeometryRigReadingOperations.addFinding(report, {
+      kind: "unsupported",
+      segments: [...segments, "simulates", place],
+      value: name,
+      expected: "Authored secondary motion curves without loose dynamics simulation",
+      reason: `Loose dynamics simulation of "${name}" is excluded from Kinematics.`,
+      fix: "Remove `simulates` and animate secondary motion with authored curves or attachments.",
+    });
     return [];
   });
   const fittings = body.fittings?.flatMap((

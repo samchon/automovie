@@ -1,37 +1,50 @@
-# src/motion/AutoMovieGeometryMotionKeys.ts#AutoMovieGeometryMotionKeys.select
+# src/motion/AutoMovieGeometryMotionKeys.ts#AutoMovieGeometryMotionKeys.describe
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`select` replaces a value that is costly to solve at every pose by keys and straight lines between them. The caller supplies the poses, the solver, the distance of a value from a line, the tolerance and cheap signals of hidden events, so `src/internal/motion-keys/chooseMotionKeys.ts` knows no body, skin or unit. `packages/kinematics/src/internal/skin-keys/chooseSkinKeys.ts` calls it for the skins of a moving body and keeps the timing. The compiler reads that choice in `staging-skins/recordSkins.ts`.
+`describe` returns the source text of `chooseMotionKeys` from `src/internal/motion-keys/chooseMotionKeys.ts`, naming the stored key-selection choice for diagnostics. It accepts no input and derives no geometry or physical property.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. In `src/internal/motion-keys/chooseMotionKeys.ts`, `settle` checks a fresh gap's bound before reading its interior. A certified line across 65 poses requires two solves against 65 direct evaluations in `src/internal/motion-keys/solveMotionKeys.test.ts#starts no interior solve when the endpoints prove the whole line`. A span with unchanged guides and signals needs no first looks. Measurements already obtained before a split still count.
-- Shape construction: Reviewed and inapplicable. The operation reads lists of numbers and builds no shape.
-- Spatial queries: Reviewed and inapplicable. The search runs over an ordered list of solved poses by bisection, not over space.
-- Coupling: Reviewed and applied. The cheap poses choose where to solve first, and the solved values decide the split. Neither needs a simultaneous solve.
-- Numerical decisions: Reviewed and applied. A measured miss at the tolerance passes. When the sum of the miss and the bound rounds to the tolerance, `covers` subtracts the larger term from the tolerance exactly and compares the smaller with the remainder. `src/internal/motion-keys/selectMotionKeys.test.ts#never certifies a sum that rounds down to the tolerance` catches the false proof for 1 plus a quarter of an ulp. Infinity denotes an absent proof. The estimator stops refining at a sixteenth of a pose step.
-- Approximation: Reviewed and applied. The measured miss at each solved pose must fit the tolerance. Between poses `certified` distinguishes proved chords from estimates. For a requested pose `read` uses the generating law on every unproved chord.
-
-  - Proof: The caller bounds the departure from the chord of each gap. The norm of the difference of two straight lines is convex, so its maximum on that gap is at an end. `judge` adds the larger endpoint miss to the gap bound. Where the gap alone fits, it keeps the worse endpoint if necessary, even on a rounded tie or at the finest step. When subdividing, `limit` checks both endpoints before using a cached bound. An enclosing bound can justify a further probe but cannot certify a different chord. Constant guides and signals can leave a line unproved with just two solves. A line receives `certified` only if every gap fits.
-  - Estimate: without a bound the bend of the solved values decides, and `certified` is false. The estimate used to count half of the bend where the ends of a gap have one value, although two opposite turns there reach the whole. It now counts the whole bend for such ends, for turns that oppose each other and for a gap whose bend is known at one end only. One extra `miss` compares the turns, and only where the gap would settle otherwise.
-  - Signals: `hidden` looks for excursions outside the range of the gap ends. When the guides are constant, `firstLooks` now checks the signal rows before treating the span as still. `src/internal/motion-keys/selectMotionKeys.test.ts#solves a signalled excursion even when the guiding coordinates are constant` checks the peak at pose 5 and the lines on both sides. A proved gap skips this search.
-
-A value that wavers and returns to its line at every solved pose bends nothing, so no estimate can see it. It is no longer passed off as proved, and a bound finds it. A jump whose two sides bend the same way can also exceed the estimate.
-
-`src/internal/motion-keys/selectMotionKeys.test.ts#proves a moving bow inside one step with no bend visible at its ends` uses the quadratic 4x(1−x). The error on [a,b] is 4(x−a)(b−x), at most (b−a)². The old one-step estimate skipped its peak. The new choice bisects while the bound shrinks. For 2, 4, 8 and 16 equal chords, it needed exactly 3, 5, 9 and 17 solves. A tighter request stopped at 17 with every line unproved. A constant unusable bound on 65 poses still took 65 solves. `#never certifies a sum that rounds down to the tolerance` now also requires a proved split. These two regressions failed before the correction. All 21 serial cases then passed, including the wave invisible at the first looks.
-
-Where `bound` is Infinity, an accepted line can miss the tolerance. `certified` reports the missing proof. `chooseSkinKeys.ts` supplies a finite bound when every dependency in `IModelSkin.depends` stays constant throughout the gap, including the wearer, garments and obstacles for a fitted layer. The bound then covers rounding of the measure. No corresponding bound covers a moving contact or a general caller-supplied value.
-
-In [the reader controls](../../src/motion/AutoMovieGeometryMotionKeys.test.ts), the law 4x(2−x) has identical end values and a peak of 4. With constant guides the selector keeps only the ends. `read` returns the actual peak, calls the law on both sides outside the domain and never blends on this line. Negative, infinite and NaN bounds authorize no interpolation. These guarantees require the original ordered keys, blend and solver. A raw blend can still miss a moving contact as [the folded tube](../../../kinematics/src/internal/skin-keys/chooseSkinKeys.test.ts) demonstrates. Kinematics can request that point from the live rig before playback.
+- Requested properties: Only the program text of the choosing function is returned.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: The returned text is the exact function object used by selection, so description cannot drift from the algorithm.
+- Numerical decisions: No numeric decision is made.
+- Approximation: No approximation is used; the exact source text is returned.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One call owns its solved values, misses, bends, leaps and bounds, and releases them when it returns. No pose is solved twice, and values behind the last key are dropped as soon as it is given. A gap asks its bound once and compares its turns once while its neighbours stay the same. The gaps in which no signal stirs are remembered, so each is searched once. Whether a line is proved follows from the judgement that accepted it, and no miss is measured again for it. A changed list of poses needs a new call, which starts empty. No store outlives a call.
+The operation reads a function's source representation and keeps no cache or prepared structure.
+
+- satisfied: true
+
+# src/motion/AutoMovieGeometryMotionKeys.ts#AutoMovieGeometryMotionKeys.select
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`select` forwards poses, solver, miss metric, tolerance, optional signals and optional bound to `src/internal/motion-keys/selectMotionKeys.ts#selectMotionKeys`, asking `chooseMotionKeys` only for poses needed to place keys. The driver is generic over any value type and covers both guided and proved key selection without computing volume, mass or inertia.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Only the key list for values that straight interpolation between keys cannot represent within tolerance is produced.
+- Shape construction: No shape is constructed; poses and signals are consumed as flat arrays.
+- Spatial queries: No spatial query is performed.
+- Coupling: The `bound` callback couples the certificate decision to the value solver, and `signals` couple hidden events to interior solves; the driver evaluates solve only when the choosing state machine asks.
+- Numerical decisions: The caller's `tolerance` drives the stopping decision; certified keys require the supplied bound to prove lines, while uncertified keys remain allowed.
+- Approximation: Interpolation error is judged by the caller's `miss`; bounds guide refinement only, and unproved intervals are still represented by keys and evaluated by `read`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The call builds only the key array from the chosen poses; no global cache or hidden preparation is kept, and each `solve` result is passed directly into the state machine.
 
 - satisfied: true
 
@@ -39,26 +52,24 @@ One call owns its solved values, misses, bends, leaps and bounds, and releases t
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`solve` gives the keys of `select` for a solver that answers with a promise. The caller supplies the poses, the solver, the measure of a miss, the tolerance and how many solves may be open at once. It receives each key in order as soon as nothing can change it. `src/internal/motion-keys/solveMotionKeys.ts` drives the same `chooseMotionKeys`, so there is one law of choice.
-
-The function starts no thread and no process. The solver can supply a surface, a field or a single number. Geometry owns the general sampler. The caller owns motion compilation. `src/internal/motion-keys/solveMotionKeys.test.ts` uses plain numbers.
+`solve` forwards all arguments to `src/internal/motion-keys/solveMotionKeys.ts#solveMotionKeys`, driving the same key-choice state machine asynchronously with multiple solve lanes and reporting keys through `found` in immutable order. The operation is generic over value types and computes no geometric shape or physical property.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed, with a cost. `ahead` now withholds guesses inside a span until `settle` checks a supplied endpoint bound. With eight lanes, `src/internal/motion-keys/solveMotionKeys.test.ts#starts no interior solve when the endpoints prove the whole line` observed five solves before the change and two after it, against 65 direct solves. On unproved spans the backlog can still hold as many guesses as there are lanes. A guess that nothing requests may cost a solve.
-- Shape construction: Reviewed and inapplicable. No shape is built.
-- Spatial queries: Reviewed and inapplicable. No place is searched.
-- Coupling: Reviewed and applied. The choice receives one value at a time in its own order, so the order in which the lanes finish cannot change a key.
-- Numerical decisions: Reviewed and applied. This function decides nothing about a value, and the generator is the one of `select`.
-- Approximation: Reviewed and applied. `src/internal/motion-keys/solveMotionKeys.test.ts#solves for a shrinking bound between pictures even when every picture is zero` uses four quadratic arches. The former choice kept only the two ends. Eight lanes now give the same nine keys as the serial solver in nine solves, including all four peaks. On each half step the maximum chord error is 0.25 before rounding, below 0.26. The caller supplies that bound. An arbitrary solver can give identical samples and still exceed tolerance between them. Such lines remain unproved without a bound. [The serial and parallel control](../../src/motion/AutoMovieGeometryMotionKeys.test.ts) reads six poses in arbitrary order. Both choices use two stored values, four calls to the generating law and zero blends. The asynchronous law recovers the peak between identical ends too.
+- Requested properties: Only the ordered keys chosen under the supplied metric and tolerance are emitted.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: `needed` couples background solves to the next pose request; `found` publishes a key only once nothing can change it, preserving the order used by `read`.
+- Numerical decisions: Tolerance and optional bounds use the same decision rules as `select`; refinement stops at solved poses or proved gaps as documented.
+- Approximation: Uncertified lines remain represented by keys and are resolved exactly by the law during `read`; `solve` does not claim unproved bounds.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A value solved early is used when the choice asks for its pose and is not solved twice. Guesses behind a key are released with it, and all of them when the call ends or fails. `src/internal/motion-keys/solveMotionKeys.test.ts#completed guesses stay bounded while the first key is pending` limits retained guesses while the first value stalls. All 14 asynchronous cases passed locally.
+The asynchronous run keeps its queue only for that invocation; it caches no results between calls and emits fresh keys in order.
 
 - satisfied: true
 
@@ -66,50 +77,23 @@ A value solved early is used when the choice asks for its pose and is not solved
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry reads the value at a pose from the ordered keys of `select` or `solve`. The caller supplies the straight blend measured during selection and the original solver. The reader knows the incoming chord of each key and needs no rig, clock or particular value type. A synchronous law can answer directly and an asynchronous law can return its promise.
+`read` forwards the key list, pose, blend and solve law to `src/internal/motion-keys/readMotionKeys.ts#readMotionKeys`, returning a blend on certified lines or evaluating the law directly when a line is unproved, outside the domain or async is required. It applies the same evaluation to any value type and computes no mass property.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. [readMotionKeys](../../src/internal/motion-keys/readMotionKeys.ts) finds the first key at or beyond the pose by binary search. An exact match requires neither solve nor blend. In `src/motion/AutoMovieGeometryMotionKeys.test.ts#an empty choice does no work until a pose is asked for`, both selectors must skip all solves on empty input. The empty array comparison retains the numeric key type. Reading pose 3 directly and pose −2 asynchronously must call the law once each in that order, return 6 and −4 and never blend.
-- Shape construction: Reviewed and inapplicable. The reader only selects values or invokes the supplied functions.
-- Spatial queries: Reviewed and inapplicable. The search orders one scalar coordinate.
-- Coupling: Reviewed and applied. Each query depends on at most two adjacent keys. It never starts the solver and the blend together.
-- Numerical decisions: Reviewed and applied. Equality uses the stored coordinate without snapping. Only the right key can certify the incoming interval. The blend must use the arithmetic covered by the caller's bound.
-- Approximation: Reviewed and applied. [The quadratic control](../../src/motion/AutoMovieGeometryMotionKeys.test.ts) compares 65 queries against 4x(1−x). At tolerance 0.26 three stored answers and 62 blends take zero additional solves against 65 direct solves. At 1/1024 all 16 lines remain unproved. The same requests take 17 stored answers, 48 solves and no blends. An outside pose also takes exactly one solve at the requested coordinate.
+- Requested properties: Only the value at the requested pose is returned, by blending keys or solving.
+- Shape construction: No shape is constructed.
+- Spatial queries: Key lookup is an ordered search over the supplied key list.
+- Coupling: The caller's `blend` and `solve` laws are coupled to the stored certificates: a certificate only skips solving on its own incoming line, and every key is retained in order.
+- Numerical decisions: Within a certified interval the blend uses the caller's fraction; outside the domain or on an unproved line the exact law is evaluated once.
+- Approximation: Certified intervals rely on the proof recorded at selection; unproved intervals avoid interpolation error by delegating to the generating law.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The choice already stores the ordered coordinates and certificates. Each read uses logarithmic comparisons and constant extra space without building an index or retaining a result. The caller supplies the matching keys and law after each edit or undo. No previous query can supply a stale answer. [The edit and undo case](../../src/motion/AutoMovieGeometryMotionKeys.test.ts) changes the middle of three chords. Only the new unproved interval calls the law, once. Both neighbours and the restored middle take zero solves.
-
-- satisfied: true
-
-# src/motion/AutoMovieGeometryMotionKeys.ts#AutoMovieGeometryMotionKeys.describe
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-`describe` returns the text of `chooseMotionKeys`, by which a store can tell whether a kept choice still follows the present law. Both `select` and `solve` choose by that function, so one text answers for both. Only the owner of the law can name it. Geometry keeps no choice itself, and the store with its key belongs to whoever keeps one.
-
-Nothing enters, so the text is the same for every kind of value. A store that is already keyed by the version of the whole program needs no second name. One that outlives a build has this one.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied. The text is returned as it stands. Nothing is parsed or hashed.
-- Shape construction: Reviewed and inapplicable. The result is a string.
-- Spatial queries: Reviewed and inapplicable. Nothing is searched.
-- Coupling: Reviewed and corrected. Two bisections used to lie outside the function, so an edit of either could have changed a choice without changing the text. Everything that decides now lies inside it, the search of the signals included.
-- Numerical decisions: Reviewed and inapplicable. No number is compared.
-- Approximation: Reviewed and inapplicable. The text names the program and not its meaning. Two builds of one source can differ in it, which costs a new choice and never a wrong one. The `miss`, the tolerance, the signals and the bound belong to the caller, and a store names them itself.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Each call reads the text of the loaded function and keeps nothing. The text changes only with the program, so nothing can become stale.
+The function reads the caller's key array without mutating or caching it; preparation stored in keys is reused directly and no hidden table is built.
 
 - satisfied: true

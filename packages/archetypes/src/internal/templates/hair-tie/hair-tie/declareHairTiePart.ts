@@ -69,7 +69,7 @@ export function declareHairTiePart(
     from: { at: { use: "bendLeft", name } },
     to: { at: { use: "bendRight", name } },
     material: "fabric",
-    density: MATTER_DENSITIES.fabric,
+    ...(kg !== undefined ? { density: MATTER_DENSITIES.fabric } : {}),
     radius: tube,
     color,
   });

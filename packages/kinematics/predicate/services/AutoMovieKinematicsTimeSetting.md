@@ -2,25 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Inspects a resolved staging to list open (unresolved) events, statement cuts, and time readers before moment scheduling (`src/internal/schedule-setting/openMoments.ts`). Contains no motion-, action-, character-, or rig-specific branches.
+`open` delegates to `openMoments` (`src/internal/schedule-setting/openMoments.ts`), listing staging moments, undecided event moments, call-off cuts, and readers. It is a generic schedule-introspection helper with no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Skips `listReaders` completely when `staging.staging.end === undefined` and returns empty collections when no events or cuts exist.
-- Direct calculation: reviewed and applied. Extracts events, cuts, and readers in a direct structural pass over the staging with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `open`.
-- Decomposition: reviewed and applied. Separates structural moment inventory (`open`) from schedule solving (`set`) and settled staging rewriting (`settle`).
-- Bounds: reviewed and not applicable. Exact structural extraction.
-- Simplification: reviewed and applied. `src/internal/schedule-setting/openMoments.ts` populates `events` and `cuts` directly in plain `for` loops without nested `flatMap` or `Array.from(cuts)` wrapper arrays.
-- Approximation: reviewed and not applicable. Exact structural inventory.
+- Demand: One pass over statements and choices; only event instants, cut statements, and readers are collected, with no body, span, or physics work.
+- Direct calculation: Lists are built directly from staging statements and choices and `approachOf`/`lastBegin` metadata.
+- Solving: No coordinate or target solve.
+- Decomposition: Events, cuts, and readers are separated per statement and choice; choices always add event moments.
+- Bounds: Records planned moments and cuts without deciding seconds; no tolerance or bound is changed.
+- Simplification: Chooses earliest approach start once per cut statement; returns staging moments by reference.
+- Approximation: Exact structural list; no numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`setTimes` reads the open entries from the current clock. The extractor keeps no state across calls and is outside playback.
+`open` is stateless per call and builds fresh lists from the staging; no cache is kept.
 
 - satisfied: true
 
@@ -28,29 +28,25 @@ Inspects a resolved staging to list open (unresolved) events, statement cuts, an
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Schedules declared and open moments across a staging, coupling moment-time constraints with step duration requests (`IAskedDuration`) and settling the timed staging (`src/internal/schedule-setting/setTimes.ts` -> `runSetTimes`, calling `cutSchedule.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates moment-time solving to `AutoMovieKinematicsMomentTimes`, open-moment scanning to `openMoments`, phase grouping to `cutSchedule` -> `groupMoments` (with mandatory `statements` and `bodies` so `set.from`, numeric `body.pickup`, and keyed relation scalars stay unmerged at tolerance boundaries, `#9043`), and staging settlement to `settleMoments`.
-
-[statementInterval](../../src/internal/schedule-setting/statementInterval.ts) now gives a statement whose begin never comes an interval that never holds.
+`set` delegates to `setTimes` (`src/internal/schedule-setting/setTimes.ts`), which schedules staging moments and way timings from authored durations, joint-rate limits, riding supports, and geometric arrival windows across arbitrary rigs and actions. Excluded impact and gravity-flight timing has been removed: `setTimes.ts` removes `strikesAt` (setting `impacts: () => new Map()`), `stretchPhases.ts` returns `null` from `indexGravityFlights`, and `way-playing/playWay.ts` / `path-playing/playWay.ts` never read `staging.staging.gravity` or run gravity-balanced banking.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Reuses one `IPreparedTimes` structure internally across retiming rounds inside `runSetTimes`, skips `findReads` when `reads` are supplied, and stops as soon as all moments settle or an unsatisfiable/cyclic time conflict is diagnosed.
-- Direct calculation: reviewed and applied. Solves purely declared moments directly without invoking leg/way replay when no open events or duration changes require it.
-- Solving: reviewed and applied. Iteratively resolves unknown event moments and duration requests via `AutoMovieKinematicsMomentTimes` and caller-supplied pass callbacks only when moments remain open or legs request new durations.
-- Decomposition: reviewed and applied. Separates structural extraction (`openMoments`), moment constraint solving (`AutoMovieKinematicsMomentTimes`), and settled staging projection (`settleMoments`).
-- Bounds: reviewed and applied. Enforces staging duration, moment ordering, and retiming convergence bounds, forwards `staging.bodies` in `cutSchedule.ts` -> `groupMoments` (#9043) so solved `set.from`, `body.pickup`, and keyed relation-scalar instants are not merged into nearby contacts within `nearestCut(tolerance.time)`, and reports findings when constraints conflict.
-- Simplification: reviewed and applied. Internal `IPreparedTimes` avoids rebuilding `openMoments`, `momentKeys`, and `rigWeights` across retiming iterations within one `set` call; workspace scan confirmed internal `playLeg.ts` is the sole production caller of `TimeSetting.set` (one call per leg with no external repeated caller, so keeping the public export unchanged avoids unnecessary public API churn).
-- Approximation: reviewed and applied. Event-time root finding inherits staging time tolerances from `AutoMovieKinematicsMomentTimes` and meeting-time finders. How long a pass lasts under a curve is fitted by `AutoMovieKinematicsMomentTimes`, which tells what it cannot prove.
+- Demand: Declared durations, way limits, and active geometric arrivals are processed compactly, with zero impact-impulse, gravity-flight, mass, or equilibrium work.
+- Direct calculation: Moments are solved directly by `solveTimes` (`AutoMovieKinematicsMomentTimes`) from declared bounds and preferences; way times use `AutoMovieKinematicsPathTiming.time` directly.
+- Solving: Solves only clock-time linear bounds (`solveTimes`) and way duration limits, with zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Declared bounds come first, rig limits next, and round-found durations last; leg decisions preserve passed seconds bit-for-bit and re-solve only remaining time.
+- Bounds: Conflicting moment bounds report explicit findings without relaxing `staging.staging.tolerance.time`; passed seconds stay exact.
+- Simplification: `setTimes` lets `solveTimes` identify yielding preferences directly, avoids redundant rate passes when initial seconds match (`sameAsInitial`), and skips gravity-flight scans completely.
+- Approximation: Time bounds meet within declared time tolerance; second-pass bank/rate timing runs only when authored rate limits require longer intervals.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[setTimes](../../src/internal/schedule-setting/setTimes.ts) reuses `IPreparedTimes` across retiming passes and passes callbacks explicitly. Playback solves nothing.
-
-[leadsOfRolling](../../src/internal/contact-resting/leadsOfRolling.ts) builds a [coordinate index](../../src/internal/contact-resting/buildRollingIndex.ts) when both layers and written intervals exist. [uniteRollingWindows](../../src/internal/contact-resting/uniteRollingWindows.ts) sorts only unordered starts. Touching leads share one end. Adjacent written intervals keep their common instant free. [rollingEnds](../../src/internal/contact-resting/rollingEnds.ts) reads indexed leads for a coordinate and uses the same union for unindexed windows.
+`set` is stateless across requests, builds the timed schedule explicitly from its `leg`, `state`, `ways`, and `passes` inputs with zero module-level cache, and agrees identically across repeated calls and edits.
 
 - satisfied: true
 
@@ -58,24 +54,24 @@ Schedules declared and open moments across a staging, coupling moment-time const
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Projects solved moment seconds onto a resolved staging, muting statements whose start moment resolved to `Infinity` (never reached) and filtering unreachable cuts (`src/internal/schedule-setting/settleMoments.ts`). Contains no motion-, action-, character-, or rig-specific branches.
+`settle` delegates to `settleMoments` (`src/internal/schedule-setting/settleMoments.ts`), which removes or settles statements and bodies whose moments never come and adjusts intervals and ends. It is a generic time-domain staging transform with no mass, gravity, equilibrium, or simulation calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Fast-paths `if (!bodiesChanged && !statementsChanged) return staging;` returning the identical input staging reference with zero object copying when no moment is `Infinity` and no cuts are removed.
-- Direct calculation: reviewed and applied. Single linear pass over bodies and statements with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `settle`.
-- Decomposition: reviewed and applied. Cleanly separates settled-staging rewriting from moment solving (`set`).
-- Bounds: reviewed and not applicable. Exact reachability check (`isNever` against `Infinity`).
-- Simplification: reviewed and applied. Identity fast path avoids cloning unchanged stagings, and `src/internal/schedule-setting/settleMoments.ts` reuses one shared `empty = new Int32Array(0)` across all muted statements.
-- Approximation: reviewed and not applicable. Exact boolean reachability projection.
+- Demand: Fast paths return the same staging when no moment is infinite, arrival, or cut; otherwise only affected bodies and statements are mapped.
+- Direct calculation: Infinite moments set body and statement bounds directly; `muteStatement`/`arrivalGoal` transform only affected declarations.
+- Solving: No coordinate or target solve.
+- Decomposition: Bodies and statements are transformed independently with unchanged arrays shared.
+- Bounds: Infinite starts and ends are mapped to empty or no-time states; taken cuts filter only active cuts; no tolerance change.
+- Simplification: Early bailout when unchanged; shared empty int array and original arrays for unchanged sections.
+- Approximation: Exact structural settle of infinite times; no numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Returns the original `staging` reference unchanged whenever no body or statement is altered (`settle(onceSettled, finiteSeconds) === onceSettled`), reuses one `empty = new Int32Array(0)` for muted statements, uses no global caches or `WeakMap`, requires zero playback solves, and preserves exact restore parity.
+`settle` is stateless and preserves input object references when unchanged; it retains no cache.
 
 - satisfied: true

@@ -20,7 +20,7 @@ export function readObjects(
   try {
     read({
       ...fixture,
-      site: (id, name, values) => fixture.port(id, `site:${name}`, values),
+      site: (id, name, values, from) => fixture.port(id, `site:${name}`, values, from),
     });
   } finally {
     fixture.close();

@@ -15,6 +15,7 @@ import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovie
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSketch } from "../../../primitives/shapes/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypeVacuumCleaner } from "../../../templates/props/household/AutoMovieArchetypeVacuumCleaner";
 
@@ -80,7 +81,9 @@ export function declareVacuumCleanerPart(
   const top = sum(axis, wandLength);
   const crown = sum(top, handleReach);
   const loop = diff(neck, half(handleReach));
-  const wheelAt = sum(side, AutoMovieArchetypeMeasure.product([0.5 + form.wheelGap, wheelWidth]));
+  const wheelAt = sum(side, AutoMovieArchetypeMeasure.product([sum(0.5, form.wheelGap), wheelWidth]));
+  const axleRadius = mul(form.axle, wheel);
+  const axleHalf = sum(mul(form.axleRoot, side), half(wheelWidth));
   const knuckle = mul(form.knuckle, wandDiameter);
   const cheek = mul(form.cheek, wandDiameter);
   const cheekAt = half(sum(knuckle, cheek));
@@ -89,8 +92,12 @@ export function declareVacuumCleanerPart(
   const canisterFoot = sum(headHeight, AutoMovieArchetypeMeasure.product([form.canisterLift, wandDiameter]));
   const under = diff(crown, radius);
   const triggerAt = diff(neck, mul(form.triggerBack, handleReach));
-  const triggerFoot = diff(under, mul(1 + form.triggerHeight, travel));
+  const triggerFoot = diff(under, AutoMovieArchetypeMeasure.product([sum(1, form.triggerHeight), travel]));
   const triggerCenter = sum(triggerFoot, half(mul(form.triggerHeight, travel)));
+  const triggerGapRoom = mul(form.triggerGap, handleReach);
+  const housingWidth = sum(mul(form.triggerWidth, handleDiameter), AutoMovieArchetypeMeasure.product([2, mul(form.housingWall, handleDiameter)]));
+  const housingLength = mul(form.housingLength, handleReach);
+  const housingHeight = mul(form.housingDrop, travel);
   const narrow = diff(headWidth, AutoMovieArchetypeMeasure.product([2, inset]));
   const shallow = diff(headDepth, AutoMovieArchetypeMeasure.product([2, inset]));
   const material = (name: string, color: string, density: number): Matter => ({
@@ -113,6 +120,10 @@ export function declareVacuumCleanerPart(
   const wheelUnit = ((): IAutoMoviePartAssembly => {
     const framePorts: Record<string, IAutoMoviePartPort> = {
       base: { frame: identity, accepts: "both" },
+      axleMount: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, neg(axleHalf), 0], []),
+        accepts: "support",
+      },
       leftMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, diff(wheelAt, half(wheelWidth)), 0], []),
         accepts: "support",
@@ -123,6 +134,11 @@ export function declareVacuumCleanerPart(
       },
     };
     const frame = AutoMovieArchetypePart.frame(framePorts);
+    const axleLeaf = AutoMovieArchetypeBar.straight({
+      matter: { material: "steel", color: colors.metal, weight: { type: "drawing" } },
+      length: AutoMovieArchetypeMeasure.product([2, axleHalf]),
+      radius: axleRadius,
+    });
     const wheelLeaf = AutoMovieArchetypeTurned.solid({
       matter: rubber,
       stations: [
@@ -136,10 +152,15 @@ export function declareVacuumCleanerPart(
       base: "frame",
       uses: {
         frame: AutoMovieArchetypePart.use(frame),
+        axle: AutoMovieArchetypePart.use(axleLeaf),
         leftWheel: AutoMovieArchetypePart.use(wheelLeaf),
         rightWheel: AutoMovieArchetypePart.use(wheelLeaf),
       },
       joins: {
+        axle: AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("frame", "axleMount"),
+          AutoMovieArchetypePart.ref("axle", "base"),
+        ),
         left: AutoMovieArchetypePart.fixed(
           AutoMovieArchetypePart.ref("frame", "leftMount"),
           AutoMovieArchetypePart.ref("leftWheel", "base"),
@@ -169,7 +190,7 @@ export function declareVacuumCleanerPart(
       stations: [
         { y: 0, radius: mul(form.canisterEdge, canister) },
         { y: mul(form.canisterBevel, canisterHeight), radius: canister },
-        { y: AutoMovieArchetypeMeasure.product([1 - form.canisterBevel, canisterHeight]), radius: canister },
+        { y: AutoMovieArchetypeMeasure.product([diff(1, form.canisterBevel), canisterHeight]), radius: canister },
         { y: canisterHeight, radius: mul(form.canisterEdge, canister) },
       ],
     });
@@ -226,16 +247,33 @@ export function declareVacuumCleanerPart(
       },
       ports: { base: { frame: identity, accepts: "both" } },
       sites: {
-        powerTriggerPush: AutoMovieArchetypeContact.pad({
-          frame: AutoMovieArchetypeLocalFrame.facing(
-            [0, neg(half(mul(form.triggerHeight, travel))), 0],
-            [0, -1, 0],
-            [0, 0, 1],
-          ),
-          width: mul(form.triggerLength, handleReach),
-          depth: mul(form.triggerWidth, handleDiameter),
-        }),
+        powerTriggerPush: {
+          ...AutoMovieArchetypeContact.pad({
+            frame: AutoMovieArchetypeLocalFrame.facing(
+              [0, neg(half(mul(form.triggerHeight, travel))), 0],
+              [0, -1, 0],
+              [0, 0, 1],
+            ),
+            width: mul(form.triggerLength, handleReach),
+            depth: mul(form.triggerWidth, handleDiameter),
+          }),
+          height: triggerGapRoom,
+        },
       },
+    });
+    const triggerHousingLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        material: "plastic",
+        color: colors.dark,
+        weight: { type: "drawing" },
+        shape: {
+          type: "box",
+          width: housingWidth,
+          height: housingHeight,
+          depth: housingLength,
+        },
+      },
+      ports: { base: { frame: identity, accepts: "both" } },
     });
     const frame = AutoMovieArchetypePart.frame(
       {
@@ -264,6 +302,13 @@ export function declareVacuumCleanerPart(
           ),
           accepts: "support",
         },
+        triggerHousingMount: {
+          frame: AutoMovieArchetypeLocalFrame.turns(
+            [localX(diff(under, half(housingHeight))), 0, localZ(triggerAt)],
+            [{ axis: "z", degrees: 90 }],
+          ),
+          accepts: "support",
+        },
       },
       { grip },
     );
@@ -285,6 +330,7 @@ export function declareVacuumCleanerPart(
       crossTop: AutoMovieArchetypePart.use(cross(top)),
       crossCrown: AutoMovieArchetypePart.use(cross(crown)),
       trigger: AutoMovieArchetypePart.use(triggerLeaf),
+      triggerHousing: AutoMovieArchetypePart.use(triggerHousingLeaf),
     };
     const fixedRef = (mount: string, use: string) =>
       AutoMovieArchetypePart.fixed(
@@ -303,6 +349,7 @@ export function declareVacuumCleanerPart(
         uprightBack: fixedRef("uprightBackMount", "uprightBack"),
         crossTop: fixedRef("crossTopMount", "crossTop"),
         crossCrown: fixedRef("crossCrownMount", "crossCrown"),
+        triggerHousing: fixedRef("triggerHousingMount", "triggerHousing"),
         trigger: AutoMovieArchetypePart.slide(
           AutoMovieArchetypePart.ref("frame", "triggerMount"),
           AutoMovieArchetypePart.ref("trigger", "base"),
@@ -318,12 +365,27 @@ export function declareVacuumCleanerPart(
     });
   })();
 
+  const headCorner = mul(form.corner, headHeight);
+  const headRoofDepth = mul(form.roofFront, headDepth);
+  const headRect = (hx: M, hzBack: M, hzFront: M): AutoMovieArchetypeSketch.ISection["outline"] => [
+    { point: [neg(hx), neg(hzBack)], corner: true },
+    { point: [hx, neg(hzBack)], corner: true },
+    { point: [hx, hzFront], corner: true },
+    { point: [neg(hx), hzFront], corner: true },
+  ];
   const floorHead = AutoMovieArchetypePart.leaf({
     element: {
       ...body,
       shape: { type: "box", width: headWidth, height: headHeight, depth: headDepth },
     },
     ports: { base: { frame: identity, accepts: "both" } },
+    drawing: AutoMovieArchetypeSketch.loft<string>([
+      AutoMovieArchetypeSketch.section<string>(neg(half(headHeight)), headRect(side, half(headDepth), half(headDepth))),
+      AutoMovieArchetypeSketch.section<string>(
+        half(headHeight),
+        headRect(diff(side, headCorner), diff(half(headDepth), headCorner), diff(half(headRoofDepth), headCorner)),
+      ),
+    ]),
   });
   const neckCheek = AutoMovieArchetypePart.leaf({
     element: {

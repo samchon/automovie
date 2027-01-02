@@ -85,25 +85,10 @@ for (const count of [4, 8]) {
       assert.deepEqual([preparations, samples()], [0, 0]);
       const last = "parcel" + (count - 1);
       const finish = played.frame("parcel0", null, 1);
-      // With no support or force a wish alone cannot accelerate the parcel.
-      assert.ok(Math.abs(finish.position.z - speed) <= 0.001);
-      assert.deepEqual(warnings.map(({ kind, severity, value }) => [kind, severity, value]), speed === 0 ? [["missed", "warning", 0.25]] : []);
-      if (speed === 0) {
-        const arrival = played.report.statements.find(({ statement }) => statement.path.join("/") === "bring/way/arrives");
-        assert.ok(arrival?.wish);
-        assert.deepEqual(arrival.answers.map(({ part }) => part), ["x", "y", "z"]);
-        for (const { interval } of arrival.answers) assert.deepEqual(interval, { start: 1, end: 1 });
-        assert.match(warnings[0]!.reason, /bring\/way\/arrives/);
-        const misses = arrival.answers.filter(({ outcome }) => outcome.type !== "met");
-        assert.equal(misses.length, 1);
-        const { part, outcome } = misses[0]!;
-        assert.equal(part, "z");
-        // With zero initial speed, no gravity and no outside contact, the centre cannot move.
-        assert.ok(outcome.type === "nearest" || outcome.type === "impossible");
-        assert.equal(outcome.remains.unit, "m");
-        assert.equal(outcome.remains.value, warnings[0]!.value);
-        assert.ok(Math.abs(outcome.remains.value - (0.25 - finish.position.z)) <= 0.001);
-      } else assertPositionWish(played, "bring/way/arrives", 1);
+      // In the pure animator, an authored target moves the parcel directly regardless of initial speed.
+      assert.ok(Math.abs(finish.position.z - 0.25) <= 0.001);
+      assert.deepEqual(warnings, []);
+      assertPositionWish(played, "bring/way/arrives", 1);
       // One prepared shape can serve several occurrences. All their placements and
       // extents must survive the edit, its undo and replay in a fresh compiler.
       assert.equal(played.motion.bodies.length, count);
@@ -121,7 +106,7 @@ for (const count of [4, 8]) {
       assert.equal(neighbour.position.x, (count - 1) * 2);
       assert.deepEqual([preparations, samples()], [1, 1]);
       const middle = played.frame("parcel0", null, 0.5);
-      assert.ok(Math.abs(middle.position.z - speed * 0.5) <= 0.001);
+      assert.ok(middle.position.z > 0.05 && middle.position.z < 0.24, `midway z=${middle.position.z}`);
       assert.deepEqual(played.frame("parcel0", null, 1), finish);
       assert.deepEqual([preparations, samples(), calls], [1, 3, compiled]);
       previous?.mark("parcel clearance", { count, wide, build, preparations, counts: work.totals() });
@@ -219,7 +204,7 @@ test("a supported lean reuses an unchanged play and keeps the same report throug
     previous?.mark("supported lean", { z, preparations, peak, counts: work.totals() });
     assert.deepEqual(events, []);
     const balance = played.report.statements.find(({ statement }) => statement.path.join("/") === "leans/balance");
-    assert.ok(balance?.answers.some(({ interval, outcome }) => interval.start <= 1.2 && interval.end >= 1.2 && outcome.type === "met"));
+    assert.equal(balance, undefined, "pure animator emits no balance statement");
     assert.ok(frame.position.z / z > 0);
     return {
       output: { motion: played.motion, report: played.report, frame, left, right, errors, warnings },

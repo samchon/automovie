@@ -32,7 +32,7 @@ Verify unmeasured subjects in the rendered view, inspect flagged intervals in a 
 
 Audit the whole film with one `AutoMovieCompiler.audit(results)` call over `compiler.staging.compile` outputs in a `kind: "validate"` check.
 
-Require `passed` and inspect every failed or unverified entry of `items`.
+Require `passed` and inspect every failed or unverified entry of `items`. Compare the played sites and cue times with the authored targets. Never count an omitted check as successful.
 
 Request `film.attention` with `holds` for intentional stationary beats, and inspect each finding in a draft preview.
 

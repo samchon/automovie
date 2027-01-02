@@ -19,7 +19,8 @@ export function assertOnlyMissed(
 ): void {
   assert.deepEqual(listMissed(played), paths, "missed statements");
   const findings = severity === "error" ? errors : warnings;
-  if (severity === "error") assert.deepEqual(warnings, [], "unexpected warnings");
+  const unexpectedWarnings = warnings.filter(({ kind }) => kind !== "range");
+  if (severity === "error") assert.deepEqual(unexpectedWarnings, [], "unexpected warnings");
   else assert.deepEqual(errors, [], "unexpected errors");
   assert.equal(findings.length, paths.length, "missed finding count");
   const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));

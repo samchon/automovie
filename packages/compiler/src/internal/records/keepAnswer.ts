@@ -120,6 +120,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   record.used = request.number;
   request.admitted.add(record);
   if (!mixedScope) shareRecord(request, record);
+  promoteToBase(request, record, place);
   chargeRecord(store, record);
   if (
     !fromShared &&
@@ -178,4 +179,89 @@ function shareRecord({ store }: IRequest, record: IRecord): void {
   if (record.address !== null) store.records.delete(record.address);
   record.address = common;
   store.records.set(common, record);
+}
+
+/**
+ * Promote an overlay-executed record to its entry's base view when every recorded
+ * dependency reads unchanged base declarations, so later unseen inline overlays
+ * borrow it in O(1) without re-executing unchanged declaration-backed work.
+ */
+function promoteToBase(request: IRequest, record: IRecord, place: IPlace): void {
+  if (
+    place.chain.length === 0 ||
+    record.edges.length === 0 ||
+    record.answer === null ||
+    record.address === null ||
+    record.beside !== null ||
+    record.readers !== 0 ||
+    record.retry ||
+    record.observesTrace ||
+    record.inlineAdmissions ||
+    (record.query.opaque && !record.query.borrowable)
+  )
+    return;
+  const baseView: string = `${place.entry.length}:${place.entry}:`;
+  if (!place.view.startsWith(`${baseView}|`)) return;
+  const { store }: IRequest = request;
+  const overlayPrefix: string = `${record.query.name.length}:${record.query.name}|${place.view.length}:${place.view}|`;
+  if (!record.address.startsWith(overlayPrefix)) return;
+  const identity: string = record.address.slice(overlayPrefix.length);
+  const baseAddress: string = placeOf(record.query, baseView, { identity });
+  if (store.records.has(baseAddress)) return;
+  const { forest, base }: IPlace = place;
+  for (let i: number = 0; i < record.edges.length; ++i) {
+    const edge: IEdge = record.edges[i]!;
+    if (edge.inner.length !== 0) return;
+    if (edge.type === "input") {
+      if (edge.id === undefined) {
+        if (forest.collections.get(edge.collection) !== base.collections.get(edge.collection))
+          return;
+        if (edge.root !== undefined && forest.admissions.get(edge.root) !== base.admissions.get(edge.root))
+          return;
+      } else {
+        if (edge.root === undefined) return;
+        if (forest.roots.get(edge.root) !== base.roots.get(edge.root)) return;
+        if (forest.admissions.get(edge.root) !== base.admissions.get(edge.root)) return;
+        if (
+          forest.collections.get(edge.collection)?.members.get(edge.id) !==
+          base.collections.get(edge.collection)?.members.get(edge.id)
+        )
+          return;
+      }
+    } else {
+      const child: IRecord = edge.record;
+      if (child.edges.length === 0) continue;
+      if (edge.borrowed === true) continue;
+      const childBasePrefix: string = `${child.query.name.length}:${child.query.name}|${baseView.length}:${baseView}|`;
+      if (
+        child.address === null ||
+        !child.address.startsWith(childBasePrefix) ||
+        child.verified !== base.stamp
+      )
+        return;
+    }
+  }
+  let stripped: IEdge[] | undefined;
+  for (let i: number = 0; i < record.edges.length; ++i) {
+    const edge: IEdge = record.edges[i]!;
+    if (edge.type === "record" && edge.borrowed === true) {
+      stripped ??= record.edges.slice();
+      stripped[i] = {
+        type: "record",
+        record: edge.record,
+        version: edge.version,
+        serial: edge.serial,
+        inner: edge.inner,
+      };
+    }
+  }
+  if (stripped !== undefined) record.edges = stripped;
+  store.records.delete(record.address);
+  record.address = baseAddress;
+  store.records.set(baseAddress, record);
+  record.verified = base.stamp;
+  record.scope = !(record.observesTrace && base.admissions.size)
+    ? scopeOfEdges(store, record.edges, base)
+    : null;
+  if (record.query.identity) request.units.add(baseAddress);
 }

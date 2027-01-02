@@ -224,6 +224,7 @@ function buildCraft(
   addBox("boardingHatch", "upperBracket", prod(2, grip), prod(2, grip), prod(2, grip), [held[0], sum(hatch.gripHeight, half(hatch.grip)), diff(stern, sum(skin, grip))], "steel");
   addBox("boardingHatch", "lowerBracket", prod(2, grip), prod(2, grip), prod(2, grip), [held[0], diff(hatch.gripHeight, half(hatch.grip)), diff(stern, sum(skin, grip))], "steel");
   addSite("boardingHatch", "boardingGrip", AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing(held, [0, 0, -1], [0, 1, 0]), length: hatch.grip, radius: grip }));
+  addSite("boardingHatch", "boardingHatch", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([0, half(hatchHeight), diff(stern, skin)], [0, 0, -1], [1, 0, 0]), width: hatchWidth, depth: hatchHeight }));
   frames.boardingHatch!.hatchEdge = AutoMovieArchetypeLocalFrame.port(idFrame([mouth, 0, stern]), "both");
   pubPorts.hatchEdge = AutoMovieArchetypePart.ref("boardingHatch", "hatchEdge");
 

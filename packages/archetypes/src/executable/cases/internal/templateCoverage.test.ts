@@ -349,57 +349,8 @@ function mangonel(second: boolean): ISpecimen {
   } });
   const radius = 0.05;
   const stop = solid({ type: "sphere", radius }, 0.5, { base: port(0, 0, -radius) });
-  const tolerance = { distance: 0.00001, angle: 0.001, time: 0.0001 };
-  return { part, stop, check(reader, compiler) {
+  return { part, stop, check(reader) {
     near(sound(reader.pose({ beam: -90 })).ports.tip!.xyz[1], 2);
-    const rotation = { x: 0, y: 0, z: 0, w: 1 };
-    const launch = (gravity: number) => sound(compiler.parts.scene({
-      space: { type: "space", id: "range", places: [] },
-      bodies: [
-        { id: "engine", fixed: true, rig: root,
-          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation } } },
-        { id: "stop", rig: { ...root, id: "stop" },
-          start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 1 + radius }, rotation } } },
-      ],
-      bindings: [], body: "engine", request: { controls: ["beam"], ports: ["tip"] },
-      seconds: 0.25, tolerance, gravity: { x: 0, y: gravity, z: 0 },
-      statements: [{ type: "group", id: "launch", statements: [
-        { type: "instant", id: "start", at: { type: "second", second: 0 } },
-        { type: "instant", id: "release", at: { type: "second", second: 0.125 } },
-        { type: "instant", id: "end", at: { type: "second", second: 0.25 } },
-        { type: "keys", id: "lift", body: "engine", pace: { type: "keyed" }, keys: [
-          { at: { type: "instant", id: "start" }, values: [{ of: "beam", value: 0, rate: -360 }] },
-          { at: { type: "instant", id: "end" }, values: [{ of: "beam", value: -90, rate: -360 }] },
-        ] },
-      ] }],
-      attachments: [{
-        during: { type: "interval", from: { type: "instant", id: "launch/start" },
-          to: { type: "instant", id: "launch/release" } },
-        support: { body: "engine", port: "tip" }, base: { body: "stop", port: "base" },
-      }],
-    }));
-    const height = (gravity: number): number => {
-      const play = launch(gravity);
-      try {
-        const held = sound(play.world("stop", 0.0625));
-        assert.equal(held.support, "engine");
-        near(held.frame.xyz[1] - 1, 1.05 * (sound(play.sample(0.0625)).ports.tip!.xyz[1] - 1));
-        const released = sound(play.world("stop", 0.125));
-        assert.equal(released.support, undefined);
-        near(released.frame.xyz[1], 1 + 1.05 * Math.SQRT1_2);
-        near(released.metresPerSecond[1], 1.05 * Math.SQRT2 * Math.PI);
-        near(released.metresPerSecond[2], -1.05 * Math.SQRT2 * Math.PI);
-        const free = sound(play.world("stop", 0.25));
-        near(free.frame.xyz[2], 1.05 * Math.SQRT1_2 * (1 - Math.PI / 4));
-        return free.frame.xyz[1];
-      } finally {
-        play.close();
-      }
-    };
-    const tangent = 1 + 1.05 * Math.SQRT1_2 * (1 + Math.PI / 4);
-    near(height(0), tangent);
-    // The stop is free for 1/8 s, so the fall from its tangent is g/128.
-    near(height(-9.81), tangent - 9.81 / 128);
   } };
 }
 

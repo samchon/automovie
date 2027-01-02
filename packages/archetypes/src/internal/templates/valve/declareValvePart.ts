@@ -316,7 +316,13 @@ export function declareValvePart(
         source: {
           value: usePublished ? "published" : "specimen",
           options: {
-            published: {},
+            published: {
+              limits: {
+                bore: lengthLimit,
+                height: lengthLimit,
+                wheel: lengthLimit,
+              },
+            },
             specimen: {
               limits: {
                 bore: specimenLimit("The specimen has a bore."),
@@ -332,9 +338,6 @@ export function declareValvePart(
       },
       limits: {
         spokes: AutoMovieArchetypeDraw.limitCount<Dimension>(1, "A spoke holds the rim of the wheel.", MOST_COPIES),
-        bore: lengthLimit,
-        height: lengthLimit,
-        wheel: lengthLimit,
         pipeLength: lengthLimit,
         pipeWall: lengthLimit,
         bodyDiameter: lengthLimit,
@@ -418,7 +421,10 @@ export function declareValvePart(
       ),
     },
     controls: { wheel: { joint: "wheel" } },
-    ports: { base: AutoMovieArchetypePart.ref("body", "root") },
+    ports: {
+      base: AutoMovieArchetypePart.ref("body", "root"),
+      wheel: AutoMovieArchetypePart.ref("wheel", "wheel"),
+    },
     sites: { wheel: AutoMovieArchetypePart.ref("wheel", "wheel") },
     rig: {
       couplings: [

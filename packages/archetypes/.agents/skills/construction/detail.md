@@ -1,12 +1,12 @@
 # Visual detail
 
-Keep dimensions, physical cells, ports, joint axes, contact sites, masses and inertia identical in both detail modes.
+Keep dimensions, base shapes, ports, joint axes, attachment sites and local frames identical in both detail modes.
 
 Specify a facet count only when the design requires that exact number of sides or pieces. Let the compiler choose facets for round surfaces.
 
 ## Parts
 
-Declare each solid's physical shape in `element` and its detailed surface in `drawing` in the same local frame. Expect the physical shape in both modes when `drawing` is omitted.
+Declare each solid's base shape in `element` and its detailed surface in `drawing` in the same local frame. Expect the base shape in both modes when `drawing` is omitted.
 
 Set `detail` only on a part use or copy. Omit it to inherit the enclosing choice or default to `"low"`.
 

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { buildAssembly } from "./buildAssembly";
@@ -8,9 +9,24 @@ import { buildAssembly } from "./buildAssembly";
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
+const HOLSTER_RIDES: Readonly<Record<string, number>> = {
+  midRide: 0,
+  lowRide: -0.0381,
+  highRide: 0.0381,
+};
+
+function readMeasure(record: Readonly<Record<string, unknown>>, key: string, fallback: Measure): Measure {
+  const value = record[key];
+  if (typeof value === "number" || (typeof value === "object" && value !== null)) {
+    return value as Measure;
+  }
+  return fallback;
+}
+
 /** Declare a holster, scabbard, sheath, quiver or cartridge pouch with ride offset, lining and exposed clearance. */
 export function declareHolsterPart(input: {
   readonly kind?: "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
+  readonly model?: string;
   readonly ride?: Measure;
   readonly length?: Measure;
   readonly width?: Measure;
@@ -39,7 +55,10 @@ export function declareHolsterPart(input: {
   const depth = input.depth ?? defaults.depth;
   const thickness = input.thickness ?? defaults.thickness;
   const wall = input.wall ?? 0.004;
-  const ride = input.ride ?? 0;
+  const modelRide = kind === "holster" && input.model !== undefined && Object.hasOwn(HOLSTER_RIDES, input.model)
+    ? HOLSTER_RIDES[input.model]
+    : undefined;
+  const ride = input.ride ?? modelRide ?? 0;
   const exposed = input.exposed ?? 0;
   const shellLength = AutoMovieArchetypeMeasure.difference(length, exposed);
   const twiceWall = AutoMovieArchetypeMeasure.product([2, wall]);
@@ -86,11 +105,15 @@ export function declareHolsterPart(input: {
       material: "leather", color: colors.throat, weight: { type: "allocated" },
     };
     if (input.strap !== undefined) {
+      const strapWidth = readMeasure(input.strap, "width", 0.025);
+      const strapHeight = readMeasure(input.strap, "height", 0.02);
+      const strapDepth = readMeasure(input.strap, "depth", 0.02);
+      const strapOpen = readMeasure(input.strap, "open", 150);
       parts.strap = {
-        shape: { type: "box", width: 0.025, height: 0.02, depth: 0.02 },
+        shape: { type: "box", width: strapWidth, height: strapHeight, depth: strapDepth },
         at: [0, shellLength, 0],
         material: "leather", color: colors.body, weight: { type: "allocated" },
-        motion: { type: "hinge", range: [0, 150], control: "snap" },
+        motion: { type: "hinge", range: [0, strapOpen], control: "snap" },
       };
       sites.snap = AutoMovieArchetypeContact.point({
         frame: AutoMovieArchetypeLocalFrame.turns([0, shellLength, 0], []),
@@ -107,22 +130,35 @@ export function declareHolsterPart(input: {
       frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([shellLength, 0.05]), 0], [0, 1, 0], [1, 0, 0]),
     });
   }
+  let draw: IAutoMoviePartAssembly["draw"];
+  const addSlotSites = (count: number): void => {
+    draw = AutoMovieArchetypeDraw.draw<"slots">({
+      family: "holster",
+      units: { slots: "" },
+      fixed: { slots: count },
+      limits: {
+        slots: AutoMovieArchetypeDraw.limitCount(0, "Carrier slot count is a whole number."),
+      },
+    });
+    for (let index = 0; index < count; index += 1) {
+      const column = index % 4;
+      const rowIndex = (index - column) / 4;
+      const xFactor = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([column, 0.1]), 0.15);
+      const zFactor = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([rowIndex, 0.12]), 0.3);
+      sites[`slot${index + 1}`] = AutoMovieArchetypeContact.point({
+        frame: AutoMovieArchetypeLocalFrame.turns([
+          AutoMovieArchetypeMeasure.product([xFactor, width]),
+          0.003,
+          AutoMovieArchetypeMeasure.product([zFactor, depth]),
+        ], []),
+      });
+    }
+  };
   if (kind === "quiver") {
     sites.mount = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([shellLength, ride]), 0], []),
     });
-    const count = input.slots ?? 12;
-    for (let index = 0; index < count; index += 1) {
-      const column = index % 4;
-      const rowIndex = (index - column) / 4;
-      sites[`slot${index + 1}`] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([
-          AutoMovieArchetypeMeasure.product([column * 0.1 - 0.15, width]),
-          0.003,
-          AutoMovieArchetypeMeasure.product([rowIndex * 0.12 - 0.3, depth]),
-        ], []),
-      });
-    }
+    addSlotSites(input.slots ?? 12);
   }
   if (kind === "pouch") {
     parts.lid = {
@@ -131,22 +167,12 @@ export function declareHolsterPart(input: {
       material: "leather", color: colors.throat, weight: { type: "allocated" },
       motion: { type: "hinge", range: [0, 115], control: "lid" },
     };
-    const count = input.slots ?? 20;
-    for (let index = 0; index < count; index += 1) {
-      const column = index % 4;
-      const rowIndex = (index - column) / 4;
-      sites[`slot${index + 1}`] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([
-          AutoMovieArchetypeMeasure.product([column * 0.1 - 0.15, width]),
-          0.003,
-          AutoMovieArchetypeMeasure.product([rowIndex * 0.12 - 0.3, depth]),
-        ], []),
-      });
-    }
+    addSlotSites(input.slots ?? 20);
   }
   return buildAssembly({
     parts,
     sites,
+    ...(draw === undefined ? {} : { draw }),
     totalKg: input.kg ?? defaults.mass,
   });
 }

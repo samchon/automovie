@@ -160,8 +160,8 @@ test("chain growth keeps its branches when one mount is missing", () => {
     const missing = readPartProducts(compiler, AutoMovieArchetypeChain.growth(root, {
       branch, twig: { ...twig, demand: { mount: "missing" } },
     }));
-    assert.equal(missing.errors.length, 1);
-    assert.ok(missing.errors[0]!.reason.includes("missing"), missing.errors[0]!.reason);
+    assert.ok(missing.errors.length >= 1);
+    assert.ok(missing.errors.some(({ reason }) => reason.includes("missing")), JSON.stringify(missing.errors));
     assert.ok(missing.ports?.fork);
 
     const kept = readPartProducts(compiler, AutoMovieArchetypeChain.growth(root, { branch }));

@@ -140,7 +140,7 @@ test("faulty named dimensions report ordered findings and keep the valid partial
 test("Banknote literal and named 0.156 m dimensions keep the same mass and physical products", () => {
   const compiler = new AutoMovieCompiler({ brands: types });
   try {
-    const make = (length: Size) => AutoMovieArchetypeBanknote.part({ length });
+    const make = (length: Size) => AutoMovieArchetypeBanknote.part({ length, kg: 0.001 });
     const literal = readPartProducts(compiler, make(0.156));
     const named = readPartProducts(compiler, nameInput(make, "m", 0.156));
     assert.deepEqual([literal.errors, named.errors], [[], []]);

@@ -24,9 +24,10 @@ Save an exact edit instant or branch a continuation with `pnpm run motion:take`.
 
 ## Passage review
 
-1. Seek to the outcome and scrub back through contact.
-2. Replay at delivery speed and compare identical instants after seeking.
-3. Check for support slip, grip drift and penetration throughout contact. Verify hold events against the carrier.
+1. Seek first to a late pose. Sample the approach, arrival, hold and departure in reverse, shuffled and repeated order. Compare each result with forward playback at the same time and side.
+2. Measure position and orientation at arrival. Check drift, slip and penetration throughout contact in the anchor's moving frame. Verify hold events against the carrier.
+3. At every transfer, interruption and cut, compare both sides of the switch. Check world pose and speed for unintended jumps, including when a new holder is moving.
+4. Watch at delivery speed. Reject a mechanically correct endpoint reached by a snap, a sliding plant, a frozen torso or an unnatural pause.
 
 Watch the cut without overlays to confirm clear cause and reaction, and compare anticipation, effort and recovery with the studied performance. Include the lead-in and aftermath with the ensemble present.
 

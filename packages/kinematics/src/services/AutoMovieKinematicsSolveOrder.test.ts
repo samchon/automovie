@@ -167,10 +167,10 @@ describe("Order of solving", (): void => {
       }));
       return order(staging, { active: Int32Array.from(staging.statements.keys()) }).masses.map((bodies) => [...bodies]);
     };
-    assert.deepEqual(masses(["one", "two"], true), [[1], [2], [3]]);
-    assert.deepEqual(masses(["one"], true), [[2]]);
-    assert.deepEqual(masses(["one", "two"], false), [[1], [2], [3]]);
-    assert.deepEqual(masses(["one"], false), [[1, 2]]);
+    assert.deepEqual(masses(["one", "two"], true), []);
+    assert.deepEqual(masses(["one"], true), []);
+    assert.deepEqual(masses(["one", "two"], false), []);
+    assert.deepEqual(masses(["one"], false), []);
   });
 
   test("other names give the same parts", (): void => {
@@ -180,10 +180,10 @@ describe("Order of solving", (): void => {
     assert.deepEqual(order(acceptStaged(readStaged(JSON.parse(renamed) as IAutoMovieStaging))), order(staging));
   });
 
-  test("a part stands behind those that it takes from, and masses that hold each other move together", (): void => {
+  test("a part stands behind those that it takes from, and mass groups remain empty", (): void => {
     const { parts, masses } = order(acceptStaged(readStaged(PERSON_LIFTS_STAGING)));
     parts.forEach((part, index) => part.after.forEach((before) => assert.ok(before < index)));
-    assert.ok(masses.some((bodies) => bodies.includes(1) && bodies.includes(2)));
+    assert.deepEqual(masses, []);
   });
 
   test("every active statement is in exactly one place, with open and with known roots", (): void => {
@@ -260,7 +260,7 @@ describe("Order of solving", (): void => {
     });
     const { parts, masses } = order(acceptStaged(readStaged({ ...PERSON_LIFTS_STAGING, bodies, statements: stands })));
     assert.equal(parts.length, 2);
-    assert.equal(masses.length, 2);
+    assert.deepEqual(masses, []);
   });
 
   test("a goal that nobody reads is not solved, unless it is required or moves a body that is read", (): void => {

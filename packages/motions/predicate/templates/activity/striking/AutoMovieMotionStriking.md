@@ -8,7 +8,7 @@ The empty or filled list of grips alone decides between the two primitives. The 
 
 `turn`, `contact` and `finish` are its moments, and `end` comes with the last return. A blow that is called off keeps its course and its grips, since both stand outside the part that is cut.
 
-In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "a balanced blow follows its approach and holds the tip in the plane of the post" fails if the approach or the hold is replaced on its way to `strike`. "blow covers held implement grips/holds and body goes course" fails if grips do not reach `swing`. "a drawn end calls off every blow and answer at one moment, and the steps and the grips go on" fails if the raised ends and the strike draw two ends, or if the course or the grips are cut.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -20,9 +20,9 @@ Raised ends are `AutoMovieMotionReach.bring`, eyes and head `AutoMovieMotionReac
 
 A raise that names `guard` arrives at the common `arrival`. Any other raise keeps its own authored time. All of them stay until `end`, or open when `lasts` is `null`.
 
-A literal zero stay is passed on as zero, so a guard that is only shown for a moment is a wish at that moment. The function compares no distance to an opponent.
+The function compares no distance to an opponent.
 
-In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "on a guard with no dwell only the earlier hand stays up until the beat" fails if a zero stay becomes an interval or an earlier raise loses its time. "a guard draws its beat once and keeps an independent raise with identical settings separate" fails if raises that share the guard draw again. "a guard stays between an opponent that moves and what it guards" fails if the place is fixed at one reading of the opponent.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -36,8 +36,6 @@ Each answer is an `AutoMovieMotionReach.bring` that is there at `arrival` and st
 
 Reaction time, arrival and stay are three authored durations in a row. A defence that comes too late for the contact stays declared as it is, for the compiler to report.
 
-In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "a defence sets out after it has read the attack, is there when it comes, and goes back" fails if the three durations do not add up in their order or the stay is not counted from `contact`. "defend covers goes course and stated stance" fails if the steps begin before `read`.
-
 - satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.exchange
@@ -50,6 +48,7 @@ Every turn of the exchange is one call of this namespace's `blow` and one of `de
 
 The loop goes through the authored turns in order. The act ends with the last blow. One shared cut calls off every blow and every defence, each with its own supports.
 
-In `src/templates/activity/striking/AutoMovieMotionStriking.test.ts`, "blows of an exchange follow the contact before, and each answer reads its own blow, bearing %s" fails if a turn counts from another moment than the contact before it, or if an answer reads another blow. "a drawn end calls off every blow and answer at one moment, and the steps and the grips go on" fails if one of them draws its own end.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

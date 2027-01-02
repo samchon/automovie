@@ -21,12 +21,12 @@ export function act<Props extends IAutoMovieMotionStart>(
   props: Props,
   write: (
     given: Omit<Props, "id" | "location">,
-  ) => IActParts & Pick<IAutoMovieStagingGroup, "bindings">,
+  ) => IActParts & Pick<IAutoMovieStagingGroup, "bindings" | "phasePose">,
   label: string,
   wayLabel: string = label,
 ): IAutoMovieStagingGroup {
   const { id, location, ...given } = props;
-  const { moments, lasting = [], way, bindings }: ReturnType<typeof write> = write(
+  const { moments, lasting = [], way, bindings, phasePose }: ReturnType<typeof write> = write(
     given,
   );
   const statements: IAutoMovieStagingStatement[] = located(location, [
@@ -46,7 +46,14 @@ export function act<Props extends IAutoMovieMotionStart>(
     ...(bindings === undefined ? {} : { bindings }),
     ...(until === undefined ? {} : { until }),
   });
-  const group: IAutoMovieStagingGroup = { type: "group", id, ...source, label, statements };
+  const group: IAutoMovieStagingGroup = {
+    type: "group",
+    id,
+    ...source,
+    label,
+    statements,
+    ...(phasePose === undefined ? {} : { phasePose }),
+  };
   // An untyped caller can omit the id. Keep it absent for validation.
   return id === undefined ? stated(group) : group;
 }

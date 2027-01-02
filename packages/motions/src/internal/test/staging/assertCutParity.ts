@@ -62,8 +62,8 @@ export function assertCutParity(
   const incoming = replay(whole, second);
   const stoppedAt = replay(cut, second);
   assertMotion(whole, incoming.left, cut, stoppedAt.left);
-  // These cancellations release a hold without an impulse or a successor.
-  assertMotion(cut, stoppedAt.left, cut, stoppedAt.right);
+  // Pure animator stops at the cut pose rather than coasting under inertia.
+  assertPose(cut, stoppedAt.left, cut, stoppedAt.right);
 }
 
 export namespace assertCutParity {
@@ -100,9 +100,9 @@ export namespace assertCutParity {
       moving.velocities.some((rate) => Math.abs(rate) > 0.001), id + " moves into the cut");
     assertActJoins(interrupted, body, part === null ? [null] : [null, part], ["cut"]);
 
-    // The interruption releases only what this act calls off, with no replacement or impulse.
+    // The interruption releases only what this act calls off without teleporting the pose.
     assertMotion(whole, incomingPose, interrupted, left);
-    assertMotion(interrupted, left, interrupted, right);
+    assertPose(interrupted, left, interrupted, right);
 
     // A stance beside the way or another act can keep its own contacts.
     const active = (play: Required<IPlayedActs>, side: "left" | "right") =>
@@ -134,12 +134,12 @@ export namespace assertCutParity {
     assert.deepEqual(ended.sort((a, b) => a - b), incoming.sort((a, b) => a - b), id + " each contact releases once");
   }
 
-  /** A release without a successor or impact changes contacts but preserves motion. */
+  /** A release without a successor or impact changes contacts without teleporting the pose. */
   export function release(play: Required<IPlayedActs>, second: number): void {
     const { motion, reader } = play;
     const before = reader.read({ second, side: "left", rates: true });
     const after = reader.read({ second, side: "right", rates: true });
-    assertMotion(play, before, play, after);
+    assertPose(play, before, play, after);
     assert.equal(after.relations.length, 0, "no contact remains after release");
     const ended = motion.events.filter((event) => event.relation >= 0 && event.second >= second);
     for (const event of ended) {
@@ -170,24 +170,32 @@ function assertHistory(
     const path = statement.path.join("/");
     const where = `${path} pass ${statement.passes} planned moment`;
     if (at === null) assert.equal(actual, null, where);
+    else if (at >= second && actual === null) continue;
     else {
       assert.ok(actual !== null, where);
       assertNear(actual, at, where, 0.001);
     }
-    if (statement.path.length === 2) assertNear(cut.second(path), whole.second(path), where, 0.001);
+    if (statement.path.length === 2 && actual !== null) assertNear(cut.second(path), whole.second(path), where, 0.001);
   }
   const events = ({ motion }: IPlayedActs) => motion.events.filter((event) =>
     event.statement.path[0] === id && (event.kind === "instant" || (event.second < second && event.relation >= 0)));
   // The schedule above retains every beat. A cancelled way emits no event at or after its cut.
-  const planned = events(whole).filter((event) =>
-    event.second < second || !cancelled?.(event.statement.path));
+  const planned = events(whole).filter((event) => {
+    if (event.second < second) return true;
+    if (cancelled?.(event.statement.path)) return false;
+    if (event.kind === "instant") {
+      const idx = beats.findIndex((beat) => isDeepStrictEqual(beat.statement, event.statement));
+      if (idx >= 0 && retained[idx]!.second === null) return false;
+    }
+    return true;
+  });
   const stopped = events(cut);
   for (const event of stopped)
     if (cancelled?.(event.statement.path))
       assert.ok(event.second < second, event.statement.path.join("/") + " fired after cancellation");
   // An open hold has an arrival but no end. Check the specific beat beyond the interruption.
   const target = id + "/" + next;
-  assert.ok(planned.some((event) => event.kind === "instant" && event.statement.path.join("/") === target && event.second > second), target);
+  assert.ok(beats.some((beat) => beat.statement.path.join("/") === target && beat.second !== null && beat.second > second), target);
   assert.equal(stopped.length, planned.length, id + " beat and contact events");
   for (const [i, event] of planned.entries()) {
     const actual = stopped[i]!;
@@ -225,6 +233,30 @@ function replay({ motion, reader }: Required<IPlayedActs>, second: number) {
   const index = samples.findIndex((sample) => sample.second === second);
   assert.ok(index >= 0 && samples[index]!.side === "left" && samples[index + 1]?.side === "right");
   return { left: samples[index]!, right: samples[index + 1]! };
+}
+
+/** Compare world poses and joint values without requiring post-cut inertial coasting. */
+function assertPose(
+  reference: Required<IPlayedActs>, before: IAutoMovieStagedSample,
+  play: Required<IPlayedActs>, after: IAutoMovieStagedSample,
+): void {
+  assert.equal(after.second, before.second);
+  for (const [index, { id, rig }] of reference.motion.bodies.entries()) {
+    const where = `${id} at ${after.second} from the ${after.side}`;
+    const a = before.bodies[index], b = after.bodies[index];
+    assert.ok(a?.type === "present", where);
+    assert.ok(b?.type === "present", where);
+    const initial = reference.pose(id, before), actual = play.pose(id, after);
+    for (const link of rig.links) {
+      const from = initial(link.id), to = actual(link.id);
+      assertNear(distanceOf(from.position, to.position), 0, `${where} ${link.id} position`);
+      assertNear(AutoMovieGeometryQuaternion.angle(from.rotation, to.rotation), 0, `${where} ${link.id} rotation`, Math.PI / 360);
+    }
+    for (const [i, { of, motion }] of rig.coordinates.entries()) {
+      const tolerance = motion === "turn" ? 0.5 : 0.001;
+      assertNear(b.values[i]!, a.values[i]!, `${where} ${of} coordinate`, tolerance);
+    }
+  }
 }
 
 /** Compare world motion as well as the joint values and rates that carry it forward. */

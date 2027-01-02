@@ -73,7 +73,6 @@ export namespace AutoMovieMotionFloor {
     const way: floorWays.IWay = floorWays({ body, stood, form: formed(form), ground, first })[WAYS[onto]]();
     return course({
       ...start,
-      balanced: way.balanced,
       contacts: [
         ...way.contacts,
         ...ENDS[onto].map((part) => way.on(part, null)),
@@ -116,7 +115,6 @@ export namespace AutoMovieMotionFloor {
         ...posed({ body, stood }, timed(way.positions, seconds), way.start),
       ],
       contacts: way.contacts,
-      balanced: way.balanced,
     }, seconds);
   }
 }

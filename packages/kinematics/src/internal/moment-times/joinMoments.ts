@@ -13,9 +13,14 @@ export function joinMoments(
     links,
   );
   return {
-    set: set.map((owner: number): number => groups[owner]),
-    shift: shift.map((after: number, moment: number): number =>
-      after + times[set[moment]] - times[groups[set[moment]]]),
+    set: set.map((owner: number): number => groups[owner]!),
+    shift: shift.map((after: number, moment: number): number => {
+      const owner: number = set[moment]!;
+      const target: number = groups[owner]!;
+      return target === owner
+        ? after
+        : after + (times[owner]! - times[target]!);
+    }),
     times,
   };
 }

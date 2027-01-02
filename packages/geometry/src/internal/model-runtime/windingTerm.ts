@@ -12,11 +12,11 @@ export function windingTerm(
   greatest: number,
 ): IAutoMovieModelCouplingFormula.ITerm {
   // An infinite full radius would make the relative bore zero.
-  if (coreRadius <= 0 || fullRadius <= coreRadius || fullRadius === Infinity)
+  if (!(coreRadius > 0 && fullRadius > coreRadius && fullRadius < Infinity))
     throw new RangeError("The full radius must exceed the positive core radius.");
-  if (retained < 0 || retained >= 1)
+  if (!(retained >= 0 && retained < 1))
     throw new RangeError("The retained fraction of wound depth must be in [0, 1).");
-  if (least < 0 || least >= greatest || greatest > 1)
+  if (!(least >= 0 && least < greatest && greatest <= 1))
     throw new RangeError("The paid share of wound area must stay in [0, 1].");
   if (unit !== "m" && unit !== "share")
     throw new RangeError("Radial loss is measured in metres or as a share of full radius.");

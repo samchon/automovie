@@ -61,7 +61,7 @@ function form(name: string, { stance, positions, also, lifts }: IForm): IStagedC
         ...way.on(null, SIDES.filter((side) => side !== lifts[0])), ...way.on(lifts[1], [lifts[0]]), stanceWay.placed(lifts[0], stance[lifts[0]] ?? {}, { from: lifts[3], to: null, sets: lifts[2] }, LEG),
       ]),
     ],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }], also,
+    balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: null }], also,
   });
 }
 

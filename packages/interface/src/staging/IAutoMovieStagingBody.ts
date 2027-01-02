@@ -42,8 +42,9 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
   readonly exists?: IAutoMovieStagingInterval;
 
   /**
-   * Whether its root stays where `start` puts it unless a statement moves it.
-   * Absent or false, the root moves by weight and by what holds it.
+   * Whether its root stays fixed at `start` unless an explicit carrier or path moves it.
+   * Absent or false, the root still holds its incoming placement unless an authored statement
+   * writes it; animation never moves a root by weight or simulation.
    */
   readonly fixed?: boolean;
 

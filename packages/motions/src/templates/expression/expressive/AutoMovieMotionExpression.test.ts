@@ -41,7 +41,7 @@ describe("Faces and blinks", (): void => {
     // A moment that something else gives stands last among the bounds of the key.
     const keyed = (envelope: string) => [1, 2, 3].map((key) => bounds(shown, `way/${envelope}/key${key}`)?.at(-1)?.after);
     assert.deepEqual(keyed("face"), [at("@Expression/shown"), at("@Expression/leaves"), at("@Expression/gone")]);
-    assert.deepEqual(keyed("trail"), [at("@Expression/shown", 0.1), at("@Expression/leaves"), at("@Expression/gone", 0.15)]);
+    assert.deepEqual(keyed("trail"), [at("@Expression/shown", 0.1), at("@Expression/leaves"), at("@Expression/end")]);
     const cheek = sum({ value: 0.6, factor: 0.5 });
     assert.deepEqual(played(shown, "way/trail/way/"), { cheekSquintLeft: [0, cheek, cheek, 0] });
   });

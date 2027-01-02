@@ -164,13 +164,10 @@ export namespace AutoMovieMotionExercise {
           }
         for (const { name } of out) timings.set(name, at(`way/closes/${name}`));
       }
-      /** The contacts and balances of a way. What ends where it begins is none. */
+      /** The contacts of a way. */
       const spans = (
-        { contacts = [], balanced = [] }: Omit<IExerciseCourse.IWay, "positions">,
-      ) =>
-        ({ contacts, balanced: balanced.map((
-          span,
-        ) => ({ ...span, bodies })) });
+        { contacts = [] }: Omit<IExerciseCourse.IWay, "positions">,
+      ) => ({ contacts });
       /** What both hands do on a way that is gone once. In the repetitions the pass says it. */
       const armsAt = (
         way: "goes" | "closes",
@@ -215,7 +212,7 @@ export namespace AutoMovieMotionExercise {
           // Every kind that repeats requires an overlap. Were one missing, `end` would name repetitions that are not there, which the staging reports.
           ...(cycle === null || overlap === undefined ? [] : [AutoMovieMotionPassage.repeat({
             id: "reps", location, from: at("goes/end"), period: cycle.period, count: cycle.count, numbered,
-            parts: [{ id: "body", phase: 0, overlap, positions: cycle.positions, contacts: cycle.contacts, balanced: cycle.balanced, joints: [] }],
+            parts: [{ id: "body", phase: 0, overlap, positions: cycle.positions, contacts: cycle.contacts, joints: [] }],
           })]),
           ...(leaves === undefined ? [] : [
             AutoMovieMotionPassage.course({ id: "closes", location, from: at("reps/end"), beats: [leaves, ...follow], ...spans(closes ?? {}) }),

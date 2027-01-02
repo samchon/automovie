@@ -1,9 +1,12 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -26,6 +29,7 @@ export function buildRootedShoot(
 ): {
   readonly leaves: Readonly<Record<string, { readonly leaf: IAutoMoviePartLeaf; readonly mount: IAutoMoviePartPort["frame"] }>>;
   readonly sites: Readonly<Record<string, AutoMovieArchetypeContact.Site>>;
+  readonly draw?: IAutoMovieModelDraw<string>;
 } {
   const { stemHeight, stemDiameter } = size;
   const radius: M = AutoMovieArchetypeMeasure.product([0.5, stemDiameter]);
@@ -64,7 +68,18 @@ export function buildRootedShoot(
     },
   };
   let leafIndex = 0;
-  for (const whorl of form.whorls) {
+  const countUnits: Record<string, ""> = {};
+  const countFixed: Record<string, number> = {};
+  const countLimits: Record<string, IAutoMovieModelLimit<string>> = {};
+  for (let whorlIndex = 0; whorlIndex < form.whorls.length; ++whorlIndex) {
+    const whorl = form.whorls[whorlIndex]!;
+    const whorlKey: string = `whorl${whorlIndex}Count`;
+    countUnits[whorlKey] = "";
+    countFixed[whorlKey] = whorl.count;
+    countLimits[whorlKey] = AutoMovieArchetypeDraw.limitCount(
+      0,
+      "Each seedling whorl has a whole number of leaves.",
+    );
     const length: M = AutoMovieArchetypeMeasure.product([whorl.size, size.leafLength]);
     const width: M = AutoMovieArchetypeMeasure.product([whorl.size, size.leafWidth]);
     const thickness: M = AutoMovieArchetypeMeasure.product([form.leafThickness, width]);
@@ -76,14 +91,14 @@ export function buildRootedShoot(
     const knot = (along: number, across: M): AutoMovieArchetypeSketch.ISection["outline"][number] => ({
       point: [
         AutoMovieArchetypeMeasure.product([across, width]),
-        AutoMovieArchetypeMeasure.product([along - 0.5, length]),
+        AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(along, 0.5), length]),
       ],
       corner: true,
     });
     const outline = [
       ...form.leaf.map(({ along, across }) => knot(along, across)),
       knot(1, 0),
-      ...[...form.leaf].reverse().map(({ along, across }) => knot(along, -across)),
+      ...[...form.leaf].reverse().map(({ along, across }) => knot(along, AutoMovieArchetypeMeasure.product([-1, across]))),
     ];
     const leafShape = AutoMovieArchetypePart.leaf({
       element: {
@@ -102,19 +117,34 @@ export function buildRootedShoot(
       ]),
     });
     const count = whorl.count;
-    for (let i = 0; i < count; ++i) {
-      const bearing: number = whorl.turn + (360 / count) * i;
-      const mount = AutoMovieArchetypeLocalFrame.turns(
-        [0, foot, 0],
-        [
-          { axis: "y", degrees: bearing },
-          { axis: "x", degrees: AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.atan(form.leafRise)]) },
-        ],
-      );
-      leaves[`leaf${leafIndex}`] = { leaf: leafShape, mount };
-      leafIndex += 1;
+    if (Number.isSafeInteger(count) && count > 0) {
+      const step: M = AutoMovieArchetypeMeasure.ratio(360, count);
+      for (let i = 0; i < count; ++i) {
+        const bearing: M = AutoMovieArchetypeMeasure.sum([
+          whorl.turn,
+          AutoMovieArchetypeMeasure.product([step, i]),
+        ]);
+        const mount = AutoMovieArchetypeLocalFrame.turns(
+          [0, foot, 0],
+          [
+            { axis: "y", degrees: bearing },
+            { axis: "x", degrees: AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.atan(form.leafRise)]) },
+          ],
+        );
+        leaves[`leaf${leafIndex}`] = { leaf: leafShape, mount };
+        leafIndex += 1;
+      }
     }
   }
+  const draw: IAutoMovieModelDraw<string> | undefined =
+    form.whorls.length === 0
+      ? undefined
+      : AutoMovieArchetypeDraw.draw({
+          family: "gardenTool",
+          units: countUnits,
+          fixed: countFixed,
+          limits: countLimits,
+        });
   const sites: Record<string, AutoMovieArchetypeContact.Site> = {
     stem: AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing(
@@ -130,5 +160,5 @@ export function buildRootedShoot(
       radius: soil.topRadius,
     }),
   };
-  return { leaves, sites };
+  return { leaves, sites, ...(draw === undefined ? {} : { draw }) };
 }

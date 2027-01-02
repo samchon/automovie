@@ -4,7 +4,6 @@ import type { IAuthoredCount } from "../../internal/test/archetypes/IAuthoredCou
 import { assertAuthoredCount } from "../../internal/test/archetypes/assertAuthoredCount";
 import { AutoMovieArchetypeFork } from "../../templates/props/AutoMovieArchetypeFork";
 import { AutoMovieArchetypeHairCare } from "../../templates/props/AutoMovieArchetypeHairCare";
-import { AutoMovieArchetypeKitchenUtensil } from "../../templates/props/AutoMovieArchetypeKitchenUtensil";
 import { AutoMovieArchetypeStandingLamp } from "../../templates/props/AutoMovieArchetypeStandingLamp";
 import { AutoMovieArchetypeTabletopSocialProps } from "../../templates/props/AutoMovieArchetypeTabletopSocialProps";
 
@@ -19,33 +18,17 @@ const COUNTED: Readonly<Record<string, IAuthoredCount>> = {
   },
   "a lamp without wires": {
     part: (spokes) => AutoMovieArchetypeStandingLamp.part({ kg, spokes }),
-    input: "spokes", least: 1, built: each, group: /spoke\d/, kg,
-  },
-  "a grater without columns": {
-    part: (columns) => AutoMovieArchetypeKitchenUtensil.part({ kind: "grater", kg, columns, rows: 2 }),
-    input: "columns", least: 1, built: (count) => 2 * count, group: /tooth\d/, kg,
-  },
-  "a grater without rows": {
-    part: (rows) => AutoMovieArchetypeKitchenUtensil.part({ kind: "grater", kg, rows, columns: 3 }),
-    input: "rows", least: 1, built: (count) => 3 * count, group: /tooth\d/, kg,
-  },
-  "a blade without slots": {
-    part: (slots) => AutoMovieArchetypeKitchenUtensil.part({ kind: "spatula", kg, slots }),
-    input: "slots", least: 0, built: () => 0, group: /slot/, kg,
-  },
-  "a whisk without loops": {
-    part: (loops) => AutoMovieArchetypeKitchenUtensil.part({ kind: "whisk", kg, loops }),
-    input: "loops", least: 1, built: each, group: /loop\d/, kg,
+    input: "course", least: 1, built: each, group: /spokes\[\d+\]/, kg,
   },
   "a dryer without spokes": {
     part: (spokes) => AutoMovieArchetypeHairCare.part({
       kind: "hairdryer", kg, ...(spokes === undefined ? {} : { build: { spokes } }),
     }),
-    input: "spokes", least: 0, built: each, group: /grilleSpoke\d/, kg,
+    input: "course", least: 0, built: each, group: /spokes\[\d+\]/, kg,
   },
   "a box without matches": {
     part: (matches) => AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchbox", kg, matches }),
-    input: "matches", least: 0, built: (count) => 2 * count, group: /match(Head)?\d/, kg,
+    input: "course", least: 0, built: (count) => 2 * count, group: /matches\[\d+\]/, kg,
   },
 };
 

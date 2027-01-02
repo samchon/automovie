@@ -26,7 +26,6 @@ import { measureWay } from "./measureWay";
 import { openCorners } from "./openCorners";
 import { refuseWay } from "./refuseWay";
 import { remapPart } from "./remapPart";
-import { settleDeck } from "./settleDeck";
 import { tellWay } from "./tellWay";
 import { turnAlong } from "./turnAlong";
 
@@ -77,9 +76,22 @@ export function layWay(
       fix: "Lengthen the shortest interval or reduce the change over it.",
     }, ["course"]);
   const even: boolean = course.type === "points" && seconds !== null;
-  // A deck without a rest gives no ground and is told. Without any ground the way keeps its own rise.
+  // Hanging cord equilibrium decks are excluded from Kinematics; follow only authored grounds.
+  if (heights?.decks?.length) {
+    for (const deck of heights.decks) {
+      findings.push(
+        ...refuseWay(PRODUCER, {
+          kind: "uncalculated",
+          value: deck.id,
+          expected: "An authored ground geometry",
+          reason: `Gravity-loaded hanging deck "${deck.id}" is excluded from Kinematics. The way takes no height from it.`,
+          fix: "State the rise of each piece over the deck, or name an authored ground.",
+        }, ["course", "onto"]).errors,
+      );
+    }
+  }
   const grounds: AutoMovieKinematicsPathLaying.IHeights["grounds"] = heights
-    ? [...heights.grounds, ...(heights.decks ?? []).flatMap((deck) => settleDeck(deck, tolerance.distance, findings, work))]
+    ? heights.grounds
     : [];
   const shape: Shape = heights && grounds.length > 0
     ? {

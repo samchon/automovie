@@ -16,6 +16,7 @@ Check findings for impossible inputs. Test timing, custody, contact continuity, 
 
 - For custom actions, assert timing, contacts and outcomes on stored or synthetic prepared bodies.
 - For installed actions, test how the production uses them.
+- Compare [direct seeks and continuous playback](../motion/playback.md#passage-review) on moving anchors and at cuts. Check that an unrelated gesture leaves the incoming placement unchanged.
 
 Judge silhouette, framing, technique and timing in the scene or catalog case. Keep unobserved checks pending.
 

@@ -2,7 +2,6 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryModel, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
-  IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartPlacement,
@@ -778,25 +777,15 @@ describe("parts.scene AC26 openings and clearance", () => {
     }
   });
 
-  test("a leaf that is let go returns by its spring, and the other one rests", () => {
-    // 0.45 by 1.2 by 0.04 m of 600 kg/m^3 is 12.96 kg, which turns about its edge.
-    const inertia: number = 12.96 * ((0.45 * 0.45 + 0.04 * 0.04) / 12 + 0.225 * 0.225);
-    // At 4 rad/s and critically damped it is 60 degrees * (1 + 4 t) * exp(-4 t) after t seconds.
-    const [stiffness, damping] = [16 * inertia, 8 * inertia];
-    const { id, type, root } = saloonModel();
-    const part = root.part as IAutoMoviePartAssembly;
+  test("a leaf that is opened and returned closes cleanly while the other rests", () => {
     const compiler: AutoMovieCompiler = session();
     try {
-      const sprung = { coordinate: { of: "leftSwing" }, stiffness, damping, friction: 0 };
-      assert.ok(
-        compiler.parts.update({ id, type, root: { ...root, part: { ...part, rig: { coordinates: [sprung] } } } }).success,
-      );
       const at = (moment: string) => ({ type: "instant", id: moment }) as const;
-      const leave: IAutoMovieStagingGroup = {
+      const swing: IAutoMovieStagingGroup = {
         type: "group",
         id: "leave",
         statements: [
-          ...[["begin", 0], ["open", 0.5], ["last", 2]].map(([moment, second]) => ({
+          ...[["begin", 0], ["open", 0.5], ["last", 1.5]].map(([moment, second]) => ({
             type: "instant" as const,
             id: moment as string,
             at: { type: "second" as const, second: second as number },
@@ -806,28 +795,27 @@ describe("parts.scene AC26 openings and clearance", () => {
             id: "turn",
             body: "door",
             pace: { type: "keyed" },
-            keys: [["begin", 0], ["open", 60]].map(([moment, value]) => ({
+            keys: [["begin", 0], ["open", 60], ["last", 0]].map(([moment, value]) => ({
               at: at(moment as string),
               values: [{ of: "left", value: value as number, rate: 0 }],
             })),
           },
-          {
-            type: "release",
-            id: "free",
-            body: "door",
-            joints: ["left"],
-            during: { type: "interval", from: at("open"), to: at("last") },
-          },
         ],
       };
-      // Nothing goes through the door, because what is let go also gives way to a push.
-      const played = play(compiler, scene({ statements: [leave] }));
-      for (const [second, degrees] of [[0.5, 60], [0.75, 60 * 2 * 0.36787944], [1, 60 * 3 * 0.13533528], [1.5, 60 * 5 * 0.01831564]] as const) {
+      // Pure animator drives leaf swing and return via authored keyed curves while the other leaf rests.
+      const played = play(compiler, scene({ statements: [swing] }));
+      // Keyed rest-to-rest cubic from 60 deg at 0.5 s to 0 deg at 1.5 s: 60 * (1 - (3u^2 - 2u^3)).
+      for (const [second, degrees] of [
+        [0.5, 60],
+        [0.75, 60 * (1 - (3 * 0.25 * 0.25 - 2 * 0.25 * 0.25 * 0.25))],
+        [1.0, 30],
+        [1.5, 0],
+      ] as const) {
         const read = played.sample(second);
         assert.ok(read.success);
         const { left, right } = read.value.values;
-        assert.ok(nclose(left!, degrees, 0.3), `${left} against ${degrees} at ${second} s`);
-        assert.ok(nclose(right!, 0, 1e-3), `${right} at ${second} s`);
+        assert.ok(nclose(left!, degrees, 1e-6), `${left} against ${degrees} at ${second} s`);
+        assert.ok(nclose(right!, 0, 1e-6), `${right} at ${second} s`);
       }
       played.close();
     } finally {

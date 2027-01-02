@@ -1115,7 +1115,7 @@ test("drive: screw advances the slide one signed pitch for each full turn", () =
   readPart(instrument(AutoMovieArchetypeCoupling.screw(pair, 0.005), "follower", [0, 0.02]), (p) => {
     assert.ok(Math.abs(p.follows("pointer", "dial", 720) - 0.01) < 1e-9);
   });
-  readPart(instrument(AutoMovieArchetypeCoupling.screw(pair, -0.005), "follower", [0, 0.02]), (p) => {
+  readPart(instrument(AutoMovieArchetypeCoupling.screw(pair, -0.005), "follower", [-0.02, 0]), (p) => {
     assert.ok(Math.abs(p.follows("pointer", "dial", 720) + 0.01) < 1e-9);
   });
 });

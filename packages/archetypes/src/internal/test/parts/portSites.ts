@@ -2,6 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMoviePart,
   IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -59,7 +60,10 @@ function withPort(part: IAutoMoviePart, site: string): IAutoMoviePart {
   if (part.type !== "leaf" && part.type !== "frame") return part;
   const surface = part.sites?.[site];
   if (surface === undefined) return part;
-  const port: IAutoMoviePartPort = { frame: surface.frame, accepts: "both" };
+  const port: IAutoMoviePartPort | IAutoMoviePartLeaf.IPort =
+    part.type === "leaf" && "project" in surface && surface.project !== undefined
+      ? { frame: surface.frame, accepts: "both", project: surface.project }
+      : { frame: surface.frame, accepts: "both" };
   const name = `site:${site}`;
   const ports = { ...part.ports, [name]: port };
   if (part.type !== "leaf" || !part.form?.follows) return { ...part, ports };

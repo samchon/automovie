@@ -25,7 +25,7 @@ export interface IHumanSurface {
   /** Physical rows in anatomical traversal order before any chart split. */
   readonly boundaries?: Readonly<Record<string, Int32Array>>;
   /** Rows with distinct endpoints. Other rows also contain the last-to-first edge. */
-  readonly openBoundaries?: ReadonlySet<string>;
+  readonly openBoundaries?: readonly string[];
   /** Opposing physical margins and directed intervals before chart duplication. */
   readonly net?: IHumanSurfaceNet;
   /** A second chart witnessed on a registered rail, before opening ownership settles. */

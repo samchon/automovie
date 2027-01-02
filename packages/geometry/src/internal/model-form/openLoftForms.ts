@@ -32,6 +32,7 @@ export function openLoftForms(
   outer: readonly (readonly IAutoMovieVector3[])[],
   holes: readonly (readonly (readonly IAutoMovieVector3[])[])[],
   tell: (field: string, reason: string) => void,
+  moments: boolean = true,
 ): IModelForm[] | null {
   const flat = outer.map(sectionPlane);
   if (
@@ -93,7 +94,7 @@ export function openLoftForms(
     let abandoned: boolean = false;
     const countOnly: boolean = best !== undefined;
     for (let k: number = 1; k < sections.length; ++k) {
-      const stretch = stretchForms(sections[k - 1]!, sections[k]!, faces, countOnly);
+      const stretch = stretchForms(sections[k - 1]!, sections[k]!, faces, countOnly, moments);
       if (stretch.crossed) {
         crossed.push(k);
         // A later attempt wins only with strictly fewer crossings; stop once tied.
@@ -107,7 +108,7 @@ export function openLoftForms(
     if (!abandoned && (!best || crossed.length < best.crossed.length)) {
       if (countOnly) {
         for (let k: number = 1; k < sections.length; ++k)
-          forms.push(...stretchForms(sections[k - 1]!, sections[k]!, faces).forms);
+          forms.push(...stretchForms(sections[k - 1]!, sections[k]!, faces, false, moments).forms);
       }
       best = { forms, crossed };
     }
@@ -157,7 +158,7 @@ export function openLoftForms(
       let abandoned: boolean = false;
       const countOnly: boolean = best !== undefined;
       for (let k: number = 1; k < lifted.length; ++k) {
-        const stretch = stretchForms(lifted[k - 1]!, lifted[k]!, faces, countOnly);
+        const stretch = stretchForms(lifted[k - 1]!, lifted[k]!, faces, countOnly, moments);
         if (stretch.crossed) {
           crossed.push(k);
           if (best && crossed.length >= best.crossed.length) {
@@ -177,7 +178,7 @@ export function openLoftForms(
       if (!best || crossed.length < best.crossed.length) {
         if (countOnly) {
           for (let k: number = 1; k < lifted.length; ++k)
-            forms.push(...stretchForms(lifted[k - 1]!, lifted[k]!, faces).forms);
+            forms.push(...stretchForms(lifted[k - 1]!, lifted[k]!, faces, false, moments).forms);
         }
         best = { forms, crossed, ...(defect ? { defect } : {}) };
       }

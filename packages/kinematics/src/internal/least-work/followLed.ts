@@ -57,24 +57,29 @@ export function followLed(
       tablePiece && ((start, duration) => tablePiece(coupling.leader, leader, start, duration))));
   }
   const step: Float64Array = new Float64Array(still.length);
+  const valBuf: Float64Array = new Float64Array(1);
+  const rateBuf: Float64Array = new Float64Array(1);
   const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (
     second: number,
     side: AutoMovieCompilerSide,
   ): ICurveKnot => {
     // Seen from the left the leaders come from where the time runs back to.
     const sign: 1 | -1 = side === "right" ? 1 : -1;
-    for (const [slot, leader] of leaders.entries()) {
+    for (let slot: number = 0; slot < leaders.length; ++slot) {
       const curve: IAutoMovieStagedCurve | null = curves[slot]!;
       if (curve === null) continue;
-      const { value, rate }: ICurveKnot = readKnot(curve, second, side);
-      values[leader] = value[0]!;
-      step[leader] = sign * rate[0]!;
+      const leader: number = leaders[slot]!;
+      readKnot.into(curve, second, side, valBuf, rateBuf);
+      values[leader] = valBuf[0]!;
+      step[leader] = sign * rateBuf[0]!;
     }
     const { value, slopes }: AutoMovieGeometryRigRoomOperations.IRigFollow = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values, step)!;
-    const rate: number = slopes.reduce((
-      sum: number,
-      { leader, falling, growing },
-    ): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
+    let rate: number = 0;
+    for (let i: number = 0; i < slopes.length; ++i) {
+      const { leader, falling, growing } = slopes[i]!;
+      const st: number = step[leader]!;
+      rate += sign * st * (st < 0 ? falling : growing);
+    }
     return { second, value: [value], rate: [rate] };
   }, cutSeconds(curves, life, instants), tolerance, shortest, curves.some((curve) => !!curve?.terminal),
   boundLaw(rig, { coupling, follower, leaders }, curves, still, open));

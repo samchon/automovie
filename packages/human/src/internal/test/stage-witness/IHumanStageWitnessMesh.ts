@@ -15,7 +15,7 @@ export interface IHumanStageWitnessMesh {
   /** Physical paths retained through registration and compaction, in current vertex indices. */
   readonly boundaries?: Readonly<Record<string, ArrayLike<number>>>;
   /** An explicit endpoint classification from the drawing, when carried by this stage. */
-  readonly openBoundaries?: ReadonlySet<string>;
+  readonly openBoundaries?: ReadonlySet<string> | readonly string[];
   readonly owners?: ArrayLike<number>;
   readonly parts?: readonly string[];
   readonly charts?: ArrayLike<number>;

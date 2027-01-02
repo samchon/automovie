@@ -480,7 +480,7 @@ test("both trimmed entrances follow the original rays, without a cap or a jump a
       }
     }
     const crest = boundaries!["helix" + suffix]!;
-    assert.ok(original.openBoundaries!.has("helix" + suffix));
+    assert.ok(original.openBoundaries!.includes("helix" + suffix));
     assert.equal(crest.length, 17);
     for (const [k, v] of crest.entries()) {
       assert.equal(name(v), "helix" + suffix);

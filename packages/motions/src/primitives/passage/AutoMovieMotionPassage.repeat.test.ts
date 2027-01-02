@@ -67,7 +67,7 @@ test.each([0, 0.25])("contacts and support across a pass end at phase %s", (phas
       }
     };
     check(passage("partTouch0"));
-    check(passage("partBalance0"));
+    assert.deepEqual(passage("partBalance0"), []);
     if (phase === 0) {
       const reach = schedule(AutoMovieMotionReach.repeat({
         ...common, touches: [contact],

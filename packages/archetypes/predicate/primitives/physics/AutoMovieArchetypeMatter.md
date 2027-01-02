@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`weighed` delegates to `src/internal/primitives/matter/declareMatterWeighed.ts#declareMatterWeighed` using the own `matter/MATTERS.ts` table row for `kind`. It copies the row's contact material, estimated colour, roughness and optional opacity and emits `weight: { type: "density", kgPerM3: row.density.kgPerM3 }`; row density sources remain attached in the table data, and no density, volume or mass is evaluated here. The public file imports only `@automovie/interface`, the moved solid type and its own `internal/primitives/matter/` files. `packages/geometry` and the compiler compute mass from the emitted density rule and report invalid values.
+`AutoMovieArchetypeMatter.weighed` delegates its declaration through `src/internal/primitives/matter/declareMatterWeighed.ts#declareMatterWeighed`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,7 +10,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`shared` delegates to `src/internal/primitives/matter/declareMatterShared.ts#declareMatterShared`. It maps the same matter table row to the material and estimated look fields and emits `weight: { type: "allocated", density: row.density.kgPerM3 }`. The relative-density share or volume division is not performed here; `packages/geometry` and the compiler allocate the assembly total from the authored rule.
+`AutoMovieArchetypeMatter.shared` delegates its declaration through `src/internal/primitives/matter/declareMatterShared.ts#declareMatterShared`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -18,7 +18,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`measured` delegates to `src/internal/primitives/matter/declareMatterMeasured.ts#declareMatterMeasured`, which removes only the authoring `kg` field from the appearance fields and wraps it unchanged in `weight: { type: "measured", kg }`. The numeric mass may be a symbolic `IExpression` and is neither evaluated nor checked locally. `packages/geometry` binds the expression from the active draw and reports negative or unresolvable mass at its authored path.
+`AutoMovieArchetypeMatter.measured` delegates its declaration through `src/internal/primitives/matter/declareMatterMeasured.ts#declareMatterMeasured`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -26,7 +26,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`drawn` delegates to `src/internal/primitives/matter/declareMatterDrawn.ts#declareMatterDrawn`, spreading the authored optional appearance fields unchanged and adding `weight: { type: "drawing" }`. It creates no solid, mass, material or look values; the compiler and geometry treat the drawing weight as visual-only.
+`AutoMovieArchetypeMatter.drawn` delegates its declaration through `src/internal/primitives/matter/declareMatterDrawn.ts#declareMatterDrawn`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`substance` delegates to `src/internal/primitives/matter/declareMatterSubstance.ts#declareMatterSubstance`, which returns the authored interface substance record unchanged. Its id, measured density with source, friction pairs with sources, acoustic class, scraping and appearance fields are not filled or inferred; `packages/geometry` validates them in `checkModelSubstance.ts` and the compiler reports findings.
+`AutoMovieArchetypeMatter.substance` delegates its declaration through `src/internal/primitives/matter/declareMatterSubstance.ts#declareMatterSubstance`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -42,7 +42,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`surfaceLayer` delegates to `src/internal/primitives/matter/declareMatterSurfaceLayer.ts#declareMatterSurfaceLayer`, returning the authored bindable `IAutoMoviePartLayer` unchanged. The primitive adds no order, thickness, colour, material or face zone and performs no layer sorting or thickness arithmetic; `packages/geometry` builds coat look and cover geometry, clearance and annular mass from the declaration.
+`AutoMovieArchetypeMatter.surfaceLayer` delegates its declaration through `src/internal/primitives/matter/declareMatterSurfaceLayer.ts#declareMatterSurfaceLayer`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -50,7 +50,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`flight` delegates to `src/internal/primitives/matter/declareMatterFlight.ts#declareMatterFlight`, returning the authored drag, restitution and outcome declaration unchanged. It evaluates no coefficient, area, rebound or threshold; `packages/geometry` and the compiler bind and report its fields, and `@automovie/physics` consumes the flight response.
+`AutoMovieArchetypeMatter.flight` delegates its declaration through `src/internal/primitives/matter/declareMatterFlight.ts#declareMatterFlight`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored drag, restitution and impact metadata pass unchanged into the emitted `@automovie/interface` flight declaration with no local numeric solving, tolerances, random draws or physics simulation. `@automovie/compiler` compiles the declaration; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints and ranges; `@automovie/physics` evaluates declared flight metadata when requested; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -58,7 +58,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`fracture` delegates to `src/internal/primitives/matter/declareMatterFracture.ts#declareMatterFracture`, which returns `{ outcome: { fracture: energy } }` with the authored joules expression unchanged. It performs no threshold comparison, fragmentation or averaging; the compiler and geometry bind the threshold and report invalid values, and `@automovie/physics` applies the impact response.
+`AutoMovieArchetypeMatter.fracture` delegates its declaration through `src/internal/primitives/matter/declareMatterFracture.ts#declareMatterFracture`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored fracture energy passes unchanged into the emitted `@automovie/interface` outcome declaration with no local numeric solving, tolerances, random draws or physics simulation. `@automovie/compiler` compiles the declaration; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints and ranges; `@automovie/physics` evaluates declared fracture metadata when requested; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -66,7 +66,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`massBound` delegates to `src/internal/primitives/matter/declareMatterMassBound.ts#declareMatterMassBound`, emitting `{ type: "bound-mass", minimum, source }` from the authored fields unchanged. The primitive does not check the positive minimum, trim the source or modify mass; `packages/geometry/src/internal/part-laws/boundPartMass.ts` validates the bound, scales mass and inertia, and the compiler reports findings.
+`AutoMovieArchetypeMatter.massBound` delegates its declaration through `src/internal/primitives/matter/declareMatterMassBound.ts#declareMatterMassBound`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -74,6 +74,6 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`frictionPair` delegates to `src/internal/primitives/matter/declareMatterFrictionPair.ts#declareMatterFrictionPair`, which emits the authored `against`, symbolic `static` and `kinetic` coefficients and required `source` unchanged. It supplies no default coefficient, material or source and checks no ordering; `packages/geometry/src/internal/part-laws/partFrictions.ts` binds and validates the pair and the compiler reports findings.
+`AutoMovieArchetypeMatter.frictionPair` delegates its declaration through `src/internal/primitives/matter/declareMatterFrictionPair.ts#declareMatterFrictionPair`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored contact partner, static/kinetic coefficients and provenance pass unchanged into the emitted `@automovie/interface` friction-pair declaration with no local numeric solving, tolerances, random draws or physics simulation. `@automovie/compiler` compiles the declaration; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints and ranges; `@automovie/physics` evaluates declared friction metadata when requested; Motions retains animation timing and paths.
 
 - satisfied: true

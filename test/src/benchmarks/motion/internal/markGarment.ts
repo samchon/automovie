@@ -52,14 +52,18 @@ export function markGarment() {
         );
         break;
       }
-      case root + "garment-carry/prepareGarmentCarrying.ts":
+      case root + "garment-carry/prepareGarmentCarrying.ts": {
         code.replace("else carry(posed, places, unturned && ((face) => { (turns ??= []).push(face); }));",
           "else { " + begin("carry") + "carry(posed, places, unturned && ((face) => { (turns ??= []).push(face); }));" +
           end("carry") + " }", "Expected one non-neutral carry");
-        code.replace("const movement = settle(places, pierced && ((face, other) => { (pairs ??= []).push(face, other); }));",
-          begin("settle") + "const movement = settle(places, pierced && ((face, other) => { (pairs ??= []).push(face, other); }));" +
-          end("settle"), "Expected one carrying settlement");
+        const settledWithBearer =
+          "const movement = settle(places, pierced && ((face, other) => { (pairs ??= []).push(face, other); }), bearer);";
+        const settledWithoutBearer =
+          "const movement = settle(places, pierced && ((face, other) => { (pairs ??= []).push(face, other); }));";
+        const settleSite = code.has(settledWithBearer) ? settledWithBearer : settledWithoutBearer;
+        code.replace(settleSite, begin("settle") + settleSite + end("settle"), "Expected one carrying settlement");
         break;
+      }
       case root + "dressing/createDressingFit.ts":
         insert("const limit = limits[index]!;", begin("check") + "try {\n");
         insert("boxes.push(drawBox);", "", "} finally { " + end("check") + " }");

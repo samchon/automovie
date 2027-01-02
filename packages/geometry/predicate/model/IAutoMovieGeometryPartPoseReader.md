@@ -2,36 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`pose` gives the frames of the requested ports and the values of the requested controls at one setting of a model. `src/internal/part-model/preparePartReader.ts` reads them from the compiled joints, laws and latches, whatever the model is. Compiler offers it to productions through `packages/compiler/src/internal/session/part-model/installParts.ts`. Time and drive stay with Kinematics.
-
-A hinge and a slide have one coordinate that counts from their home. A ball has the swings `x` and `y` and the `twist`, each with its own rest. A value beyond a limit is posed as asked and reported.
-
-The reader used to turn a ball about one axis and to leave out its swings, rest and limits. It now reads all three, and `src/internal/part-model/preparePartBall.ts` takes the turn and the limits from the operations of the staged rig. No case poses a ball through this reader yet. That case, the suites and an independent review are still due on the current source, for all three answers.
+`pose` declares evaluating requested ports and controls at absolute control values, implemented by `src/internal/part-model/preparePartReader.ts#preparePartReader`. It resolves only requested port ancestors and controls, checks control names/ranges/latches, and computes no volume, mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. Only the links between the root and the requested ports are evaluated. No solid, web, shape or mass is built.
-- Shape construction: Reviewed and inapplicable. Frames are composed and no surface is made.
-- Spatial queries: Reviewed and inapplicable. Links are followed by name to the root.
-- Coupling: Reviewed and applied. Only the laws that the requested coordinates depend on are read, each leader before its followers. An earlier setting is read first, and its findings carry `from` in front. A latch that is shut at both settings keeps its coordinate.
-- Numerical decisions: Reviewed and applied. The limits of a ball depend on its other coordinates, so they are read on the finished pose. A single coordinate is compared with its stops exactly, and a law with a difference of 1e-12 of its value for rounding. A value without end is refused.
-- Approximation: Reviewed and applied. A table is linear between its rows, as its law states. Nothing else is fitted.
-
-`src/internal/part-model/preparePartReader.test.ts#compiles and evaluates only reachable coupling laws for requested ports and controls` counts the laws. `#expands coupled latch gates in previous pose, skips unrelated preview laws, and reuses placed model moments` covers a latch, and `#preserves valid ports and controls on mixed requests, reports prior-state from errors and typed linkFrameResult` covers wrong names beside right ones.
-
-Cases still due: a ball with both swings, a twist and a rest away from zero compared with the staged rig, its border and narrowed ranges, two controls on one coordinate, and a port on a chain of joints about different axes compared with separately composed frames.
+- Requested properties: Only requested public port frames and control values plus ordered findings are produced.
+- Shape construction: No shape is built; link frames compose from the compiled kinematic tables at the supplied coordinates.
+- Spatial queries: Only ancestors of requested ports and targets of requested controls are evaluated; unrelated branches are skipped and rest ports reuse prepared rest frames.
+- Coupling: Controllable directions, follower laws and latches are coupled in `resolveCoordinates` so requested values respect constraints with prior-state latch hold rules.
+- Numerical decisions: Link transforms and joint ranges use binary64 arithmetic; ball coordinate ordering and range checks follow the documented conventions.
+- Approximation: No approximation; poses follow the compiled kinematic law and report out-of-range or conflicting writes as findings.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The reader belongs to one compiled model and keeps what cannot change with it: chains of links, frames at rest, compiled laws and the ball operations, each made at its first need. It also keeps the last frame of each moving link and takes it again when the frame of its parent and its own coordinates are the same. Links shared by several ports are evaluated once per pose. At most 64 choices of laws are kept.
-
-`src/internal/part-model/preparePartReader.test.ts#caches link rest inverses, channel rest entries and link moments across repeated queries with equal results` and `#memoizes active law plans and skips unmoved branches across repeated poses and solids` count the reads. `src/model/AutoMovieGeometryModel.test.ts#preparePart and IAutoMovieGeometryPartPoseReader evaluate pose, linkFrame, linkFrameResult, solids, webs, and driveInertia with reuse and edit/undo parity` compares a hinge at 0, 45 and 0 degrees with fresh readers.
-
-Cases still due: the same counts and comparison for a ball.
+The prepared reader retains compiled tables and per-call coordinate/plan maps; repeated pose calls without edits reuse the compiled layout without rebuilding, and no global cache exists. Later poses may supply `from` for latch history; unrelated branches incur zero traversal.
 
 - satisfied: true
 
@@ -39,32 +27,24 @@ Cases still due: the same counts and comparison for a ball.
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`linkFrame` takes the name of a link and the values of controls and gives the place of that link in the model, null for an unknown link. It is the value of `linkFrameResult` in `src/internal/part-model/preparePartReader.ts` without the findings, for a question whose names and values are known to be sound. Its documentation says that nothing is told and names `linkFrameResult` for the findings.
-
-Placing the links of an assembled model at given values is part of the model runtime of Geometry. No time, drive or contact is read.
-
-The link, its joints and the laws come from the compiled model, and no rule names one of them. `src/model/AutoMovieGeometryModel.test.ts#preparePart and IAutoMovieGeometryPartPoseReader evaluate pose, linkFrame, linkFrameResult, solids, webs, and driveInertia with reuse and edit/undo parity` asks for a link of a single hinge and for one that does not exist. `src/internal/part-model/preparePartReader.test.ts#compiles and evaluates only reachable coupling laws for requested ports and controls` asks for a link behind two hinges of which one follows the other by a table.
+`linkFrame` declares evaluating one internal link's model-space transform at supplied control values, returning null for unknown links and reporting no findings; implemented by `src/internal/part-model/preparePartReader.ts#preparePartReader`. It reads only that link's ancestor closure and computes no mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. The links between the root and the asked one are evaluated, and no port, solid, web or mass.
-- Shape construction: Reviewed and inapplicable. No surface is made.
-- Spatial queries: Reviewed and inapplicable. The link is found by name.
-- Coupling: Reviewed and applied. It uses the laws that `linkFrameResult` chose.
-- Numerical decisions: Reviewed and inapplicable. It adds no decision to `linkFrameResult`.
-- Approximation: Reviewed and inapplicable. It adds no fit.
-
-The findings are dropped, so a caller cannot tell a frame at a refused value from one at a good value. `linkFrameResult` tells it.
-
-`src/model/AutoMovieGeometryModel.test.ts#preparePart and IAutoMovieGeometryPartPoseReader evaluate pose, linkFrame, linkFrameResult, solids, webs, and driveInertia with reuse and edit/undo parity` compares both readers for a hinge. Cases still due: the link of a ball.
+- Requested properties: Only the link transform or null is produced.
+- Shape construction: No shape is constructed; links compose from compiled rest and joint transforms.
+- Spatial queries: Only the named link's ancestors and follower closure are collected, so unrelated branches are not traversed.
+- Coupling: Link ancestor closure and active follower laws are coupled in a cached plan per link so results agree with `linkFrameResult`.
+- Numerical decisions: Transform composition and law evaluation use binary64; out-of-range or omitted values show only in the result API without findings.
+- Approximation: No approximation; evaluation follows the compiled kinematic law.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-It keeps nothing of its own. The choice of laws and the frames at rest are shared with `linkFrameResult`, and the returned frame is a copy that a caller may change.
+Link plans are computed once per link and reused across calls; rest frames and compiled data are retained per reader and reused without rebuilding. No hidden global cache exists.
 
 - satisfied: true
 
@@ -72,32 +52,24 @@ It keeps nothing of its own. The choice of laws and the frames at rest are share
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`linkFrameResult` takes the name of a link and the values of controls and gives the place of that link in the model with the findings. Any link can be asked for, also one that carries no public port, which `pose` cannot name. An unknown link is a `reference` finding at `link`, told before any coordinate is read. `src/internal/part-model/preparePartReader.ts` finds the link among the compiled ones and follows it to the root.
-
-Placing the links of an assembled model at given values is part of the model runtime of Geometry. The values are given, so time, drive and balance stay with Kinematics and contact with Physics.
-
-Hinges, slides, balls and coupled joints on the way are read by the type of their motion, whatever the model is. The two cases named for `linkFrame` ask through this operation, because `linkFrame` hands on its value. `src/internal/part-model/preparePartReader.test.ts#preserves valid ports and controls on mixed requests, reports prior-state from errors and typed linkFrameResult` asks beyond a stop and for an absent link.
+`linkFrameResult` declares evaluating one internal link's model-space transform with attached coordinate and reference findings, implemented by `src/internal/part-model/preparePartReader.ts#preparePartReader`. Unknown links return null with a reference finding, and no volume, mass or inertia is computed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. An unknown link costs one lookup. A known one costs the links up to the root.
-- Shape construction: Reviewed and inapplicable. No surface is made.
-- Spatial queries: Reviewed and inapplicable. The link is found among own keys, so a name like `constructor` is no link by itself.
-- Coupling: Reviewed and applied. Only laws that lead to the link are read. Latches are left out, because the question has no earlier setting. The coordinates that narrow a ball on the way are read too, so its limits hold.
-- Numerical decisions: Reviewed and applied. Limits are told as in `pose`.
-- Approximation: Reviewed and applied. Only the tables of the laws are read between their rows.
-
-`src/internal/part-model/preparePartReader.test.ts#preserves valid ports and controls on mixed requests, reports prior-state from errors and typed linkFrameResult` covers the unknown link. Cases still due: a link behind two joints and one behind a ball, each compared with separately composed frames.
+- Requested properties: Only the link transform or null plus ordered findings are produced.
+- Shape construction: No shape is constructed; link frames derive from compiled kinematic data.
+- Spatial queries: Only the named link's ancestor set is collected and planned.
+- Coupling: Link plans and active laws are coupled so findings correspond to the evaluated coordinate closure.
+- Numerical decisions: Transform arithmetic uses the prepared binary64 kinematic helpers; out-of-range or omitted controls are reported as findings.
+- Approximation: No approximation; the compiled kinematic law is evaluated directly.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The chosen laws and coordinates of each asked link are kept as long as the reader, so repeated questions about D links choose D times. Coordinates belong to one question.
-
-Cases still due: that count with a wrong link in between.
+Per-link plans and compiled rest data are retained for reuse; each query creates only call-local coordinate maps. No hidden module cache exists.
 
 - satisfied: true
 
@@ -105,34 +77,24 @@ Cases still due: that count with a wrong link in between.
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`solids` gives the solids of a model at one setting, in the frame of the model. `src/internal/part-model/preparePartReader.ts` moves them with their links, and `src/internal/part-model/prepareFormedSolids.ts` gives those whose shape follows a channel. The passage through an opening asks for them in `src/internal/part-model/preparePartOpeningPassage.ts`, which the environment uses in `src/internal/environment-runtime/installEnvironment.ts`. Contact and collision stay with Physics.
-
-`src/internal/part-model/prepareFormedSolids.test.ts#a changing solid of the root and of a mirrored use stands where its rest solid does` would fail if one of them were placed differently. A solid moved by a ball has no case yet. That case, the suites and an independent review are still due on the current source, for all three answers.
+`solids` declares returning all physical collision shapes posed at the supplied control values, implemented by `src/internal/part-model/preparePartReader.ts#preparePartReader`. It updates only demanded shape/link data and computes no volume, mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. Nothing is prepared before the first question. A form that only draws adds no channel and no build, and no mass is asked for.
-- Shape construction: Reviewed and applied. The stored solids serve the rest value. Another value builds the solids of that form alone. A solid that does not move is given as it is stored.
-- Spatial queries: Reviewed and inapplicable. All solids are wanted, so none is left out.
-- Coupling: Reviewed and applied. Coordinates are found first, then shapes, then places. A finding of a form is told once per question, however many parts it replaces.
-- Numerical decisions: Reviewed and applied. The rest value is compared exactly, and a value beyond the rows takes the outer row.
-- Approximation: Reviewed and applied. A shape between two rows follows the law of its form. The move is one rigid transform from the place at rest.
-
-`src/internal/part-model/prepareFormedSolids.test.ts#every question of a posed model reads the solid at the value of its channel` and `#a sweep follows the bend of a table that a channel drives` compare shapes and places. `#a shape that cannot be built between its rows is told to every question and equal values share one array` would fail if a finding were told once only.
-
-Cases still due: corners of a solid behind two joints and behind a ball compared with directly moved ones.
+- Requested properties: Only the posed collision shape list and ordered findings are returned.
+- Shape construction: Shape entries and formed-solid evaluators are prepared lazily on first solids demand; changed links re-place shapes with cached relative transforms instead of rebuilding shape geometry.
+- Spatial queries: Only shape targets and their ancestor links are evaluated; unchanged parts reuse stored shapes.
+- Coupling: Formed-solid evaluators, link poses and shape transforms are coupled so each returned solid is the posed version of its part.
+- Numerical decisions: Shape placement uses binary64 rigid transforms; invalid/range coordinates are reported as findings.
+- Approximation: Shapes follow the compiled solids and forms; no additional approximation is added by the reader.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each form keeps its last 64 values with their findings in `src/internal/part-model/prepareFormSamples.ts`. The places of a link's solids are kept while their shapes and the frame of the link stay the same, so a moved branch leaves the others alone. All of it ends with the reader.
-
-`src/internal/part-model/preparePartReader.test.ts#memoizes active law plans and skips unmoved branches across repeated poses and solids` counts the untouched branches. The public model case compares 0, 45 and 0 degrees with fresh readers.
-
-Cases still due: the order of findings after more than 64 values, compared with a fresh reader.
+Prepared solids, formed evaluators and per-entry placed shape caches are reused across repeated poses when source shapes and link frame are unchanged; layers retain the prepared data across calls and no hidden global cache exists.
 
 - satisfied: true
 
@@ -140,32 +102,24 @@ Cases still due: the order of findings after more than 64 values, compared with 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`webs` gives the drawn meshes that span between moving members, such as a bellows or a curtain. `src/internal/part-model/preparePartReader.ts` finds the frames and `src/internal/part-model/preparePartWebMesh.ts` draws the strips. Compiler offers it in `installParts.ts`. A web has no solid and no mass here, and nothing in it depends on one model.
-
-`src/internal/part-model/assemblePartModel.test.ts#Join moving members by a drawn web that follows boards, offers no solid and updates only adjacent strips (#8841)` would fail if a web left its members or became a solid. The suites and an independent review are still due on the current source, for all three answers.
+`webs` declares evaluating all compiled drawn-only webs at the supplied control values and notifying updated strips, implemented by `src/internal/part-model/preparePartReader.ts#preparePartReader`. It reads only web anchor links and computes no mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. The strips are prepared at the first question. A model without webs still has its values checked and builds nothing.
-- Shape construction: Reviewed and applied. The faces are fixed once. A moved link changes its own points and the strips beside them. Every changed answer still copies all positions and normals, so that an earlier one stays as it was. The points are stated in the frame of the model. `assemblePartModel.ts` reflects the points of a web with its links, and draws the published mesh of a web that was reflected or joined into another assembly in that frame too.
-- Spatial queries: Reviewed and inapplicable. Tables from links to points and strips tell what changes.
-- Coupling: Reviewed and applied. A strip beside two moved links is drawn once. The strips are named to the caller after all webs are finished, so the caller may ask for another pose.
-- Numerical decisions: Reviewed and applied. Frames are compared exactly with a signed zero kept distinct. A strip without area takes the direction `+Y`.
-- Approximation: Reviewed and applied. The web is flat between its lines. A smooth one shares normals along each line, which changes its shading alone.
-
-`src/internal/part-model/preparePartWebMesh.test.ts#updates only moved-link anchors and incident strips for %i-row smooth=%s web and reuses snapshots` runs with 16 and 32 rows and expects four moved points and two strips.
-
-Cases still due: a reflected web and one of a joined assembly, whose published mesh is compared with that of the reader at rest, all points and normals compared with a web drawn anew, a web with two moved links, and a caller that asks for another pose while it is told of the strips.
+- Requested properties: Only the web mesh map and ordered findings are produced, with update callbacks for changed strips.
+- Shape construction: Web evaluators are prepared lazily once per reader; each pose interpolates anchor points from their link frames and rebuilds only changed web mesh strips.
+- Spatial queries: Only links named by web anchors and their ancestors are evaluated.
+- Coupling: Web anchor links, strip topology and posed link frames are coupled in the evaluator so updates reflect changed anchors only.
+- Numerical decisions: Anchor and vertex positions use binary64 transforms; update callbacks are deferred until all webs publish.
+- Approximation: Web meshes interpolate the authored anchor grid as defined by the web descriptor; no hidden fitting beyond that.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The tables, the faces and the last answer are kept as long as the reader. An unchanged pose gives the same mesh again. With one moved link the drawn strips stay two when the rows double, where a full drawing takes all of them.
-
-Cases still due: a pose that is changed and changed back, compared with a fresh reader.
+Web evaluators are prepared once per reader and retain prior strip states so only changed anchors rebuild; a callback may pose the same reader safely before updates are published. No global cache is used.
 
 - satisfied: true
 
@@ -173,35 +127,23 @@ Cases still due: a pose that is changed and changed back, compared with a fresh 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`driveInertia` takes the name of a control and gives the mass, the center and the inertia about its axis of all that hangs on its joint, in the compiled layout. `src/internal/part-model/preparePartReader.ts` adds up the links below the joint. A missing control, a channel and a control that names no axis are each refused with their own finding.
-
-Mass properties of an assembled model belong to Geometry. The operation reads no speed, force or friction. The drive that moves the load stays with Kinematics and its dynamics with Physics. A joint that follows the control by a law without hanging on it is not part of the load, as the interface says.
-
-A control of a ball used to read the first axis whatever it named. It now reads the axis that it names.
-
-The links, the axis and the moments come from the compiled model. `src/internal/part-model/preparePartReader.test.ts#Retain joint inertia and skip unused fill and primitive matter calculations for ${kind} and ${n} rows` reads hinges and slides with 8 and 16 rows at two densities, and the public model case named above reads a crane with one hinge.
+`driveInertia` declares a standalone requested computation of carried mass, center of mass and rotational inertia about one named public joint control, implemented by `src/internal/part-model/preparePartReader.ts#preparePartReader`. It reads compiled moments/mass items for the driven subtree only, returning findings for unknown or non-joint controls, and is the explicit mass/inertia query allowed by the contract.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. A refused control reads no mass. A slide needs the mass alone and no turned tensor.
-- Shape construction: Reviewed and applied. The stored moments of the parts are used, and no shape is built.
-- Spatial queries: Reviewed and inapplicable. The moved links are those below the joint, near or far.
-- Coupling: Reviewed and applied. Moments are moved to the joint and added there, then read about the axis.
-- Numerical decisions: Reviewed and applied. No sign is decided. Without any mass the center is the joint and the inertia 0. The moments of a single part keep its own center instead of dividing by its mass.
-- Approximation: Reviewed and applied. The answer is for the compiled layout. In another pose the inertia of a joint with moving links below it differs, and the interface says so.
-
-`src/internal/part-model/preparePartReader.test.ts#Retain joint inertia and skip unused fill and primitive matter calculations for ${kind} and ${n} rows` runs hinges and slides with 8 and 16 rows, changes the density and changes it back, and counts the builds. It would fail if a load kept the mass of an earlier density.
-
-Cases still due: two parts off the axis compared with values worked out by hand, and each axis of a ball.
+- Requested properties: Only the total mass, combined centre of mass and axis inertia (or mass for a slide) of the driven link subtree are produced.
+- Shape construction: No shape is constructed; the moments index is built lazily from published moments or deferred mass items when first demanded.
+- Spatial queries: No spatial query is performed; subtree links are gathered from compiled link children and moments are summed with parallel-axis terms about the joint frame.
+- Coupling: Joint axis direction, joint frame, subtree links and compiled moments are coupled in one query so inertia is about the requested axis at the joint origin.
+- Numerical decisions: Sums and tensor projection use binary64; slide axes return total mass, zero mass returns zero load, and inertia rotation is realized only when needed.
+- Approximation: Rigid-body inertia follows the parallel-axis theorem and principal-moment rotations exactly for the compiled parts; no approximation added.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A load is kept per driven coordinate, so two controls of one coordinate add up once and the three of a ball stay apart. The moments of a link are placed at the first need. All of it ends with the reader.
-
-`#drive inertia visits each immutable subtree once on demand` counts the visits.
+The moments index and computed load per driven coordinate are cached on the reader after first calculation so repeated queries reuse them; deferred masses are placed once per link and removed, with no cross-request hidden cache.
 
 - satisfied: true

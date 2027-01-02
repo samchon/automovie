@@ -14,4 +14,6 @@ During verification after scaffold, shared skill or `pnpm-workspace.yaml` change
 
 Check the [CI host job](../../../../../.github/workflows/e2e.yml) for dependency installation in each layout. Report workspace installation as unverified until checked separately from workspace creation.
 
-Count the shipped examples only as checks of opening poses and initial scheduling. Report later motion as unverified until a check covers the full duration.
+Check installed examples through the original public callers. Verify timed arrivals, attachments to moving frames and releases by seeking directly to the relevant instants and replaying the passage. Compare both sides of cuts. An opening pose or a successful build alone establishes no later motion.
+
+Report which actions, intervals and views were actually checked. Keep naturalness unverified until the performance has been viewed at delivery speed.

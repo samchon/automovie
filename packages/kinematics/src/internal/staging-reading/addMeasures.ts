@@ -9,7 +9,6 @@ import type { IStatementSources } from "./IStatementSources";
 import { MEASURE_FIELDS } from "./MEASURE_FIELDS";
 import type { ResolvedAtom } from "./ResolvedAtom";
 import { addFrameEnds } from "./addFrameEnds";
-import { addMassEnds } from "./addMassEnds";
 import { addSetEnds } from "./addSetEnds";
 import { coordinateUnknowns } from "./coordinateUnknowns";
 import { openSource } from "./openSource";
@@ -49,9 +48,7 @@ export function addMeasures(
         source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));
         break;
       case "body":
-        if (measure.type === "support" || measure.type === "power")
-          addMassEnds(staging, sources.masses, source, [atom.body]);
-        else if (measure.type === "comfort" && measure.by === undefined)
+        if (measure.type === "comfort" && measure.by === undefined)
           source.unknowns.push(...comfortable(atom.body));
         break;
       case "statement":

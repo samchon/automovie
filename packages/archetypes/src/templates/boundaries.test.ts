@@ -416,8 +416,7 @@ test("root barrel and package exports remain the two-layer entry without legacy 
   const manifest = JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8")) as {
     readonly publishConfig: { readonly exports: Readonly<Record<string, unknown>> };
   };
-  assert.deepEqual(Object.keys(manifest.publishConfig.exports).sort(),
-    [".", "./.agents/skills/*.md", "./AGENTS.md", "./package.json"]);
+  assert.deepEqual(Object.keys(manifest.publishConfig.exports).sort(), ["."]);
   const banned = /\b(AutoMovieArchetypeFamilies|AutoMovieArchetypeDetail|AutoMovieArchetypePaint|AutoMovieArchetypeBand|AutoMovieArchetypeDensity|AutoMovieArchetypeFriction|AutoMovieArchetypeMaterial|AutoMovieArchetypeGarment|AutoMovieArchetypeDrape|AutoMovieArchetypeEnvironment|declareMechanismPart|declareDrawnPart|passedOn)\b|@automovie\/archetypes\/garment/u;
   const violations: string[] = [];
   for (const file of collectFiles(SRC)) {

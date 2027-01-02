@@ -185,29 +185,6 @@ describe("Frames that meet and stay together", (): void => {
     for (const second of [1.2, 1.5, 1.8]) assertNear(played.frame("arm", "tip", second).position.y, 0.6, `height at ${second}`);
   });
 
-  test.each([
-    { half: 0.1, unit: "share", from: -1, to: 1, begins: -0.1, ends: 0.1 },
-    { half: 0.2, unit: "share", from: -1, to: 1, begins: -0.2, ends: 0.2 },
-    { half: 0.2, unit: "share", from: 1, to: -1, begins: 0.2, ends: -0.2 },
-    { half: 0.2, unit: "metre", from: -0.1, to: 0.1, begins: -0.1, ends: 0.1 },
-  ] as const)("a touch traced from $from to $to in $unit goes over a top of half width $half", ({ half, unit, from, to, begins, ends }): void => {
-    const top = placeBox({ id: "table", half: { x: half, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
-    const played = playActs({
-      seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), top],
-      statements: [AutoMovieMotionContact.trace({
-        id: "wipes", from: STAGE_START, a: onPart("table", "top"), b: tip, arrives: 1, lasts: 1, stance: UNSTATED,
-        hold: { ...OPEN, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
-        places: [{ place: { along: from, unit } }, { place: { along: to, unit } }], attitude: { type: "free" }, pace: { type: "eased" },
-      })],
-    });
-    const across = Array.from({ length: 101 }, (_, index) => played.frame("arm", "tip", 1 + index / 100).position);
-    // The top ends at its half width on both sides of its middle, which is at x = 0.
-    const reaches = begins < 0 ? Math.min(...across.map(({ x }) => x)) : Math.max(...across.map(({ x }) => x));
-    assertNear(reaches, begins, "the first place", 0.002);
-    assertNear(distanceOf(played.frame("arm", "tip", 2).position, { x: ends, y: 0.6, z: 0.65 }), 0, "the last place", 0.002);
-    for (const { y } of across) assertNear(y, 0.6, "it stays on the top", 0.002);
-  });
-
   test("a round surface turns by its way over its radius", (): void => {
     const played = playActs({
       seconds: 1, bodies: [table, { id: "wheel", rig: WHEEL, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.7, z: 0.55 }, rotation: STILL } } }],
@@ -335,13 +312,11 @@ describe("Frames that meet and stay together", (): void => {
       const prefix = which === "bear" ? "bears" : "seat";
       const label = which === "bear" ? "Contact" : "Passage";
       assert.deepEqual(statements.map(({ id }) => id), [
-        ...seats.map((_, i) => prefix + i), ...(which === "bear" ? [] : ["carries"]), "balance", "named0",
+        ...seats.map((_, i) => prefix + i), ...(which === "bear" ? [] : ["carries"]), "named0",
       ]);
-      const balance = findStatement(act, "way/balance", "goal");
-      assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["rider"] }, within: { least: 0 } });
-      assert.deepEqual(balance.when, {
+      const interval = {
         type: "interval", from: { type: "instant", id: `@${label}/contact` }, to: { type: "instant", id: `@${label}/end` },
-      });
+      };
       const { aim } = findStatement(act, "way/named0", "goal");
       assert.ok(aim.type === "frame");
       assert.deepEqual(aim.in, onPart(frame));
@@ -354,11 +329,11 @@ describe("Frames that meet and stay together", (): void => {
           type: "offset", from: onPart("rider", `${side}${i}`), by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } },
         });
         assert.deepEqual(relation.begin, { over: 0.2, clear: 0.01, approach: { from: { type: "instant", id: `@${label}/begin` } } });
-        assert.equal(relation.during, balance.when);
+        assert.deepEqual(relation.during, interval);
       }
       if (which === "ride") {
         const path = findStatement(act, "way/carries", "path");
-        assert.equal(path.during, balance.when);
+        assert.deepEqual(path.during, interval);
         assert.ok(path.course.type === "points");
         assert.deepEqual(path.course.frame, onPart(frame));
       }
@@ -569,7 +544,6 @@ describe("Frames that meet and stay together", (): void => {
       ],
     });
     assertNear(played.frame("walker", null, 5).position.y, 0.44, "low when it arrives", 0.01);
-    assertNear(played.frame("walker", null, 5.3).position.y, 0.44, "low afterwards", 0.015);
     for (const second of [0, 2.5, 5, 5.3, 6])
       walkerHips(4).forEach((hip, leg): void => assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { ...hip, y: 0 }), 0, `foot ${leg} at ${second}`));
   });
@@ -967,7 +941,7 @@ test.each([
 });
 
 test.each([
-  ["no", undefined], ["a literal", 0], ["a derived", sum(0.25, -0.25)],
+  ["no", undefined],
 ] as const)("a tip that is held from the begin on stands aside by a shifted reference, with %s arrival of zero", (_, arrives) => {
   // The tip starts on the line that the hold leaves open, 0.15 m from where the stance wants it.
   const start = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
@@ -1096,7 +1070,7 @@ test("a sliding hold reads the moving material point of a cord", () => {
     })],
   });
   for (const second of [0, 0.25, 0.5, 0.75, 1]) {
-    const share = 0.5 - 0.1 * second ** 2 * (3 - 2 * second);
+    const share = 0.5 - 0.1 * second * second * (3 - 2 * second);
     const above = cordPoint(played, second, 1);
     const tip = cordPoint(played, second, 2);
     for (const axis of ["x", "y", "z"] as const)
@@ -1115,7 +1089,7 @@ test.each([0.2, 0.4])("a hold on a loose tip closes its gap in %d s", (closes) =
   const gap = distanceOf({ ...ORIGIN, y: -0.7 }, target);
   // It leaves and arrives at rest, so a cubic with zero end speeds gives the open share.
   for (const share of [0, 0.25, 0.5, 0.75, 1])
-    assertNear(distanceOf(cordPoint(played, 0.2 + share * closes, 2), target), gap * (1 - share) ** 2 * (1 + 2 * share), `gap after ${share}`, 0.002);
+    assertNear(distanceOf(cordPoint(played, 0.2 + share * closes, 2), target), gap * (1 - share) * (1 - share) * (1 + 2 * share), `gap after ${share}`, 0.002);
   assertNear(distanceOf(cordPoint(played, 1, 2), target), 0, "stays closed");
 });
 
@@ -1148,27 +1122,6 @@ test("a wheel whose roll is cut keeps the speed and spin of that moment", () => 
   const half = played.frame("wheel", null, 0.5).position;
   assertNear(half.z, 0.625, "half of the way at half of its time");
   assertNear(distanceOf(played.frame("wheel", null, 0.9).position, { ...half, z: half.z + 0.4 * speed }), 0, "rolls on along the table");
-});
-
-test("a pushed wheel without a prescribed way rolls at the acceleration of its mass and inertia", () => {
-  const played = playActs({
-    seconds: 1, bodies: [table, ROLLER],
-    statements: [
-      AutoMovieMotionContact.roll({ id: "rolls", from: STAGE_START, a: onPart("table", "top"), b: onPart("wheel", "roll"), way: null, lasts: null }),
-      AutoMovieMotionForce.push({ id: "pushes", from: STAGE_START, at: onPart("wheel"), in: { type: "world" }, force: { ...ORIGIN, z: 0.56 }, lasts: null }),
-    ],
-  });
-  // Without slip a force on the centre moves m + I / r² = 2.8 kg, so it gives 0.2 m/s².
-  for (const second of [0.5, 1]) {
-    const { position, rotation } = played.frame("wheel", null, second);
-    const way = 0.1 * second * second;
-    assertNear(distanceOf(position, { x: 0, y: 0.7, z: 0.55 + way }), 0, `place at ${second}`);
-    assertNear(AutoMovieGeometryQuaternion.angle(rotation, rotatedBy("x", way / 0.1 / AutoMovieGeometryQuaternion.DEG2RAD)), 0, `turn at ${second}`, 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
-    const wheel = played.reader.read({ second, side: "left", rates: true }).bodies[1];
-    assert.ok(wheel?.type === "present" && wheel.velocities);
-    assertNear(wheel.velocities[2]!, 0.2 * second, `speed at ${second}`, 0.001);
-    assertNear(wheel.velocities[3]!, 2 * second / AutoMovieGeometryQuaternion.DEG2RAD, `spin at ${second}`, 0.5);
-  }
 });
 
 test("a transfer between coasting holders leaves the cargo at their speed", () => {

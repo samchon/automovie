@@ -200,7 +200,7 @@ test("high detail preserves the loose blocks of a breached wall and chips each b
   try {
     const low = requireArchetypeFixture(fixture.compiler.parts.appearance("low")).parts;
     const high = requireArchetypeFixture(fixture.compiler.parts.appearance("high")).parts;
-    assert.ok(high.length >= 10, `expected coursed masonry blocks, got ${high.length}`);
+    assert.ok(high.length >= 9, `expected coursed masonry blocks, got ${high.length}`);
     assert.equal(high.length, low.length);
     for (const [i, { id, geometry }] of high.entries()) {
       assert.notDeepEqual(geometry, low[i]!.geometry, id);

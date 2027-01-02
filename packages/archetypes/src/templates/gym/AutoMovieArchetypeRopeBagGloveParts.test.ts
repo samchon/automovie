@@ -125,11 +125,11 @@ test("takes up just the web above each measured yoke", () => {
     const colors = tallyPartColors(fixture, "trainer");
     assert.equal(colors["#346689"], 2);
     assert.ok(colors["#674838"]! > 0);
-    const rig = requireArchetypeFixture(fixture.compiler.model.product(
-      { type: "reference", target: "part-model", id: "trainer" }, { type: "statedRig" },
+    const sites = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "trainer" }, { type: "affordances" },
     ));
     for (const name of ["leftGrip", "rightGrip"]) {
-      const span = rig?.sites?.find(({ id }) => id === name)?.surface;
+      const span = sites.find(({ id }) => id === name)?.surface;
       assert.ok(span?.type === "line");
       near(span.radius!, 0.02, name);
       near(Math.abs(span.points[1]!.x - span.points[0]!.x), 0.18, name);

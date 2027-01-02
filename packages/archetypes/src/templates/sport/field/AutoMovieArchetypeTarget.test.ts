@@ -24,8 +24,9 @@ test("Target dartboard declares six scoring rings, 20 alternating sectors, surro
   assert.ok(solidNames.some((n) => n.includes("surround")));
   assert.ok(solidNames.some((n) => n.includes("ring3s0")));
   assert.ok(solidNames.some((n) => n.includes("ring6s19")));
-  assert.ok(solidNames.some((n) => n.includes("digit2-0-0")));
-  assert.ok(solidNames.some((n) => n.includes("digit0-0-1")));
+  const lookNames = Object.keys(product.looks ?? {});
+  assert.ok(lookNames.some((n) => n.includes("digit2")));
+  assert.ok(lookNames.some((n) => n.includes("digit0")));
 });
 
 test("Target archery declares five concentric rings, wooden stand legs, crossbar, back leg and ledge", () => {

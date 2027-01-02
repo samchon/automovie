@@ -157,8 +157,8 @@ test("sketch loft, bevel and tube compile high drawings in rotated and mirrored 
   };
   const mesh = meshOf(leaf(loft), { draw });
   const ys = at(mesh.positions, "y");
-  assert.ok(Math.min(...ys) <= -1e-9 && Math.max(...ys) >= 1e-9);
-  assert.ok(Math.max(...ys) <= 0.3 + 1e-6 && Math.min(...ys) >= -0.3 - 1e-6);
+  assert.ok(Math.min(...ys) >= -1e-6 && Math.max(...ys) <= 0.6 + 1e-6);
+  assertNear(Math.max(...ys) - Math.min(...ys), 0.6, "loft height");
   const reflected = meshOf(leaf(loft), { mirror: "x", draw });
   assert.ok(reflected.positions.length > 0);
   const beveled = meshOf(leaf(AutoMovieArchetypeSketch.bevel({ width: 0.4, height: 0.6, depth: 0.2, inset: 0.02 })));

@@ -1,15 +1,11 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
-  IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
-import { declaredMasses } from "../mass-movement/declaredMasses";
-import * as forceBodiesModule from "../motion-measuring/forceBodies";
 import { numberOwners } from "../movement-plan/numberOwners";
 import { solidLifetimes } from "../movement-plan/solidLifetimes";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
@@ -20,12 +16,10 @@ import type { IMomentSpan } from "./IMomentSpan";
 import type { IStatementDemand } from "./IStatementDemand";
 import { addMomentSpan } from "./addMomentSpan";
 import { decisionTies } from "./decisionTies";
-import { forceBodies } from "./forceBodies";
 import { frameUnknowns } from "./frameUnknowns";
 import { momentBounds } from "./momentBounds";
 import { movingBodies } from "./movingBodies";
 import { requiredStatement } from "./requiredStatement";
-import { restedCoordinates } from "./restedCoordinates";
 import { statementDemand } from "./statementDemand";
 import { wholeBody } from "./wholeBody";
 
@@ -51,7 +45,7 @@ import { wholeBody } from "./wholeBody";
 export function traceMotionDemand(
   { staging, reads, outputs }: AutoMovieKinematicsMotionDemand.IProps,
   separated?: readonly (readonly number[])[],
-  falling?: ReadonlySet<number>,
+  _falling?: ReadonlySet<number>,
   plan?: ReturnType<typeof planLegOperations>,
   decisions?: AutoMovieKinematicsMotionDemand.IDemand,
 ): AutoMovieKinematicsMotionDemand.IDemand {
@@ -98,8 +92,6 @@ export function traceMotionDemand(
     () => [],
   );
   const manners: Map<number, number[]> = new Map();
-  const derivedRelations: number[] = [];
-  let references: Map<number, number[]> | undefined;
   for (const [number, one] of statements.entries()) {
     if (one.statement.type === "instant") {
       const same = instants.get(one.from);
@@ -119,8 +111,6 @@ export function traceMotionDemand(
         else list.push(number);
       }
     if (one.statement.type !== "relation") continue;
-    if (one.frames[0]?.type === "derived" || one.frames[1]?.type === "derived")
-      derivedRelations.push(number);
     const own: ReadonlySet<number> = new Set(
       one.frames.slice(0, 2).flatMap(movingBodies),
     );
@@ -137,7 +127,6 @@ export function traceMotionDemand(
     { length: count },
     (): IMomentSpan[] => [],
   );
-  const heavy: (IUnknown | undefined)[] = [];
   const counted: Set<number> = new Set();
   const used: Set<number> = new Set();
   const met: Set<number> = new Set();
@@ -364,22 +353,15 @@ export function traceMotionDemand(
     const one = statements[number]!;
     const { from, to, cuts, moments: named } = one;
     [from, to, ...cuts, ...named].forEach(use);
-    const { reads: read, span, kept, statements: others, loose } = demands[number]!;
+    const { reads: read, span, kept, statements: others } = demands[number]!;
     [...others, ...(manners.get(number) ?? [])].forEach(see);
     for (const value of kept)
       need(value.reads, { from: value.moment, to: value.moment });
     if (span === null) return;
     need(read, span);
-    for (const body of loose) needLoose(body, span);
-    const inputs = reads.statements[number]!;
-    // The link incidence table contains only declared masses. An inferred
-    // mass can also depend on a joint carrying a solid without a mass row.
-    for (const body of inputs.masses)
-      if (bodies[body]!.rig.mass === null) need([wholeBody(staging, body)], span);
     for (const frame of one.frames)
       if (frame.type === "derived") readFrameSources(frame, span);
     readTravel(one, span.to);
-    readLoads(one, inputs.carried, span);
   }
 
   /** Travel accumulates the complete relative path from its own named origin. */
@@ -406,11 +388,7 @@ export function traceMotionDemand(
   }
 
   function readFrameSources(frame: IAutoMovieResolvedFrame, span: IMomentSpan): void {
-    if (frame.type === "fixed") return;
-    if (frame.type === "loose") {
-      needLoose(frame.body, span);
-      return;
-    }
+    if (frame.type === "fixed" || frame.type === "loose") return;
     // The comparison treats base and held frames as constants. Their
     // producers still need the original path and its sample clock.
     if (frame.rule.type === "held" && frame.moment >= 0) {
@@ -423,58 +401,19 @@ export function traceMotionDemand(
     for (const child of frame.of) readFrameSources(child, span);
   }
 
-  /** A held or delayed frame can prevent a force reading even though it carries no body. */
-  function readDerivedRelations(body: number): void {
-    if (!derivedRelations.length) return;
-    if (!references) {
-      references = new Map();
-      for (const relation of derivedRelations) {
-        const [a, b] = statements[relation]!.frames;
-        if (!a || !b) continue;
-        for (const owner of new Set(forceBodiesModule.forceBodies({ a, b }))) {
-          const rows = references.get(owner);
-          if (rows) rows.push(relation);
-          else references.set(owner, [relation]);
-        }
-      }
-    }
-    references.get(body)?.forEach(see);
-  }
-
   function readLoads(
     one: IAutoMovieResolvedStatement,
     carried: readonly number[] | Int32Array,
     span: IMomentSpan,
   ): void {
-    const forces = forceBodies(staging, one);
-    if (!forces && !carried.length && !one.sets.some((set) => set.carried)) return;
+    if (!carried.length && !one.sets.some((set) => set.carried)) return;
     const group = new Set<number>(carried);
     // Event and choice conditions have no ordinary comparison row.
     for (const set of one.sets)
       if (set.carried) for (const { body } of set.parts) group.add(body);
-    if (forces) {
-      // Effort can solve reactions across the whole contact system. Power
-      // reads the incident loads alone. Neither direction follows pose lead.
-      for (const body of forces.effort) {
-        readDerivedRelations(body);
-        group.add(body);
-        for (const { participants } of carries[body]!)
-          for (const other of participants)
-            if (!bodies[other]!.fixed) forces.effort.add(other);
-      }
-      for (const body of forces.power) {
-        if (forces.effort.has(body)) continue;
-        readDerivedRelations(body);
-        group.add(body);
-        for (const { participants } of carries[body]!)
-          for (const other of participants)
-            if (!bodies[other]!.fixed) group.add(other);
-      }
-      for (const body of forces.weighed) group.add(body);
-    }
     for (const body of group)
       for (const { relation, others } of carries[body]!) {
-        if (!forces && !others.length) continue;
+        if (!others.length) continue;
         see(relation);
         for (const other of others) group.add(other);
       }
@@ -512,24 +451,18 @@ export function traceMotionDemand(
   function meetBody(body: number): void {
     if (met.has(body)) return;
     met.add(body);
-    const { fixed, rig, from, to, pickup, simulates, fittings } = bodies[body]!;
+    const { from, to, pickup, fittings } = bodies[body]!;
     [from, to].forEach(use);
     if (pickup !== undefined) use(pickup);
     for (const fitting of fittings ?? []) {
       use(fitting.from);
       use(fitting.to);
     }
-    // Release changes the subsequent free motion of the sheet.
-    if (simulates?.length || fittings?.length) needLoose(body, { from, to });
-    // Clearance can change either path. Without clearance only a group
-    // containing a released or free body needs the possible collision partners.
     const clearance = staging.staging.clearance !== null;
-    if (clearance || (falling?.size && hasSolids(body) &&
-      (!fixed || falling.has(body) || rig.coordinates.some(({ link, least, most }) => link >= 0 && least !== most)))) {
+    if (clearance) {
       if (!obstacles) {
         obstacles = new Map();
         for (const group of separated ?? solidLifetimes(staging)) {
-          if (!clearance && !group.some((member) => falling!.has(member))) continue;
           for (const member of group) obstacles.set(member, group);
         }
       }
@@ -539,53 +472,6 @@ export function traceMotionDemand(
         need([wholeBody(staging, other)], { from: life.from, to: life.to });
       }
     }
-    if (fixed || rig.mass === 0 || carries[body]!.length === 0 || !weighs(body))
-      return;
-    if (AutoMovieGeometryVector3.length(staging.staging.gravity) === 0) return;
-    need([heavyOf(body)], { from, to });
-    for (const { relation, others } of carries[body]!) {
-      const { span } = demands[relation]!;
-      if (span !== null) need(others.filter(weighs).map(heavyOf), span);
-    }
-  }
-
-  function hasSolids(body: number): boolean {
-    return bodies[body]!.rig.rig.links.some(({ solids }) => solids.length > 0);
-  }
-
-  /** Whether a mass is known of a body, or can be assumed from its solids. One that never moves needs none. */
-  function weighs(body: number): boolean {
-    const { fixed, rig } = bodies[body]!;
-    return rig.mass !== null || (!fixed && rig.rig.links.some(
-      ({ mass, solids }) => mass === null ? solids.length > 0 : mass.mass > 0,
-    ));
-  }
-
-  function heavyOf(body: number): IUnknown {
-    heavy[body] ??= listHeavy(body);
-    return heavy[body];
-  }
-
-  function listHeavy(body: number): IUnknown {
-    const { rig } = bodies[body]!;
-    // Only the motion pass assumes mass from volume. Without stated masses
-    // the trace cannot bound the effect of a joint on the centre.
-    const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
-    if (typeof masses === "string") return wholeBody(staging, body);
-    const rested: ReadonlySet<number> = restedCoordinates(
-      rig,
-      masses,
-      RESTED * staging.staging.tolerance.distance,
-    );
-    return {
-      body,
-      root: true,
-      coordinates: Int32Array.from(
-        [...rig.coordinates.keys()].filter(
-          (coordinate: number): boolean => !rested.has(coordinate),
-        ),
-      ),
-    };
   }
 
   /** What is needed of one body, with those together that are needed at the same times. */
@@ -621,6 +507,3 @@ export function traceMotionDemand(
 }
 
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
-
-/** Part of the tolerance that links read at rest may take from the centre of a mass. */
-const RESTED: number = 0.1;

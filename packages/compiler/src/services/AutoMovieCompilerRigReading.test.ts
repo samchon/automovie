@@ -864,14 +864,29 @@ describe("The rig of a declaration", (): void => {
       assert.equal(next.digest === original.digest, size === 0.3);
       assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
     }
+    // Pure animator omits mass on part-model rigs: weight-only edits keep the admitted rig.
     const element = { ...part.element, weight: { ...part.element.weight, kg: 3 } };
     assert.ok(compiler.parts.update({
       ...padded, root: { ...padded.root, part: { ...part, element } },
     }).success);
     const heavier = compiler.staging.motion({ staging: staging.id });
     assert.ok(heavier.success);
-    assert.equal(heavier.value.bodies[0]!.rig.mass, 3);
-    assert.notEqual(heavier.value.bodies[0]!.rig.structure, original.structure);
+    assert.equal(heavier.value.bodies[0]!.rig.mass, null);
+    assert.equal(heavier.value.bodies[0]!.rig.structure, original.structure);
+    assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
+
+    // Changing physical shape geometry updates the structure and runs one new admission.
+    const taller = {
+      ...part.element,
+      shape: { ...part.element.shape, height: 0.25 },
+    };
+    assert.ok(compiler.parts.update({
+      ...padded, root: { ...padded.root, part: { ...part, element: taller } },
+    }).success);
+    const resized = compiler.staging.motion({ staging: staging.id });
+    assert.ok(resized.success);
+    assert.equal(resized.value.bodies[0]!.rig.mass, null);
+    assert.notEqual(resized.value.bodies[0]!.rig.structure, original.structure);
     assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 2);
   });
 });

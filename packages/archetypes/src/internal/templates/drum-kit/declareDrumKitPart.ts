@@ -144,40 +144,40 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
   };
   const addDrum = (name: string, diam: Measure, dep: Measure, at: Point, laid: boolean): void => {
     const r = mul(0.5, diam);
-    const layer = (key: string, matter: Matter, outer: Measure, inner: Measure, from: number, to: number, d: number): void => {
-      const len = mul(to - from, dep);
-      const along = mul(0.5 * (from + to), dep);
+    const layer = (key: string, matter: Matter, outer: Measure, inner: Measure, from: Measure, to: Measure, d: number): void => {
+      const len = mul(sub(to, from), dep);
+      const along = mul(0.5, sum(from, to), dep);
       const pos: Point = laid ? [at[0], at[1], sum(at[2], along)] : [at[0], sum(at[1], along), at[2]];
       addRod("body", key, matter, outer, inner, len, laid ? AutoMovieArchetypeLocalFrame.facing(pos, [0, 0, 1], [1, 0, 0]) : AutoMovieArchetypeLocalFrame.quaternion(pos, [0, 0, 0, 1]), d);
     };
     const [low, high] = [
-      { skin: [0, b.drum.skin] as const, hoop: [-b.drum.hoop.proud, b.drum.hoop.height - b.drum.hoop.proud] as const },
-      { skin: [1 - b.drum.skin, 1] as const, hoop: [1 + b.drum.hoop.proud - b.drum.hoop.height, 1 + b.drum.hoop.proud] as const },
+      { skin: [0, b.drum.skin] as const, hoop: [neg(b.drum.hoop.proud), sub(b.drum.hoop.height, b.drum.hoop.proud)] as const },
+      { skin: [sub(1, b.drum.skin), 1] as const, hoop: [sub(sum(1, b.drum.hoop.proud), b.drum.hoop.height), sum(1, b.drum.hoop.proud)] as const },
     ];
     const [struck, other] = laid ? [low, high] : [high, low];
-    layer(name, WOOD, r, mul(0.5 - b.drum.shell, diam), b.drum.skin, 1 - b.drum.skin, 680);
+    layer(name, WOOD, r, mul(sub(0.5, b.drum.shell), diam), b.drum.skin, sub(1, b.drum.skin), 680);
     layer(`${name}Head`, PLASTIC, r, 0, struck!.skin[0], struck!.skin[1], 30);
     layer(`${name}Resonant`, PLASTIC, r, 0, other!.skin[0], other!.skin[1], 30);
     layer(`${name}Hoop`, STEEL, mul(b.drum.hoop.wide, r), r, struck!.hoop[0], struck!.hoop[1], 1200);
     layer(`${name}ResonantHoop`, STEEL, mul(b.drum.hoop.wide, r), r, other!.hoop[0], other!.hoop[1], 1200);
   };
   const addCymbal = (owner: string, name: string, diam: Measure, [x, z]: Place, face: Measure, up: 1 | -1): void => {
-    const f = up === 1 ? IDENTITY_FRAME : AutoMovieArchetypeLocalFrame.facing([x, sum(face, mul(up * 0.5 * b.cymbal.bow, diam)), z], [0, -1, 0], [1, 0, 0]);
-    const bowY = sum(face, mul(up * 0.5 * b.cymbal.bow, diam));
+    const bowY = sum(face, mul(up, 0.5, b.cymbal.bow, diam));
+    const f = up === 1 ? IDENTITY_FRAME : AutoMovieArchetypeLocalFrame.facing([x, bowY, z], [0, -1, 0], [1, 0, 0]);
     addRod(owner, name, STEEL, mul(0.5, diam), bore, mul(b.cymbal.bow, diam), up === 1 ? AutoMovieArchetypeLocalFrame.quaternion([x, bowY, z], [0, 0, 0, 1]) : f, 1800);
-    const bellStations = b.cymbal.bell.map((row) => ({ y: mul(row.up, diam), outer: mul(0.5 * row.wide, diam), inner: bore }));
-    add(owner, `${name}Bell`, STEEL, { type: "tube", stations: bellStations }, AutoMovieArchetypeLocalFrame.facing([x, sum(face, mul(up * b.cymbal.bow, diam)), z], [0, up, 0], [1, 0, 0]), 1800);
+    const bellStations = b.cymbal.bell.map((row) => ({ y: mul(row.up, diam), outer: mul(0.5, row.wide, diam), inner: bore }));
+    add(owner, `${name}Bell`, STEEL, { type: "tube", stations: bellStations }, AutoMovieArchetypeLocalFrame.facing([x, sum(face, mul(up, b.cymbal.bow, diam)), z], [0, up, 0], [1, 0, 0]), 1800);
   };
-  const crownShare = b.cymbal.bow + b.cymbal.bell.at(-1)!.up;
+  const crownShare = sum(b.cymbal.bow, b.cymbal.bell.at(-1)!.up);
   const struckSite = ([x, z]: Place, face: Measure, diam: Measure): Site =>
     AutoMovieArchetypeContact.pad({
-      frame: AutoMovieArchetypeLocalFrame.facing([x, sum(face, mul(b.cymbal.bow, diam)), sub(z, mul(0.25 * (1 + b.cymbal.bell[0]!.wide), diam))], [0, 1, 0], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([x, sum(face, mul(b.cymbal.bow, diam)), sub(z, mul(0.25, sum(1, b.cymbal.bell[0]!.wide), diam))], [0, 1, 0], [1, 0, 0]),
       width: mul(b.cymbal.struck, diam),
       depth: mul(b.cymbal.struck, diam),
       material: "steel",
     });
 
-  const bassAxis = mul(0.5 * b.drum.hoop.wide, bassDiameter);
+  const bassAxis = mul(0.5, b.drum.hoop.wide, bassDiameter);
   const snareAt: Place = [snareSide, neg(snareBack)];
   const snareBottom = sub(snareHeight, snareDepth);
   const floorTomAt: Place = [neg(floorTomSide), neg(floorTomBack)];
@@ -199,20 +199,20 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
     addUpright(bName, `tomFloorLeg${idx}`, STEEL, pole, 0, [0, reach], pole, sum(floorTomBottom, mul(0.5, floorTomDepth)), 1420);
     add(bName, `tomFloorFoot${idx}`, RUBBER, { type: "sphere", radius: pole }, AutoMovieArchetypeLocalFrame.quaternion([0, pole, reach], [0, 0, 0, 1]), 1200);
   }
-  const spOff = mul(0.5 * Math.SQRT1_2, bassDiameter);
+  const spOff = mul(0.5, Math.SQRT1_2, bassDiameter);
   for (const [sName, sign] of [["Left", 1], ["Right", -1]] as const) {
     const pz = mul(b.spurs.along, bassDepth);
-    const foot: Point = [mul(sign * b.spurs.out, bassDiameter), leg, pz];
+    const foot: Point = [mul(sign, b.spurs.out, bassDiameter), leg, pz];
     addStrut("body", `spur${sName}`, STEEL, leg, foot, [mul(sign, spOff), sub(bassAxis, spOff), pz], 1420);
     add("body", `spurFoot${sName}`, RUBBER, { type: "sphere", radius: leg }, AutoMovieArchetypeLocalFrame.quaternion(foot, [0, 0, 0, 1]), 1200);
   }
-  addUpright("body", "tomHighStand", STEEL, pole, 0, [0, tomFront], mul(0.5 * (b.drum.hoop.wide + 1 - b.drum.shell), bassDiameter), tomMid, 1420);
-  const armLen = sub(tomSide, mul(0.5 * (1 - b.drum.shell), tomDiameter));
+  addUpright("body", "tomHighStand", STEEL, pole, 0, [0, tomFront], mul(0.5, sub(sum(b.drum.hoop.wide, 1), b.drum.shell), bassDiameter), tomMid, 1420);
+  const armLen = sub(tomSide, mul(0.5, sub(1, b.drum.shell), tomDiameter));
   addRod("body", "tomHighArm", STEEL, leg, 0, armLen, AutoMovieArchetypeLocalFrame.facing([mul(0.5, armLen), tomMid, tomFront], [1, 0, 0], [0, 1, 0]), 1420);
 
   const throneAt: Place = [0, neg(throneBack)];
   const seatBottom = sub(throneHeight, mul(b.seat.height, throneDiameter));
-  add("body", "throneSeat", LEATHER, { type: "tube", stations: [{ y: 0, outer: mul(0.5 * b.seat.edge, throneDiameter), inner: 0 }, { y: mul(b.seat.bevel, throneDiameter), outer: mul(0.5, throneDiameter), inner: 0 }, { y: mul(b.seat.height - b.seat.bevel, throneDiameter), outer: mul(0.5, throneDiameter), inner: 0 }, { y: mul(b.seat.height, throneDiameter), outer: mul(0.5 * b.seat.edge, throneDiameter), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, seatBottom, throneAt[1]], [0, 0, 0, 1]), 250);
+  add("body", "throneSeat", LEATHER, { type: "tube", stations: [{ y: 0, outer: mul(0.5, b.seat.edge, throneDiameter), inner: 0 }, { y: mul(b.seat.bevel, throneDiameter), outer: mul(0.5, throneDiameter), inner: 0 }, { y: mul(sub(b.seat.height, b.seat.bevel), throneDiameter), outer: mul(0.5, throneDiameter), inner: 0 }, { y: mul(b.seat.height, throneDiameter), outer: mul(0.5, b.seat.edge, throneDiameter), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, seatBottom, throneAt[1]], [0, 0, 0, 1]), 250);
   addUpright("body", "throneStand", STEEL, pole, 0, throneAt, mul(b.feet.throne, throneDiameter), seatBottom, 1420);
   addLegs("throneStand", throneAt, mul(b.legs.throne, throneDiameter), mul(b.legs.throne, throneDiameter), b.headings.throne);
 
@@ -227,7 +227,7 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
   addCymbal("body", "hiHatLower", hiHatDiameter, hiHatAt, lowerHat, -1);
   addUpright("body", "hiHatStand", STEEL, pole, bore, hiHatAt, sum(pedalHeight, mul(b.stand.overPedal, pedalLength)), sub(lowerHat, mul(crownShare, hiHatDiameter)), 1420);
   addLegs("hiHatStand", hiHatAt, standSpread, standSpread, b.headings.hiHat);
-  addUpright("hiHatRod", "hiHatRodShaft", STEEL, spike, 0, hiHatAt, sum(pedalHeight, mul(0.5 * b.pedal.thickness, pedalLength)), sum(hiHatHeight, mul(b.stand.overHiHat, standDiameter)), 7850);
+  addUpright("hiHatRod", "hiHatRodShaft", STEEL, spike, 0, hiHatAt, sum(pedalHeight, mul(0.5, b.pedal.thickness, pedalLength)), sum(hiHatHeight, mul(b.stand.overHiHat, standDiameter)), 7850);
 
   const hung = [
     { name: "rideCymbal", tilt: "rideTilt", at: [neg(rideSide), rideFront] as Place, y: rideHeight, headings: b.headings.rideCymbal },
@@ -248,10 +248,10 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
     addSite(h.tilt, h.name, struckSite(h.at, h.y, cymbalDiameter));
   }
 
-  const ball = mul(0.5 * b.beater.head, pedalLength);
+  const ball = mul(0.5, b.beater.head, pedalLength);
   const axle: Point = [0, mul(b.beater.axle, bassDiameter), neg(ball)];
-  const rail = mul(0.5 * b.pedal.rail, pedalLength);
-  const post = mul(0.5 * b.pedal.frame, pedalLength);
+  const rail = mul(0.5, b.pedal.rail, pedalLength);
+  const post = mul(0.5, b.pedal.frame, pedalLength);
   const kickAt: Place = [0, sub(axle[2], mul(b.pedal.toe, pedalLength))];
   const hiHatPedalAt: Place = [hiHatAt[0], sub(hiHatAt[1], mul(b.pedal.under, pedalLength))];
   const swing = mul(b.beater.gearing, pedalTravel);
@@ -262,7 +262,7 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
     joins[pName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `joint:${pName}`), AutoMovieArchetypePart.ref(pName, "root"), [0, pedalTravel]);
     controls[pName] = { joint: pName };
     add(pName, `${pName}Plate`, ALUMINIUM, { type: "box", width: mul(b.pedal.plate, pedalLength), height: mul(b.pedal.thickness, pedalLength), depth: pedalLength }, AutoMovieArchetypeLocalFrame.quaternion([pAt[0], pedalHeight, sum(pAt[1], mul(0.5, pedalLength))], [0, 0, 0, 1]), 2700);
-    add("body", `${pName}Heel`, ALUMINIUM, { type: "box", width: mul(b.pedal.frame + b.pedal.rail, pedalLength), height: pedalHeight, depth: mul(b.pedal.heel, pedalLength) }, AutoMovieArchetypeLocalFrame.quaternion([pAt[0], mul(0.5, pedalHeight), sub(pAt[1], mul(b.pedal.behind + 0.5 * b.pedal.heel, pedalLength))], [0, 0, 0, 1]), 2700);
+    add("body", `${pName}Heel`, ALUMINIUM, { type: "box", width: mul(sum(b.pedal.frame, b.pedal.rail), pedalLength), height: pedalHeight, depth: mul(b.pedal.heel, pedalLength) }, AutoMovieArchetypeLocalFrame.quaternion([pAt[0], mul(0.5, pedalHeight), sub(pAt[1], mul(sum(b.pedal.behind, mul(0.5, b.pedal.heel)), pedalLength))], [0, 0, 0, 1]), 2700);
   }
   const beaterFrame = AutoMovieArchetypeLocalFrame.facing(axle, [1, 0, 0], [0, 0, 1]);
   ensure("body").ports["joint:kickBeater"] = AutoMovieArchetypeLocalFrame.port(beaterFrame, "support");
@@ -282,8 +282,8 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
   addSite("body", "tomHigh", AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([tomSide, tomHeight, tomFront], [0, 1, 0], [1, 0, 0]), radius: mul(0.5, tomDiameter), material: "plastic" }));
   addSite("body", "tomFloor", AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([floorTomAt[0], snareHeight, floorTomAt[1]], [0, 1, 0], [1, 0, 0]), radius: mul(0.5, floorTomDiameter), material: "plastic" }));
   addSite("hiHatRod", "hiHat", struckSite(hiHatAt, hiHatHeight, hiHatDiameter));
-  addSite("kickPedal", "kickPlate", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([kickAt[0], sum(pedalHeight, mul(0.5 * b.pedal.thickness, pedalLength)), sum(kickAt[1], mul(0.5, pedalLength))], [0, 1, 0], [1, 0, 0]), width: mul(b.pedal.plate, pedalLength), depth: pedalLength, material: "aluminium" }));
-  addSite("hiHatPedal", "hiHatPlate", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([hiHatPedalAt[0], sum(pedalHeight, mul(0.5 * b.pedal.thickness, pedalLength)), sum(hiHatPedalAt[1], mul(0.5, pedalLength))], [0, 1, 0], [1, 0, 0]), width: mul(b.pedal.plate, pedalLength), depth: pedalLength, material: "aluminium" }));
+  addSite("kickPedal", "kickPlate", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([kickAt[0], sum(pedalHeight, mul(0.5, b.pedal.thickness, pedalLength)), sum(kickAt[1], mul(0.5, pedalLength))], [0, 1, 0], [1, 0, 0]), width: mul(b.pedal.plate, pedalLength), depth: pedalLength, material: "aluminium" }));
+  addSite("hiHatPedal", "hiHatPlate", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([hiHatPedalAt[0], sum(pedalHeight, mul(0.5, b.pedal.thickness, pedalLength)), sum(hiHatPedalAt[1], mul(0.5, pedalLength))], [0, 1, 0], [1, 0, 0]), width: mul(b.pedal.plate, pedalLength), depth: pedalLength, material: "aluminium" }));
   addSite("kickBeater", "beaterFace", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, sum(axle[1], rod), 0], [0, 0, 1], [1, 0, 0]), material: "fabric" }));
 
   for (const [name, f] of Object.entries(frames)) uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(f.ports, f.sites));

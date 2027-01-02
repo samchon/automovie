@@ -143,16 +143,6 @@ describe("AutoMovieMotionForce under a manner", (): void => {
 });
 
 describe("AutoMovieMotionForce asked for what cannot be", (): void => {
-  const pushed = { id: "acts", from: STAGE_START, at: worldAt({ x: 0, y: 5, z: 0 }), in: world };
-  test.each([
-    ["push", AutoMovieMotionForce.push({ ...pushed, force: { x: 0, y: 0, z: 4 }, lasts: 1 })],
-    ["jolt", AutoMovieMotionForce.jolt({ ...pushed, impulse: { x: 0, y: 0, z: 4 } })],
-  ])("a %s at a place of the world names the place, and the body stays", (_, act): void => {
-    const { played, errors, warnings } = drawActs({ seconds: 1, gravity: 0, bodies: [box("named")], statements: [act] });
-    assert.ok([...errors, ...warnings].some(({ kind, segments }) => kind === "unsupported" && segments.slice(-2).join("/") === "law/at"), JSON.stringify([...errors, ...warnings].map(({ kind, path }) => [kind, path])));
-    assertNear(placeOf(played, "named", 1).z, 0, "it stays");
-  });
-
   test("a line shorter than the way between two posts names its length, and both stay", (): void => {
     const post = (id: string, x: number): IAutoMovieStagingBody => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x, y: 1, z: 0 } });
     const { played, errors, warnings } = drawActs({
@@ -161,17 +151,5 @@ describe("AutoMovieMotionForce asked for what cannot be", (): void => {
     });
     assert.ok([...errors, ...warnings].some(({ kind, segments, value }) => kind === "missed" && segments.slice(-1)[0] === "length" && Math.abs((value as number) - 0.5) < 0.001), JSON.stringify([...errors, ...warnings].map(({ kind, path }) => [kind, path])));
     assertNear(distanceOf(played.frame("one", null, 1).position, played.frame("two", null, 1).position), 2, "they stay");
-  });
-
-  test.each([
-    ["fluid", AutoMovieMotionForce.immerse({
-      id: "acts", from: STAGE_START, lasts: null,
-      fluid: { on: { bodies: ["post"] }, surface: worldAt({ x: 0, y: 0, z: 0 }), bounded: false, density: 1.2, viscosity: 0.00002, flow: { x: 0, y: 0, z: 10 } },
-    })],
-    ["field", AutoMovieMotionForce.draw({ id: "acts", from: STAGE_START, lasts: null, field: { on: { bodies: ["post"] }, in: world, even: { x: 0, y: 0, z: 2 } } })],
-  ])("a %s that acts on nothing that can move is told, and the post stays", (_, act): void => {
-    const { played, errors, warnings } = drawActs({ seconds: 1, bodies: [placeBox({ id: "post", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0, y: 1, z: 0 } })], statements: [act] });
-    assert.ok([...errors, ...warnings].some(({ kind }) => kind === "missing"), JSON.stringify([...errors, ...warnings].map(({ kind, path }) => [kind, path])));
-    assertNear(played.frame("post", null, 1).position.z, 0, "it stays");
   });
 });

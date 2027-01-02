@@ -30,8 +30,8 @@ test("four strap bars size their buffers for all three bodies before reading gap
   assert.equal(strapDepth(bars, 0.5, 0.25, [], 0.25), 0);
   assert.deepEqual(visits, []);
   assert.equal(strapDepth(bars, 0.5, 0.25, bodies, 0.25), 0.125);
-  // Sizing visits each core once for the whole strap. Each bar then tests each core once in the same order.
-  assert.deepEqual(visits, [0, 1, 2, ...bars.flatMap(() => [0, 1, 2])]);
+  // Combined sizing and indexing visits each core once; spatial pruning then tests only near cores.
+  assert.deepEqual(visits, [0, 1, 2, 0, 0]);
   // What one bar leaves in the buffers changes nothing for the next one.
   assert.deepEqual(bars.map((bar) => strapDepth([bar], 0.5, 0.25, bodies, 0.25)), [0.125, 0, 0.125, 0]);
   assert.equal(strapDepth([...bars].reverse(), 0.5, 0.25, bodies, 0.25), 0.125);

@@ -23,9 +23,8 @@ describe("A body in water under a manner", (): void => {
     checkVaried({
       seconds: 4.6, body: (id) => placeReacher({ id, length: 0.3, at: placed(id, ORIGIN) }),
       numbers: { period: { ...span(1, "begin", "end", 4), per: "body" } },
-      cut: ["begin", "end", "tip", 5 / 16],
-      act: (who, { period }, stop) => [AutoMovieMotionAquatic.treadWater({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, period, cycles: 4, ramp: 0.3,
+      act: (who, { period }) => [AutoMovieMotionAquatic.treadWater({
+        id: actOf(who), from: STAGE_START, body: who, period, cycles: 4, ramp: 0.3,
         limbs: [{ id: "arm", phase: 0, joints: [{ of: "turn", sign: 1, curve: { mean: 20, sines: [{ amplitude: 10, phase: 0.25 }] } }] }],
         stays: { frame: onPart(who), in: { type: "world" }, place: placed(who, ORIGIN), spread: { distance: 0.01, angle: 5 } },
       })],

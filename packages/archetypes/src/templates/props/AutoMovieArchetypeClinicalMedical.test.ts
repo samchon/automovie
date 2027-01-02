@@ -58,7 +58,7 @@ test("declares the patient contact on the canvas at both ends of its load range"
   assert.deepEqual(canvas.form?.rows[1]?.sites?.top, [0, { operator: "-", left: 0.008, right: 0.04 }, 0]);
   readObjects({ stretcher }, ({ site }) => {
     const slung = site("stretcher", "top", { load: 1 }).at;
-    assert.deepEqual(slung, [0, 0.115 - 0.032, 0], "loaded canvas frame");
+    assertTriple(slung, [0, 0.115 - 0.032, 0], "loaded canvas frame");
     for (const load of [0, 0.5, 1, 0]) {
       assertTriple(site("stretcher", "top", { load }).at, [0, 0.123 - load * 0.04, 0], "patient");
       assertTriple(site("stretcher", "leftHeadGrip", { load }).at, [0.275, 0.0975, -1.049], "pole");

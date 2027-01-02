@@ -18,7 +18,6 @@ const COLUMNS: readonly {
       { label: "How it works", href: `${SITE_BASE}/docs/how-it-works/` },
       { label: "Independent review", href: `${SITE_BASE}/docs/screenplay/review/` },
       { label: "SDK and packages", href: `${SITE_BASE}/docs/sdk/` },
-      { label: "API reference", href: `${SITE_BASE}/api/` },
     ],
   },
   {
@@ -26,7 +25,6 @@ const COLUMNS: readonly {
     links: [
       { label: "Archetypes", href: `${SITE_BASE}/archetypes/` },
       { label: "Motions", href: `${SITE_BASE}/motions/` },
-      { label: "People", href: `${SITE_BASE}/human/` },
       { label: "Measure from photos", href: `${SITE_BASE}/human/photo/` },
     ],
   },

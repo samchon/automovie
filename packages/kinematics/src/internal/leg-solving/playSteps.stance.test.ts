@@ -8,7 +8,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { supportsAt } from "../mass-leading/supportsAt";
+import { frameMotion } from "../frame-moving/frameMotion";
+import { readPose } from "../frame-moving/readPose";
+import { acceptStaged } from "../test/acceptStaged";
 import type { TrialSide } from "../test/trial/TrialSide";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -18,6 +20,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createPersonRig } from "../test/trial/createPersonRig";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
 import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -90,23 +93,77 @@ const stage = (behind: TrialSide): IAutoMovieStaging => {
   };
 };
 
-test.each(["left", "right"] as const)("a person who steps across behind keeps the weight on the feet, with the %s foot behind", (behind) => {
+test.each(["left", "right"] as const)("a person who steps across behind meets all foot holds and hip goals geometrically, with the %s foot behind", (behind) => {
   const { timed, movement, violations } = playRounds(stage(behind));
-  assert.ok(movement.masses.length > 0);
-  for (const second of [0.2, 0.55, 0.6, 1.1, 1.4, 1.9, 2.3]) {
-    const samples = supportsAt(timed, movement, second);
-    assert.ok(samples.length > 0, `missing support at ${second}`);
-    for (const { support } of samples)
-      assert.ok(support.reserve >= -TRIAL_SETTING.tolerance.distance, `${second}: ${support.reserve}`);
+  const { distance } = TRIAL_SETTING.tolerance;
+  // Pure animator: no implicit mass/balance records or support-polygon violations.
+  assert.equal(movement.masses.length, 0);
+  const supportViolations = violations.filter(({ of }) => of.type === "limit" && of.field === "support");
+  assert.deepEqual(supportViolations, []);
+
+  const front: TrialSide = behind === "left" ? "right" : "left";
+  const outward = (side: TrialSide): number => (side === "left" ? 1 : -1);
+  const personBody = timed.staging.bodies.findIndex(({ id }) => id === "person");
+  assert.ok(personBody >= 0);
+  const siteFrame = (siteName: string) => {
+    const rig = timed.staging.bodies[personBody]!.rig;
+    const site = rig.sites.findIndex(({ id }) => id === siteName);
+    assert.ok(site >= 0, `missing site ${siteName}`);
+    const entry = rig.sites[site]!;
+    const declared = rig.rig.sites![site]!.on;
+    assert.equal(declared.type, "link");
+    return {
+      type: "fixed" as const,
+      body: personBody,
+      link: entry.link,
+      site,
+      transform: declared.frame,
+    };
+  };
+  const readSite = (siteName: string, second: number) =>
+    acceptStaged(frameMotion(timed, movement.pieces, [siteFrame(siteName)], second, second === 0 ? "right" : "left"))[0]!.at.position;
+
+  // Verify authored hip goals at low, left, risen and settled moments.
+  for (const [second, expectedY] of [
+    [1.1, STAND - SINK],
+    [1.4, STAND - SINK],
+    [1.9, STAND],
+    [2.6, STAND],
+  ] as const) {
+    const pose = acceptStaged(readPose({
+      passes: timed.passes,
+      staging: timed.staging,
+      bodies: [personBody],
+      pieces: movement.pieces,
+      second,
+      side: "left",
+    })).bodies[0]!.root.position;
+    near(pose.x, 0, distance, `hips x at ${second}`);
+    near(pose.y, expectedY, distance, `hips y at ${second}`);
+    near(pose.z, 0, distance, `hips z at ${second}`);
   }
-  const lost = violations.filter(({ of }) => of.type === "limit" && of.field === "support")
-    .map(({ interval, worst, remains }) => ({
-      interval, worst, posed: remains.value,
-      planned: supportsAt(timed, movement, worst).map(({ record, support, centre }) => ({
-        reserve: support.reserve, centre, phase: record.phase, interval: record.interval,
-        side: worst === record.interval.end && record.interval.start < worst ? "left" : "right",
-        bodies: [...record.bodies], contacts: record.load === null ? [] : [...record.bearing],
-      })),
-    }));
-  assert.deepEqual(lost, []);
+
+  // Verify front foot holds throughout and behind foot holds at step-behind and return.
+  for (const second of [0.2, 0.6, 1.1, 1.4, 1.9, 2.3, 2.6]) {
+    for (const [part, zShare] of [["Heel", -0.25], ["Toes", 0.48]] as const) {
+      const p = readSite(`${front}${part}`, second);
+      near(p.x, outward(front) * 0.0955 * STATURE, distance, `front ${part} x at ${second}`);
+      near(p.y, 0, distance, `front ${part} y at ${second}`);
+      near(p.z, zShare * FOOT, distance, `front ${part} z at ${second}`);
+    }
+  }
+  for (const second of [0.6, 1.1, 1.4, 1.9]) {
+    const p = readSite(`${behind}Toes`, second);
+    near(p.x, outward(behind) * 0.0955 * STATURE + outward(front) * 0.16, distance, `behind Toes x at ${second}`);
+    near(p.y, 0, distance, `behind Toes y at ${second}`);
+    near(p.z, -0.3 + 0.48 * FOOT, distance, `behind Toes z at ${second}`);
+  }
+  for (const second of [2.3, 2.6]) {
+    for (const [part, zShare] of [["Heel", -0.25], ["Toes", 0.48]] as const) {
+      const p = readSite(`${behind}${part}`, second);
+      near(p.x, outward(behind) * 0.0955 * STATURE, distance, `home ${part} x at ${second}`);
+      near(p.y, 0, distance, `home ${part} y at ${second}`);
+      near(p.z, zShare * FOOT, distance, `home ${part} z at ${second}`);
+    }
+  }
 });

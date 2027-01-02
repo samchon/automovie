@@ -1,7 +1,9 @@
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import { boundLoftSolid } from "./boundLoftSolid";
 import type { createNearestScratch } from "./createNearestScratch";
+import { crossLoftSolid } from "./crossLoftSolid";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 import { windLoftSolid } from "./windLoftSolid";
@@ -60,6 +62,36 @@ export function finishLoftSolidReading(
       }
     }
     turns = sameBall ? middle.turns : windLoftSolid(part, x, y, z);
+  } else if (part.root === 0 && windingOut === undefined && solid.nodes.length > 0) {
+    if (boundLoftSolid(solid, 0, x, y, z) > 0) {
+      turns = 0;
+    } else {
+      const bounds: Float64Array = solid.bounds;
+      const lx: number = bounds[0]!;
+      const ly: number = bounds[1]!;
+      const lz: number = bounds[2]!;
+      const hx: number = bounds[3]!;
+      const hy: number = bounds[4]!;
+      const hz: number = bounds[5]!;
+      const sx: number = hx - lx;
+      const sy: number = hy - ly;
+      const sz: number = hz - lz;
+      const far: number = Math.max(
+        Math.abs(lx), Math.abs(hx),
+        Math.abs(ly), Math.abs(hy),
+        Math.abs(lz), Math.abs(hz),
+      );
+      const span: number = Math.max(sx, sy, sz, 16 * Number.EPSILON * far, Number.MIN_VALUE * 64);
+      const ox: number = hx + span + 0.13 * (sx + span);
+      const oy: number = ly + 0.37 * (sy + span);
+      const oz: number = lz + 0.29 * (sz + span);
+      if (Math.abs(ox) < Infinity && Math.abs(oy) < Infinity && Math.abs(oz) < Infinity) {
+        const crossings: number = crossLoftSolid(solid, 0, ox, oy, oz, x, y, z);
+        turns = crossings === 0 ? 0 : -crossings;
+      } else {
+        turns = windLoftSolid(part, x, y, z);
+      }
+    }
   } else {
     turns = windLoftSolid(part, x, y, z);
   }

@@ -1,22 +1,27 @@
 import type {
+  AutoMovieBodySide,
   IAutoMovieInstantNamed,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
+  IAutoMovieStagingPhasePose,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { bodyOf } from "../../../internal/statement/bodyOf";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
 import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { stood } from "../../../internal/statement/stood";
+import { phaseBody } from "../../../internal/templates/phaseBody";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 const own = labelled("Gesture");
 const { act, at, borne, leading } = own;
@@ -123,6 +128,280 @@ export namespace AutoMovieMotionGesture {
           ...back.way,
         ],
       };
+    });
+  }
+
+  /** Parametric conversational gesture preset identifier. */
+  export type ConverseKind =
+    | "openPalm"
+    | "enumerate"
+    | "emphasize"
+    | "decline"
+    | "indicate"
+    | "offer";
+
+  /** A conversational hand gesture composable over standing or walking bases. */
+  export interface IConverse extends IAutoMovieMotionStart {
+    /** Who gestures. */
+    readonly body: IAutoMovieMotionBody;
+
+    /** Authored conversational gesture preset. */
+    readonly kind: ConverseKind;
+
+    /** Total duration across all beats and optional recovery in seconds. */
+    readonly duration: IAutoMovieStagingNumber;
+
+    /** Hand(s) executing the gesture. Defaults to `"right"` (or `"both"` for `"offer"`). */
+    readonly hand?: AutoMovieBodySide | "both";
+
+    /**
+     * Number of gesture beats to repeat. Defaults to `1`.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly cycles?: number;
+
+    /** Whether to return arms and head smoothly to rest at the end. Defaults to `true`. */
+    readonly returnToRest?: boolean;
+  }
+
+  /**
+   * Perform a parametric conversational hand gesture (`openPalm`, `enumerate`, `emphasize`,
+   * `decline`, `indicate`, or `offer`) using only upper-body channels in
+   * {@link AutoMovieMotionPosture.phase}.
+   *
+   * Leaves root and leg channels untouched so it composes cleanly on top of standing or
+   * walking bases on the same clock.
+   *
+   * @returns The act with `begin`, gesture beat moments, optional `settled`, and `end`.
+   */
+  export function converse(props: IConverse): IAutoMovieStagingGroup {
+    const {
+      body,
+      kind,
+      duration,
+      hand = kind === "offer" ? "both" : "right",
+      cycles = 1,
+      returnToRest = true,
+      ...start
+    } = props;
+    const sides: readonly AutoMovieBodySide[] =
+      hand === "both" ? ["left", "right"] : [hand];
+    const primary: AutoMovieBodySide = hand === "left" ? "left" : "right";
+    const activeArms = (
+      shoulderFlex: number,
+      shoulderAbd: number,
+      shoulderTwist: number,
+      elbowFlex: number,
+      wristFlex: number,
+      wristRoll: number,
+    ): readonly IAutoMovieStagingPhasePose.IChannel[] =>
+      sides.flatMap((side) =>
+        phaseBody.armChannels(
+          body,
+          side,
+          shoulderFlex,
+          shoulderAbd,
+          shoulderTwist,
+          elbowFlex,
+          wristFlex,
+          wristRoll,
+        ));
+    const restChannels: readonly IAutoMovieStagingPhasePose.IChannel[] = [
+      phaseBody.channel(body, "chest", "flexion", 0),
+      phaseBody.channel(body, "chest", "twist", 0),
+      phaseBody.channel(body, "head", "nod", 0),
+      phaseBody.channel(body, "head", "turn", 0),
+      ...activeArms(0, 0, 0, 0, 0, 0),
+    ];
+
+    const beat: IAutoMovieStagingPhasePose.IBeat = (() => {
+      switch (kind) {
+        case "openPalm":
+          return {
+            weight: 1,
+            keys: [
+              {
+                name: "lift",
+                phase: 0.35,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 6),
+                  ...activeArms(28, 22, -18, 74, -18, -12),
+                ],
+              },
+              {
+                name: "open",
+                phase: 0.72,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 8),
+                  ...activeArms(32, 32, -26, 62, -22, -18),
+                ],
+              },
+              {
+                name: "hold",
+                phase: 1,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 4),
+                  ...activeArms(26, 26, -20, 68, -16, -12),
+                ],
+              },
+            ],
+          };
+        case "enumerate":
+          return {
+            weight: 1,
+            keys: [
+              {
+                name: "countOne",
+                phase: 0.33,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 4),
+                  ...activeArms(34, 14, -8, 86, -10, 0),
+                ],
+              },
+              {
+                name: "countTwo",
+                phase: 0.66,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 8),
+                  ...activeArms(40, 20, -14, 76, -18, -8),
+                ],
+              },
+              {
+                name: "countThree",
+                phase: 1,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 6),
+                  ...activeArms(46, 26, -18, 66, -22, -12),
+                ],
+              },
+            ],
+          };
+        case "emphasize":
+          return {
+            weight: 1,
+            keys: [
+              {
+                name: "raise",
+                phase: 0.35,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", -4),
+                  ...activeArms(44, 16, -6, 92, 12, 0),
+                ],
+              },
+              {
+                name: "accent",
+                phase: 0.68,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 12),
+                  ...activeArms(32, 14, -4, 68, -20, 0),
+                ],
+              },
+              {
+                name: "hold",
+                phase: 1,
+                channels: [
+                  phaseBody.channel(body, "head", "nod", 8),
+                  ...activeArms(34, 14, -4, 74, -14, 0),
+                ],
+              },
+            ],
+          };
+        case "decline":
+          return {
+            weight: 1,
+            keys: [
+              {
+                name: "guard",
+                phase: 0.35,
+                channels: [
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? -12 : 12),
+                  ...activeArms(42, 18, 12, 82, 34, 0),
+                ],
+              },
+              {
+                name: "sweep",
+                phase: 0.72,
+                channels: [
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? 12 : -12),
+                  ...activeArms(40, 34, 18, 72, 36, 14),
+                ],
+              },
+              {
+                name: "hold",
+                phase: 1,
+                channels: [
+                  phaseBody.channel(body, "head", "turn", 0),
+                  ...activeArms(36, 24, 12, 76, 28, 6),
+                ],
+              },
+            ],
+          };
+        case "indicate":
+          return {
+            weight: 1,
+            keys: [
+              {
+                name: "aim",
+                phase: 0.45,
+                channels: [
+                  phaseBody.channel(body, "chest", "twist", primary === "left" ? 10 : -10),
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? 18 : -18),
+                  ...activeArms(62, 22, -6, 18, 0, 0),
+                ],
+              },
+              {
+                name: "hold",
+                phase: 1,
+                channels: [
+                  phaseBody.channel(body, "chest", "twist", primary === "left" ? 10 : -10),
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? 18 : -18),
+                  ...activeArms(62, 22, -6, 18, 0, 0),
+                ],
+              },
+            ],
+          };
+        case "offer":
+          return {
+            weight: 1,
+            keys: [
+              {
+                name: "present",
+                phase: 0.5,
+                channels: [
+                  phaseBody.channel(body, "chest", "flexion", 10),
+                  phaseBody.channel(body, "head", "nod", 8),
+                  ...activeArms(46, 16, -16, 48, -18, -10),
+                ],
+              },
+              {
+                name: "hold",
+                phase: 1,
+                channels: [
+                  phaseBody.channel(body, "chest", "flexion", 10),
+                  phaseBody.channel(body, "head", "nod", 8),
+                  ...activeArms(46, 16, -16, 48, -18, -10),
+                ],
+              },
+            ],
+          };
+      }
+    })();
+
+    return AutoMovieMotionPosture.phase({
+      ...start,
+      body: bodyOf.id(body),
+      duration,
+      repeat: { count: cycles, cycle: [beat] },
+      ...(returnToRest
+        ? {
+            settle: {
+              weight: 0.35,
+              keys: [{ name: "settled", phase: 1, channels: restChannels }],
+            },
+          }
+        : {}),
     });
   }
 

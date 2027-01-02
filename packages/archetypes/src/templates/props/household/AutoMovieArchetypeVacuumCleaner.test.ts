@@ -50,7 +50,7 @@ test("vacuum cleaner carries its trigger along the wand and reports faulty sizes
   };
   assert.deepEqual(rest.errors, []);
   assert.deepEqual(pulled.errors, []);
-  assert.deepEqual(at(pulled), at(rest), "published sites remain at rest");
+  assertTriple(at(pulled), [at(rest)[0], at(rest)[1] + 0.008, at(rest)[2]], "published site moves with trigger");
   assert.equal(rest.controls?.powerTrigger, 0);
   assert.equal(pulled.controls?.powerTrigger, 0.008);
   const publication = requireArchetypeFixture(compiler.model.compile(

@@ -27,15 +27,15 @@ test("CoasterCar declares four rolling wheels, boarding, seat and running sites"
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok(product.ports?.floorCenter, "floorCenter");
 });
 
 test("CoasterCar adds latched lap bar restraint when enabled", () => {
   const product = read(AutoMovieArchetypeCoasterCar.part({ restraint: true, mass: 195 }));
-  assert.ok(product.controls?.restraint, "restraint control");
-  assert.ok(product.controls?.restraintRelease, "restraintRelease channel");
+  assert.ok(product.controls !== null && "restraint" in product.controls, "restraint control");
+  assert.ok(product.controls !== null && "restraintRelease" in product.controls, "restraintRelease channel");
   assert.ok(product.sites?.some((site) => site.id === "restraintBar"), "restraintBar site");
   assert.ok(Math.abs((product.weight?.mass ?? 0) - 195) < 1e-6);
 });

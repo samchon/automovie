@@ -280,30 +280,42 @@ export function installHumanModel(
   });
   const incisors = installHumanJawIncisors(registry);
   const jaw = registry.register<
-    Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding
+    Parameters<typeof humanJawJoint>[0] & { readonly analytic?: boolean },
+    IHumanJawJoint,
+    IAutoMovieModelReader.Finding
   >({
     name: "human.jaw",
     execute: (
       context: IAutoMovieCompilerQueryContext,
-      key: IAutoMovieCompilerContentKey<Parameters<typeof humanJawJoint>[0]>,
+      key: IAutoMovieCompilerContentKey<Parameters<typeof humanJawJoint>[0] & { readonly analytic?: boolean }>,
     ): ReturnType<typeof humanJawJoint> =>
-      humanJawJoint(key.input, "human.rig", factories, headLayout(context), incisors(context)),
+      humanJawJoint(
+        key.input,
+        "human.rig",
+        factories,
+        headLayout(context),
+        incisors(context),
+        key.input.analytic === true,
+      ),
   });
   const figure: IQuery<IFigure, "rig"> = registry.register<
     IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding
   >({
     name: "human.rig",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn, jointRanges, ageYears } = key.input;
+      const { rig, bones, weights, mass, sex, stature, jaw: hinge, face, eyeTurn, jointRanges, ageYears } = key.input;
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
       const shape: ISolids = { layout: humanSegmentLayout(person.value), joints, bones };
       const geometry = solids(context, { input: shape });
       if (!geometry.success) return geometry;
-      const masses = weights.massKg === undefined && weights.prior === undefined && !weights.observations?.length
-        ? { success: false as const, value: null, warnings: [], errors: [missingHumanWeight()] }
-        : segments(context, { input: { shape, stature, ...weights } });
+      const omitMass: boolean = mass === "omit" || mass === "rig";
+      const masses = omitMass
+        ? { success: true as const, value: null, warnings: [] }
+        : weights.massKg === undefined && weights.prior === undefined && !weights.observations?.length
+          ? { success: false as const, value: null, warnings: [], errors: [missingHumanWeight()] }
+          : segments(context, { input: { shape, stature, ...weights } });
       // Without a weight the masses are unknown, and the figure moves without them.
       const unweighed = [
         ...(masses.warnings ?? []),
@@ -322,7 +334,7 @@ export function installHumanModel(
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
           }),
-          person: masses.success && sex && stature ? {
+          person: masses.success && masses.value !== null && sex && stature ? {
             male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: ageYears,
           } : null,
         }, border(context));
@@ -558,12 +570,13 @@ export function installHumanModel(
           /** The surface of a Human without a skin of its own: one demand, so that dressing, sections and rig read one surface. */
           function prepareFigure(
             member: Member,
+            needIdentity: boolean = true,
           ): ReturnType<typeof prepareHumanSurface> {
             const type = typeof source === "string" ? "human" : "target" in source ? source.target :
               "type" in source ? source.type : undefined;
             return prepareHumanSurface(context, member, { accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates" },
               demand.type === "rig" ? (calibrationForJaw?.member === member ? calibrationForJaw.read : calibration) : surfaceCalibration,
-              demand.type === "rig" ? skeleton : surfaceSkeleton, undefined, type === "skin" ? ["human"] : []);
+              demand.type === "rig" ? skeleton : surfaceSkeleton, undefined, type === "skin" ? ["human"] : [], needIdentity);
           }
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(
@@ -933,13 +946,18 @@ export function installHumanModel(
               if (!bones.success) return { ...bones, value: null };
               const observations = member.field("segmentMasses")?.value;
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
+              const rigMass: "omit" | "rig" | undefined = demand.type === "rig" && "mass" in demand
+                && ((demand as { readonly mass?: unknown }).mass === "omit" || (demand as { readonly mass?: unknown }).mass === "rig")
+                ? (demand as { readonly mass: "omit" | "rig" }).mass
+                : undefined;
               // The jaw turns about the hinge of the skin that this person would have.
-              const face = member.child("parameters") ? prepareFigure(member) : null;
+              const face = member.child("parameters") ? prepareFigure(member, false) : null;
               const hinge = face?.success && face.value.bind ? jaw(context, { input: {
                 parameters: jawParameters(face.value.parameters), bind: face.value.bind, construction: face.value.construction,
+                ...(rigMass && { analytic: true }),
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
-              const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((
+              const reasons = [...(rigMass ? [] : unweighedParts(member)), ...[face, hinge].flatMap((
                 result,
               ) => result === null ? [] :
                 [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
@@ -951,10 +969,13 @@ export function installHumanModel(
                 jointRanges: member.child("parameters")?.child("body")?.child("jointRanges")?.value,
                 ageYears: member.field("prior")?.value?.ageYears ?? member.child("parameters")?.child("body")?.child("ageYears")?.value,
                 rig: rig.value, bones: bones.value,
-                weights: {
-                  observations: observations?.length ? observations : undefined,
-                  massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
-                },
+                weights: rigMass
+                  ? { observations: undefined, massKg: undefined, prior: undefined }
+                  : {
+                      observations: observations?.length ? observations : undefined,
+                      massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+                    },
+                ...(rigMass && { mass: rigMass }),
                 // A generated person has every measure. One with joints of their own has those that were taken.
                 sex: cached?.success ? cached.value.measures.sex : anatomy?.child("sex")?.value,
                 stature: cached?.success ? cached.value.measures.stature : anatomy?.child("stature")?.value,
@@ -1060,6 +1081,8 @@ interface IFigure {
   readonly bones: IAutoMovieModelProducts["polygonBind"];
   /** What is known of the person's weight. */
   readonly weights: Pick<ISegments, "observations" | "massKg" | "prior">;
+  /** Skip segment volume, mass, and inertia calculation on pure geometric animation rigs. */
+  readonly mass?: "omit" | "rig";
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
   readonly stature: number | undefined;
   /** The hinge of the jaw, or `null` where it cannot be placed. */

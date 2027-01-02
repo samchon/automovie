@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`block` delegates once to `src/internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/declareTrousers.ts#declareTrousers`, which composes `@automovie/interface`, public garment primitives and owned helpers. Waist, thigh, leg (including symbolic `Formula` `knee` and `inseam` emitted as `legKnee`/`legInseam` figures), rise, darts (including symbolic `intake`/`depth`/`centre` and `optional` presence gating over runs, handles via `sideRef`, pockets, sites and limits), pocket, fly and block proportions become figures, unknowns, solve steps, pieces, ports, seams, sites and limits; no length fitting, dart intake math, geometry, fit, clearance or mass is solved locally. Geometry and Physics own cutting, solving and findings.
+`AutoMovieArchetypeTrousers.block` delegates to `src/internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/declareTrousers.ts#declareTrousers`, whose `src/internal/templates/garments/AutoMovieArchetypeTrousers/garment-pattern/slantedBagPoints.ts#slantedBagPoints` helper now declares mirrored pocket-bag points via symbolic `shift` expressions with no local coordinate negation or scaling. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. `@automovie/compiler` evaluates symbolic expressions and garment cuts; `@automovie/geometry` evaluates shapes, placement and fit; `@automovie/kinematics` evaluates closure controls; `@automovie/physics` evaluates declared fabric and contact metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,6 +10,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`draft` composes the public garment draft primitive with the block result and authored density, fabric and spacing, without local solving, sampling, tolerances, repairs or shape evaluation. Geometry and Physics evaluate the declaration and report findings.
+`AutoMovieArchetypeTrousers.draft` delegates to `src/internal/templates/garment-drafts/declareTrousersDraft.ts#declareTrousersDraft`, composing `AutoMovieArchetypeTrousersBlock.block` whose `src/internal/templates/garments/AutoMovieArchetypeTrousers/garment-pattern/slantedBagPoints.ts#slantedBagPoints` helper now declares mirrored pocket-bag points via symbolic `shift` expressions with no local coordinate negation or scaling. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. `@automovie/compiler` evaluates symbolic expressions and garment cuts; `@automovie/geometry` evaluates shapes, placement and fit; `@automovie/kinematics` evaluates closure controls; `@automovie/physics` evaluates declared fabric and contact metadata; Motions retains animation timing and paths.
 
 - satisfied: true

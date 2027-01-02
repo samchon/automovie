@@ -7,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieStagingBodyStart,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingPhasePose,
   IAutoMovieStagingStatement,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,8 +48,26 @@ export function frame(body: string, part?: string): IAutoMovieFrameBody {
 export const START = mark("start");
 export const FLOOR = frame("floor", "top");
 export const FREE: IAutoMovieMotionStance = {
-  bearings: [], balanced: [], named: [], joints: [], free: [], root: null,
+  bearings: [], named: [], joints: [], free: [], root: null,
 };
+
+/** Left and right leg chains for phase-posed human showcase recipes. */
+export const LEG_CHAINS: readonly IAutoMovieStagingPhasePose.IChain[] = [
+  {
+    upper: "leftUpperLeg",
+    bend: "leftLowerLeg",
+    end: "leftFoot",
+    pole: { x: 0, y: 0, z: 1 },
+    sites: ["leftSole"],
+  },
+  {
+    upper: "rightUpperLeg",
+    bend: "rightLowerLeg",
+    end: "rightFoot",
+    pole: { x: 0, y: 0, z: 1 },
+    sites: ["rightSole"],
+  },
+];
 
 export function turn(degrees: number): IAutoMovieQuaternion {
   const half = degrees * Math.PI / 360;
@@ -72,7 +91,6 @@ export function stand(id: string): IAutoMovieStagingGroup {
     from: START,
     lasts: null,
     pose: FREE,
-    balanced: [id],
     ends: [sole("leftSole"), sole("rightSole")],
   });
 }

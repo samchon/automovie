@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -96,46 +95,5 @@ test("the hammock comes to rest after its last return", () => {
   for (const second of [8, 8.2]) {
     assertNear(hanger.value(second), 0, "settled angle", 0.01);
     assertNear(hanger.rate(second), 0, "settled speed", 0.001);
-  }
-});
-
-test.each([
-  ["swing", "swing", 40, 2.9, 4, 0.9],
-  ["seesaw", "beam", 14, 2.4, 3, 1],
-] as const)("the %s stops only at the ends of each half swing", (name, joint, degrees, period, count, keep): void => {
-  const motion = playground(name, joint);
-  const checkRiders = (second: number): void => {
-    const angle = motion.value(second) * Math.PI / 180;
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    if (name === "swing") {
-      // The seated contact is at the front edge, 85 mm ahead of the chains.
-      motion.point(second, "seat", 0, 2.4 - 2 * c - 0.085 * s, -2 * s + 0.085 * c);
-      motion.point(second, "leftChain", 0.225, 2.4 - 1.4 * c, -1.4 * s);
-      motion.point(second, "rightChain", -0.225, 2.4 - 1.4 * c, -1.4 * s);
-    } else {
-      for (const [end, side] of [["front", 1], ["rear", -1]] as const) {
-        const seat = side * 1.2;
-        const handle = side * 1.05;
-        motion.point(second, `${end}Seat`, 0, 0.55 + 0.08 * c - seat * s, 0.08 * s + seat * c);
-        const y = 0.55 + 0.53 * c - handle * s;
-        const z = 0.53 * s + handle * c;
-        motion.point(second, `${end}LeftGrip`, -side * 0.12, y, z);
-        motion.point(second, `${end}RightGrip`, side * 0.12, y, z);
-      }
-    }
-  };
-  for (let i = 0; i <= 2 * count; ++i) {
-    const sign = i % 2 === 0 ? 1 : -1;
-    const t = i * period / 2;
-    assertNear(motion.value(t), sign * degrees * AutoMovieGeometryMath.pow(keep, i / 2), "turn", 0.01);
-    assertNear(motion.rate(t), 0, "turning speed", 0.001);
-    checkRiders(t);
-    if (i < 2 * count)
-      for (const fraction of [1, 2, 3]) {
-        const at = t + period * fraction / 8;
-        assert.ok(sign * motion.rate(at) < 0, `${joint} stopped at ${at}`);
-        checkRiders(at);
-      }
   }
 });

@@ -10,7 +10,8 @@ import type {
   IAutoMovieEffectSample,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMoviePhysicsBallistic } from "../../services/AutoMoviePhysicsBallistic";
+import { ballisticRange } from "../free-flight/ballisticRange";
+import { stepBallistic } from "../free-flight/stepBallistic";
 
 import type { IEffectParticleState } from "./IEffectParticleState";
 import { effectValueFromDomain } from "./effectValueFromDomain";
@@ -48,7 +49,7 @@ export function prepareEffectSample(
   const windY: number = recipe.motion.wind.y + recipe.motion.rise;
   const spreadY: number = Math.abs(ballistic?.velocitySpread?.y ?? 0);
   const landingRange = ballistic?.retainStains === true && ballistic.gravity >= 0
-    ? AutoMoviePhysicsBallistic.landingRange(
+    ? ballisticRange(
         effect.bounds.min.y,
         effect.bounds.max.y,
         windY - spreadY,
@@ -232,7 +233,7 @@ export function prepareEffectSample(
       const rotation: IAutoMovieQuaternion | null = turn(particle);
       particles.push({
         index,
-        ...AutoMoviePhysicsBallistic.step(initial, velocity, travel, ballistic?.gravity ?? 0, settled ? ballistic?.floor : undefined),
+        ...stepBallistic(initial, velocity, travel, ballistic?.gravity ?? 0, settled ? ballistic?.floor : undefined),
         size: size * (settled ? (ballistic?.stainSizeMultiplier ?? 1) : 1),
         opacity,
         ageRatio,

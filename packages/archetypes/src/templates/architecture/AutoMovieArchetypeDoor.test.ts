@@ -8,9 +8,12 @@ test("Framed hinged or sliding door with leaf, aperture and hardware contacts co
   const assembly = AutoMovieArchetypeDoor.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "leaf", "aperture", "pull", "push"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["hinge", "leaf", "slide", "aperture", "pull", "push", "latch", "keyhole", "deadboltThumbturn", "deadbolt", "latchBolt", "knockPanel"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of ["hinge"] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+  for (const port of ["base", "aperture", "pull", "push", "knockPanel"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  for (const site of ["aperture", "pull", "push", "knockPanel"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  for (const control of ["hinge", "latch", "latchBolt"] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+
+  const sliding = AutoMovieArchetypeDoor.part({ kind: "sliding" });
+  assert.ok(sliding.controls?.slide, "sliding door declares slide control");
 });
 
 test("Framed hinged or sliding door with leaf, aperture and hardware contacts preserves symbolic measures, faulty values and mirrored uses", () => {

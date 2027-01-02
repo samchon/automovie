@@ -3,7 +3,6 @@ import type { ILoftSolid } from "./ILoftSolid";
 import { compareLoftWitness } from "./compareLoftWitness";
 import { measureLoftTriangle } from "./measureLoftTriangle";
 import { projectLoftTriangle } from "./projectLoftTriangle";
-import { refineLoftBoxDistance } from "./refineLoftBoxDistance";
 
 /**
  * Continue an admitted nearest search from one subtree and any deferred sibling.
@@ -77,8 +76,22 @@ export function searchLoftSubtree(
                   one = slab;
                   hitOne = false;
                 } else {
-                  one =
-                    refineLoftBoxDistance(slabs, s, bounds, first, x, y, z, one, ceiling);
+                  const shift: number = dot < lo ? -gap : gap;
+                  const sx: number = shift * ux;
+                  const sy: number = shift * uy;
+                  const sz: number = shift * uz;
+                  const ax: number = lx1 - x + sx;
+                  const bx: number = x - hx1 - sx;
+                  const rdx: number = ax > 0 ? (bx > ax ? bx : ax) : (bx > 0 ? bx : 0);
+                  const ay: number = ly1 - y + sy;
+                  const by: number = y - hy1 - sy;
+                  const rdy: number = ay > 0 ? (by > ay ? by : ay) : (by > 0 ? by : 0);
+                  const az: number = lz1 - z + sz;
+                  const bz: number = z - hz1 - sz;
+                  const rdz: number = az > 0 ? (bz > az ? bz : az) : (bz > 0 ? bz : 0);
+                  const lower: number = (square + rdx * rdx + rdy * rdy + rdz * rdz) *
+                    (1 - 64 * Number.EPSILON) - 16 * Number.MIN_VALUE;
+                  if (lower > one && lower < Infinity) one = lower;
                   hitOne = one <= ceiling;
                 }
               }
@@ -124,8 +137,22 @@ export function searchLoftSubtree(
                   two = slab;
                   hitTwo = false;
                 } else {
-                  two =
-                    refineLoftBoxDistance(slabs, s, bounds, second, x, y, z, two, ceiling);
+                  const shift: number = dot < lo ? -gap : gap;
+                  const sx: number = shift * ux;
+                  const sy: number = shift * uy;
+                  const sz: number = shift * uz;
+                  const ax: number = lx2 - x + sx;
+                  const bx: number = x - hx2 - sx;
+                  const rdx: number = ax > 0 ? (bx > ax ? bx : ax) : (bx > 0 ? bx : 0);
+                  const ay: number = ly2 - y + sy;
+                  const by: number = y - hy2 - sy;
+                  const rdy: number = ay > 0 ? (by > ay ? by : ay) : (by > 0 ? by : 0);
+                  const az: number = lz2 - z + sz;
+                  const bz: number = z - hz2 - sz;
+                  const rdz: number = az > 0 ? (bz > az ? bz : az) : (bz > 0 ? bz : 0);
+                  const lower: number = (square + rdx * rdx + rdy * rdy + rdz * rdz) *
+                    (1 - 64 * Number.EPSILON) - 16 * Number.MIN_VALUE;
+                  if (lower > two && lower < Infinity) two = lower;
                   hitTwo = two <= ceiling;
                 }
               }

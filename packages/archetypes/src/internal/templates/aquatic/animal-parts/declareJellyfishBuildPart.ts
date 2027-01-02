@@ -28,7 +28,16 @@ const diff = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.difference(a, b);
 const add = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.sum([a, b]);
-const neg = (v: PartMeasure): PartMeasure => AutoMovieArchetypeMeasure.product([-1, v]);
+const neg = (v: PartMeasure): PartMeasure =>
+  v === 0 ? 0 : typeof v === "number" ? -v : AutoMovieArchetypeMeasure.product([-1, v]);
+const ratio = (a: PartMeasure, b: PartMeasure): PartMeasure =>
+  AutoMovieArchetypeMeasure.ratio(a, b);
+const degStep = (index: number, count: number): PartMeasure =>
+  index === 0 ? 0 : AutoMovieArchetypeMeasure.product([index, AutoMovieArchetypeMeasure.ratio(360, count)]);
+const cosDeg = (deg: PartMeasure): PartMeasure =>
+  deg === 0 ? 1 : deg === 90 ? 0 : deg === 180 ? -1 : deg === 270 ? 0 : AutoMovieArchetypeMeasure.cos(deg);
+const sinDeg = (deg: PartMeasure): PartMeasure =>
+  deg === 0 ? 0 : deg === 90 ? 1 : deg === 180 ? 0 : deg === 270 ? -1 : AutoMovieArchetypeMeasure.sin(deg);
 
 /**
  * Pure two-layer builder preserving all authored `IBuild` geometry, radial
@@ -78,7 +87,7 @@ export function declareJellyfishBuildPart(
         ),
         ...Object.fromEntries(
           Array.from({ length: made.tentacles }, (_, idx) => {
-            const deg = (idx * 360) / made.tentacles;
+            const deg = degStep(idx, made.tentacles);
             const c = AutoMovieArchetypeMeasure.cos(deg);
             const s = AutoMovieArchetypeMeasure.sin(deg);
             const n = idx + 1;
@@ -93,7 +102,7 @@ export function declareJellyfishBuildPart(
         ),
         ...Object.fromEntries(
           Array.from({ length: made.arms }, (_, idx) => {
-            const deg = (idx * 360) / made.arms;
+            const deg = degStep(idx, made.arms);
             const c = AutoMovieArchetypeMeasure.cos(deg);
             const s = AutoMovieArchetypeMeasure.sin(deg);
             const n = idx + 1;
@@ -166,19 +175,19 @@ export function declareJellyfishBuildPart(
   ): void => {
     const rad = scaled(rFactor, bellWall);
     const pt = (
-      t: number,
+      t: PartMeasure,
       c: PartMeasure,
       s: PartMeasure,
     ): readonly [PartMeasure, PartMeasure, PartMeasure] => [
-      add(scaled(c, scaled(1 - t, rootOut)), scaled(c, scaled(t, tipOut))),
-      add(scaled(s, scaled(1 - t, rootOut)), scaled(s, scaled(t, tipOut))),
-      add(scaled(1 - t, rootZ), scaled(t, tipZ)),
+      add(scaled(c, scaled(diff(1, t), rootOut)), scaled(c, scaled(t, tipOut))),
+      add(scaled(s, scaled(diff(1, t), rootOut)), scaled(s, scaled(t, tipOut))),
+      add(scaled(diff(1, t), rootZ), scaled(t, tipZ)),
     ];
     for (let i = 0; i < count; i += 1) {
       const n = i + 1;
-      const deg = (i * 360) / count;
-      const c = AutoMovieArchetypeMeasure.cos(deg);
-      const s = AutoMovieArchetypeMeasure.sin(deg);
+      const deg = degStep(i, count);
+      const c = cosDeg(deg);
+      const s = sinDeg(deg);
       let parentUse = "root";
       let parentPort = `${jointPrefix}${n}_from`;
       let parentPos: readonly [PartMeasure, PartMeasure, PartMeasure] = pt(0, c, s);
@@ -211,8 +220,8 @@ export function declareJellyfishBuildPart(
       for (let k = 1; k <= links; k += 1) {
         const partKey = k === 1 ? `${prefix}${n}` : `${prefix}${n}Link${k}`;
         const jointKey = k === 1 ? `${jointPrefix}${n}` : `${jointPrefix}${n}Link${k}`;
-        const t0 = (k - 1) / links;
-        const t1 = k / links;
+        const t0 = ratio(k - 1, links);
+        const t1 = ratio(k, links);
         const p0 = pt(t0, c, s);
         const p1 = pt(t1, c, s);
         const relStart = [diff(p0[0], parentPos[0]), diff(p0[1], parentPos[1]), diff(p0[2], parentPos[2])] as const;
@@ -248,7 +257,7 @@ export function declareJellyfishBuildPart(
               },
               material,
               color,
-              weight: { type: "allocated", share: 0.2 / (count * links) },
+              weight: { type: "allocated", share: ratio(0.2, AutoMovieArchetypeMeasure.product([count, links])) },
             },
             ports: {
               // Match margin{n}_from orientation so thread{n} stays in world axes (trailing along -Z).

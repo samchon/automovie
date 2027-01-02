@@ -1,8 +1,3 @@
-import type {
-  IAutoMovieResolvedFrameDerived,
-  IAutoMovieRigMass,
-} from "@automovie/interface";
-
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -45,7 +40,7 @@ export function stateProblem(
     question,
     findings,
   );
-  const { staging, part, masses, moved, solids } = props;
+  const { staging, part, moved, solids } = props;
   const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort(
     (a: number, b: number): number => a - b,
   );
@@ -64,42 +59,14 @@ export function stateProblem(
     ),
   );
   const ground = prepareGround(props, [...statements, ...ties, ...additions], "solve", reuse);
-  const assumed: Set<StagedFinding> = new Set();
-  const weighBody = (body: number): readonly IAutoMovieRigMass[] => {
-    const weighed = reuse.weigh(staging.bodies[body]!.rig);
-    for (const finding of weighed.findings) {
-      assumed.add(finding);
-      findings.push({ ...finding, segments: ["bodies", body] });
-    }
-    return weighed.masses;
-  };
-  // The ground names a link by its number in its rig, which the staging has no place for.
-  for (const body of ground.masses?.keys() ?? []) weighBody(body);
-  findings.push(...ground.findings.filter((finding) => !assumed.has(finding)));
+  findings.push(...ground.findings);
 
   const asks: Map<number, readonly StatementAsk[]> = new Map(ground.asks);
   const wanted: readonly (readonly StatementAsk[])[] = statements.map(
     (number: number) => asks.get(number)!,
   );
   let next: number = -1;
-  const centres: readonly number[] = masses.map(({ bodies: group }): number => {
-    const mass: IAutoMovieResolvedFrameDerived = {
-      type: "derived",
-      rule: {
-        type: "mass",
-        bodies: Array.from(
-          group,
-          (body: number): string => staging.bodies[body]!.id,
-        ),
-      },
-      of: [],
-      bodies: group,
-      statements: new Int32Array(),
-      moment: -1,
-    };
-    asks.set(next, [readFrames(mass)]);
-    return next--;
-  });
+  const centres: readonly number[] = [];
   const closed: readonly IPoseProblem.IKeptFrames[] = findJoints(
     bodies,
     staging.staging.tolerance,
@@ -149,7 +116,6 @@ export function stateProblem(
 
   const declared: readonly number[] = ascending([
     ...statements.map((number: number): number => staging.statements[number]!.rank!),
-    ...masses.map(({ rank }) => rank),
     ...(solids?.pairs ?? []).map(({ rank }) => rank),
   ]);
   const patches = pairedPatches(props, statements, asks);
@@ -161,22 +127,12 @@ export function stateProblem(
     ...(moved.some(({ keeps }) => keeps === true) ? [{ phase: 2, rank: 1 }] : []),
     ...(patches ? [{ phase: 2, rank: 2 }] : []),
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
-    ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
-  // Extend the immutable precomputed link-mass table for any added common-mass centre frames.
-  const massMap: Map<number, readonly IAutoMovieRigMass[]> = new Map(
-    ground.masses ?? [],
-  );
-  for (const { bodies: group } of masses) {
-    for (const body of group)
-      if (!massMap.has(body)) massMap.set(body, weighBody(body));
-  }
   return {
     props,
     ground: {
       ...ground,
       asks,
-      masses: massMap,
       sweepPlan: prepareSweepPlan(ground, asks),
       paths: { unknowns: part.unknowns, bodies: new Map() },
       ...(ground.kept.size === 0 ? {} : { heldValues: new Map() }),

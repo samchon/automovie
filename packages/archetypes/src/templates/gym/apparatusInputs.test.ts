@@ -41,7 +41,13 @@ test("each authored gym guy size activates the set and reaches the four anchors"
         for (const side of ["Front", "Rear"]) {
           const { shape } = leaf(parts[id], `frame/${hand}${side}Guy`).element;
           assert.ok(shape.type === "strut");
-          assert.equal(shape.radius, radius);
+          const actual = typeof shape.radius === "number"
+            ? shape.radius
+            : typeof shape.radius === "object" && "operator" in shape.radius && shape.radius.operator === "*"
+              && typeof shape.radius.left === "number" && typeof shape.radius.right === "number"
+              ? shape.radius.left * shape.radius.right
+              : Number.NaN;
+          assert.ok(Math.abs(actual - radius) <= 1e-12, id);
         }
     }
   } finally {

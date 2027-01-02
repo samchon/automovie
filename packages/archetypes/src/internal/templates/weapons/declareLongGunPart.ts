@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -9,6 +10,21 @@ import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
+
+const DEFAULT_LOCK = { pipe: 0.04, pipes: 4, band: 0.0078125 } as const;
+
+function readMeasure(record: Readonly<Record<string, unknown>> | undefined, key: string, fallback: Measure): Measure {
+  const value = record?.[key];
+  if (typeof value === "number" || (typeof value === "object" && value !== null)) {
+    return value as Measure;
+  }
+  return fallback;
+}
+
+function readCount(record: Readonly<Record<string, unknown>> | undefined, key: string, fallback: number): number {
+  const value = record?.[key];
+  return typeof value === "number" ? value : fallback;
+}
 
 interface IModelDefaults {
   readonly length?: number;
@@ -48,6 +64,8 @@ export function declareLongGunPart(input: {
   readonly length?: Measure;
   readonly barrel?: Measure;
   readonly kg?: Measure;
+  readonly build?: Readonly<Record<string, unknown>>;
+  readonly lock?: Readonly<Record<string, unknown>>;
   readonly colors?: Readonly<Partial<Record<string, string>>>;
   readonly [key: string]: unknown;
 } = {}): IAutoMoviePartAssembly {
@@ -68,19 +86,26 @@ export function declareLongGunPart(input: {
   const stockLength = AutoMovieArchetypeMeasure.difference(length, barrel);
   const stockColor = input.colors?.stock ?? "#6b4a2f";
   const steel = input.colors?.steel ?? "#2c2f33";
+  const brass = input.colors?.brass ?? "#b08d57";
+  const foreEndShare = readMeasure(input.build, "foreEndLength", 0.2);
+  const pipelineShare = readMeasure(input.build, "pipeline", 0.1);
+  const barrelRadius = readMeasure(input.build, "radius", 0.011);
+  const triggerTravel = readMeasure(input.build, "triggerTravel", 0.006);
+  const stockWidth = readMeasure(input.build, "stockWidth", 0.04);
+  const stockHeight = readMeasure(input.build, "stockHeight", 0.11);
   const parts: Record<string, Part> = {
     barrel: {
-      shape: { type: "tube", stations: [{ y: 0, outer: 0.011 }, { y: barrel, outer: 0.011 }] },
+      shape: { type: "tube", stations: [{ y: 0, outer: barrelRadius }, { y: barrel, outer: barrelRadius }] },
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]),
       material: "steel", color: steel, weight: { type: "allocated" },
     },
     stock: {
-      shape: { type: "box", width: 0.04, height: 0.11, depth: stockLength },
+      shape: { type: "box", width: stockWidth, height: stockHeight, depth: stockLength },
       at: [0, -0.075, AutoMovieArchetypeMeasure.product([0.5, stockLength])],
       material: "wood", color: stockColor, weight: { type: "allocated" },
     },
     foreEnd: {
-      shape: { type: "box", width: 0.05, height: 0.05, depth: AutoMovieArchetypeMeasure.product([0.2, barrel]) },
+      shape: { type: "box", width: 0.05, height: 0.05, depth: AutoMovieArchetypeMeasure.product([foreEndShare, barrel]) },
       at: [0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])],
       material: "wood", color: stockColor, weight: { type: "allocated" },
     },
@@ -88,7 +113,7 @@ export function declareLongGunPart(input: {
       shape: { type: "box", width: 0.008, height: 0.02, depth: 0.006 },
       at: [0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])],
       material: "steel", color: steel, weight: { type: "allocated" },
-      motion: { type: "slide", range: [0, 0.006], control: "trigger" },
+      motion: { type: "slide", range: [0, triggerTravel], control: "trigger" },
       sites: {
         trigger: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
         triggerFace: AutoMovieArchetypeContact.point({
@@ -101,7 +126,7 @@ export function declareLongGunPart(input: {
     butt: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.075, 0], []) }),
     foreEnd: AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])], [0, -1, 0], [0, 0, 1]),
-      length: AutoMovieArchetypeMeasure.product([0.2, barrel]),
+      length: AutoMovieArchetypeMeasure.product([foreEndShare, barrel]),
       radius: 0.025,
     }),
     grip: AutoMovieArchetypeContact.grip({
@@ -113,12 +138,13 @@ export function declareLongGunPart(input: {
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0, barrel], [0, 0, 1], [0, 1, 0]),
     }),
     sight: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, 0.016, AutoMovieArchetypeMeasure.product([0.1, barrel])], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0.016, AutoMovieArchetypeMeasure.product([pipelineShare, barrel])], []),
     }),
     frontSight: AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0.016, AutoMovieArchetypeMeasure.product([0.96, barrel])], []),
     }),
   };
+  let draw: IAutoMoviePartAssembly["draw"];
   if (kind === "carbine") {
     parts.action = {
       shape: { type: "box", width: 0.03, height: 0.02, depth: 0.08 },
@@ -154,23 +180,49 @@ export function declareLongGunPart(input: {
     sites.ejection = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0.01, 0, AutoMovieArchetypeMeasure.product([0.95, barrel])], []) });
     sites.pump = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])], []) });
   } else if (kind === "musket") {
+    const pipeLen = readMeasure(input.lock, "pipe", DEFAULT_LOCK.pipe);
+    const pipeCount = readCount(input.lock, "pipes", DEFAULT_LOCK.pipes);
+    const bandWidth = readMeasure(input.lock, "band", DEFAULT_LOCK.band);
+    const cockRange = readMeasure(input.lock, "cock", 50);
+    const frizzenRange = readMeasure(input.lock, "frizzen", 60);
+    draw = AutoMovieArchetypeDraw.draw<"pipes">({
+      family: "longGun",
+      units: { pipes: "" },
+      fixed: { pipes: pipeCount },
+      limits: {
+        pipes: AutoMovieArchetypeDraw.limitCount(0, "Musket ramrod pipe count is a whole number."),
+      },
+    });
     parts.cock = {
       shape: { type: "box", width: 0.01, height: 0.025, depth: 0.015 },
       at: [-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.3, barrel])],
       material: "steel", color: steel, weight: { type: "allocated" },
-      motion: { type: "hinge", range: [0, 50], control: "cock" },
+      motion: { type: "hinge", range: [0, cockRange], control: "cock" },
     };
     parts.frizzen = {
       shape: { type: "box", width: 0.015, height: 0.02, depth: 0.01 },
       at: [-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.32, barrel])],
       material: "steel", color: steel, weight: { type: "allocated" },
-      motion: { type: "hinge", range: [0, 60], control: "frizzen" },
+      motion: { type: "hinge", range: [0, frizzenRange], control: "frizzen" },
     };
     parts.ramrod = {
       shape: { type: "tube", stations: [{ y: 0, outer: 0.006 }, { y: barrel, outer: 0.006 }] },
       frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, 0], [{ axis: "x", degrees: 90 }]),
       material: "steel", color: steel, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, 0.3], control: "ramrod" },
+    };
+    for (let index = 0; index < pipeCount; index += 1) {
+      const share = AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.sum([index, 1]), AutoMovieArchetypeMeasure.sum([pipeCount, 1]));
+      parts[`pipe${index + 1}`] = {
+        shape: { type: "tube", stations: [{ y: 0, outer: 0.0085 }, { y: pipeLen, outer: 0.0085 }] },
+        frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, AutoMovieArchetypeMeasure.product([share, barrel])], [{ axis: "x", degrees: 90 }]),
+        material: "brass", color: brass, weight: { type: "drawing" },
+      };
+    }
+    parts.barrelBand = {
+      shape: { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.sum([barrelRadius, 0.002]) }, { y: bandWidth, outer: AutoMovieArchetypeMeasure.sum([barrelRadius, 0.002]) }] },
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.75, barrel])], [{ axis: "x", degrees: 90 }]),
+      material: "brass", color: brass, weight: { type: "drawing" },
     };
     sites.bayonet = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0, barrel], [0, 0, 1], [0, 1, 0]),
@@ -282,6 +334,7 @@ export function declareLongGunPart(input: {
       trigger: AutoMovieArchetypePart.ref("trigger", "trigger"),
       triggerFace: AutoMovieArchetypePart.ref("trigger", "triggerFace"),
     },
+    ...(draw === undefined ? {} : { draw }),
     totalKg: input.kg ?? preset?.mass ?? defaults.mass,
   });
 }

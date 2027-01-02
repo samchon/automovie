@@ -122,15 +122,19 @@ function declareFishBasket(
   };
 
   if (isValidCount(build.panels, 3)) {
-    const rFloorOutX: Measure = sum<string>(scaled<string>(1 - build.floor, floorRx), scaled<string>(build.floor, rx));
-    const rFloorOutZ: Measure = sum<string>(scaled<string>(1 - build.floor, floorRz), scaled<string>(build.floor, rz));
+    const wallBlend: Measure = difference<never>(1, build.floor);
+    const rFloorOutX: Measure = sum<string>(scaled<string>(wallBlend, floorRx), scaled<string>(build.floor, rx));
+    const rFloorOutZ: Measure = sum<string>(scaled<string>(wallBlend, floorRz), scaled<string>(build.floor, rz));
     const rFloorInX: Measure = difference<string>(rFloorOutX, wall);
     const rFloorInZ: Measure = difference<string>(rFloorOutZ, wall);
     const rRimInX: Measure = difference<string>(rx, wall);
     const rRimInZ: Measure = difference<string>(rz, wall);
-    const step = 360 / build.panels;
+    const step: Measure = AutoMovieArchetypeMeasure.ratio(360, build.panels);
     for (let index = 0; index < build.panels; ++index) {
-      const arc = { from: index * step, to: (index + 1) * step };
+      const arc = {
+        from: AutoMovieArchetypeMeasure.product([index, step]),
+        to: AutoMovieArchetypeMeasure.product([index + 1, step]),
+      };
       pieces[`willow-panel-${index}`] = {
         matter: "wood",
         kgPerM3: WOVEN,
@@ -190,6 +194,9 @@ function declareCoilBasket(
   const crown: Measure = scaled<string>(build.lidWidth, radius);
   const crownX: Measure = scaled<string>(build.lidWidth, rx);
   const crownZ: Measure = scaled<string>(build.lidWidth, rz);
+  const lipHeight: Measure = scaled<string>(build.lip, height);
+  const lipOuter: Measure = difference<string>(difference<string>(radius, wall), scaled<string>(build.slack, wall));
+  const lipInner: Measure = difference<string>(lipOuter, wall);
   const lidOf = (
     y: Measure,
     topY: Measure,
@@ -226,6 +233,20 @@ function declareCoilBasket(
               drawing: COIL_DRESS,
             },
           ),
+      lidLip: {
+        ...on,
+        matter: "wood",
+        drawn: true,
+        color: colors.lid,
+        at: [0, y, 0],
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: lipOuter, inner: lipInner },
+            { y: lipHeight, outer: lipOuter, inner: lipInner },
+          ],
+        },
+      },
     },
     sites: {
       top: {
@@ -311,13 +332,16 @@ function declareCoilBasket(
 
   if (isValidCount(build.coils, 1)) {
     const wallHeight: Measure = difference<string>(rim, footTop);
-    const grooveScale = 1 - build.groove;
+    const grooveScale: Measure = difference<never>(1, build.groove);
     if (elliptical) {
       const outer: ReturnType<typeof ellipseRing>[] = [];
       const inner: ReturnType<typeof ellipseRing>[] = [];
       for (let index = 0; index < build.coils; ++index) {
-        const y0 = sum<string>(footTop, scaled<string>(index / build.coils, wallHeight));
-        const y1 = sum<string>(footTop, scaled<string>((index + 0.5) / build.coils, wallHeight));
+        const y0 = sum<string>(footTop, scaled<string>(AutoMovieArchetypeMeasure.ratio(index, build.coils), wallHeight));
+        const y1 = sum<string>(
+          footTop,
+          scaled<string>(AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.sum([index, 0.5]), build.coils), wallHeight),
+        );
         outer.push(ellipseRing(scaled<string>(grooveScale, rx), scaled<string>(grooveScale, rz), y0));
         inner.push(ellipseRing(innerRx, innerRz, y0));
         outer.push(ellipseRing(rx, rz, y1));
@@ -337,12 +361,15 @@ function declareCoilBasket(
       const stations: TubeStation[] = [];
       for (let index = 0; index < build.coils; ++index) {
         stations.push({
-          y: sum<string>(footTop, scaled<string>(index / build.coils, wallHeight)),
+          y: sum<string>(footTop, scaled<string>(AutoMovieArchetypeMeasure.ratio(index, build.coils), wallHeight)),
           outer: grooveRadius,
           inner: innerRadius,
         });
         stations.push({
-          y: sum<string>(footTop, scaled<string>((index + 0.5) / build.coils, wallHeight)),
+          y: sum<string>(
+            footTop,
+            scaled<string>(AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.sum([index, 0.5]), build.coils), wallHeight),
+          ),
           outer: radius,
           inner: innerRadius,
         });

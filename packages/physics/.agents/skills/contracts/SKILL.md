@@ -1,6 +1,6 @@
 ---
 name: contracts
-description: Defines evidence for public Physics operations.
+description: Defines evidence clauses for public Physics geometric measurement operations.
 ---
 
 # Physics evidence

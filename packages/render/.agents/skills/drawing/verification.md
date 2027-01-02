@@ -6,6 +6,8 @@ Apply these checks during authorized verification. Use the [capture plan](../../
 
 Compare direct and sequential reads on both sides of cuts across scenes, surfaces and formats. Check masks, depth, occlusion and normal sums against the compiled scene.
 
+Seek first into a hold, then backward across pickup and forward through release. Compare the drawn position and orientation with the sampled frames. Inspect the approach and departure for sliding, snapping or a second application of the carrier transform.
+
 After reverting an edit, require the output and faults to match a fresh draw.
 
 ## GPU passes

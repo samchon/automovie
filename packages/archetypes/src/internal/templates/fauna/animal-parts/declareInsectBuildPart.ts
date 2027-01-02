@@ -18,7 +18,7 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
-const scaled = (f: number, v: PartMeasure): PartMeasure =>
+const scaled = (f: PartMeasure, v: PartMeasure): PartMeasure =>
   f === 0 ? 0 : AutoMovieArchetypeMeasure.product([f, v]);
 
 /**
@@ -63,7 +63,7 @@ export function declareInsectBuildPart(
       const hingeKey = `${side}${wing.id}`;
       groundPorts[`${hingeKey}_from`] = AutoMovieArchetypeLocalFrame.port(
         AutoMovieArchetypeLocalFrame.facing(
-          [scaled(sign * out, length), scaled(up, length), scaled(ahead, length)],
+          [AutoMovieArchetypeMeasure.product([sign, out, length]), scaled(up, length), scaled(ahead, length)],
           [0, sign, 0],
           [sign, 0, 0],
         ),
@@ -79,7 +79,7 @@ export function declareInsectBuildPart(
               shape: {
                 type: "extrusion",
                 outer: blade.outline.map(([across, forward]) => ({
-                  x: scaled(sign * across, length),
+                  x: AutoMovieArchetypeMeasure.product([sign, across, length]),
                   y: scaled(forward, length),
                 })),
                 holes: [],
@@ -93,14 +93,14 @@ export function declareInsectBuildPart(
             ports: {
               base: AutoMovieArchetypeLocalFrame.port(
                 idx === 0
-                  ? AutoMovieArchetypeLocalFrame.turns([0, 0, scaled(-0.5 * wing.thickness, length)], [{ axis: "x", degrees: -90 }])
+                  ? AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([-0.5, wing.thickness, length])], [{ axis: "x", degrees: -90 }])
                   : AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]),
                 "base",
               ),
               ...(idx < wing.blades.length - 1
                 ? {
                     next: AutoMovieArchetypeLocalFrame.port(
-                      AutoMovieArchetypeLocalFrame.quaternion([0, 0, scaled(-wing.thickness, length)], [0, 0, 0, 1]),
+                      AutoMovieArchetypeLocalFrame.quaternion([0, 0, AutoMovieArchetypeMeasure.product([-1, wing.thickness, length])], [0, 0, 0, 1]),
                       "support",
                     ),
                   }

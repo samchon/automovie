@@ -44,9 +44,24 @@ const REFERENCE: Readonly<Record<AutoMovieArchetypeTable.Kind, Readonly<{ mass: 
     pedestalWidth: 0.36, pedestalDepth: 0.53, pedestalInset: 0.05, panel: 0.025, gripInset: 0.03, gripOffset: 0.1, mass: 145,
   },
 };
+const PUPIL_DESK_HEIGHTS = {
+  height19: { height: 19 * INCH },
+  height20: { height: 20 * INCH },
+  height21: { height: 21 * INCH },
+  height22: { height: 22 * INCH },
+  height23: { height: 23 * INCH },
+  height24: { height: 24 * INCH },
+  height25: { height: 25 * INCH },
+  height26: { height: 26 * INCH },
+  height27: { height: 27 * INCH },
+  height28: { height: 28 * INCH },
+  height29: { height: 29 * INCH },
+  height30: { height: 30 * INCH },
+  height31: { height: 31 * INCH },
+} as const;
 const SIZES: Readonly<Partial<Record<AutoMovieArchetypeTable.Kind, Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>>>> = {
   serviceCounter: { length30: { length: 30 * INCH }, length36: { length: 36 * INCH }, length50: { length: 50 * INCH } },
-  pupilDesk: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`height${19 + i}`, { height: (19 + i) * INCH }])),
+  pupilDesk: PUPIL_DESK_HEIGHTS,
 };
 
 /** Declare a top at its height and the legs, pedestals or hollow base that carry it. */
@@ -248,12 +263,21 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
         })
       : AutoMovieArchetypeDraw.choice<Dimension, "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31">({
           value: catalogue as "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31",
-          options: Object.fromEntries(
-            Array.from({ length: 13 }, (_, i) => [
-              `height${19 + i}`,
-              { figures: { height: (19 + i) * INCH } },
-            ]),
-          ) as Record<"height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31", { figures: { height: number } }>,
+          options: {
+            height19: { figures: PUPIL_DESK_HEIGHTS.height19 },
+            height20: { figures: PUPIL_DESK_HEIGHTS.height20 },
+            height21: { figures: PUPIL_DESK_HEIGHTS.height21 },
+            height22: { figures: PUPIL_DESK_HEIGHTS.height22 },
+            height23: { figures: PUPIL_DESK_HEIGHTS.height23 },
+            height24: { figures: PUPIL_DESK_HEIGHTS.height24 },
+            height25: { figures: PUPIL_DESK_HEIGHTS.height25 },
+            height26: { figures: PUPIL_DESK_HEIGHTS.height26 },
+            height27: { figures: PUPIL_DESK_HEIGHTS.height27 },
+            height28: { figures: PUPIL_DESK_HEIGHTS.height28 },
+            height29: { figures: PUPIL_DESK_HEIGHTS.height29 },
+            height30: { figures: PUPIL_DESK_HEIGHTS.height30 },
+            height31: { figures: PUPIL_DESK_HEIGHTS.height31 },
+          },
         });
   const kindChoice = Object.keys(foreignTable).length === 0
     ? undefined

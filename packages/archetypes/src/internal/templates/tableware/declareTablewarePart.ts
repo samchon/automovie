@@ -1,3 +1,4 @@
+import { TABLEWARE_FORMS } from "./TABLEWARE_FORMS";
 import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";
@@ -29,6 +30,7 @@ export function declareTablewarePart(
   const reference: typeof AutoMovieArchetypeTableware.REFERENCE = TABLEWARE_REFERENCE;
   const units: typeof AutoMovieArchetypeTableware.UNITS = TABLEWARE_UNITS;
   const kind: AutoMovieArchetypeTableware.Kind = params.kind ?? "plate";
+  const form: AutoMovieArchetypeTableware.IForm = TABLEWARE_FORMS[kind];
   const selected: string | undefined = kind === "saucer"
     ? undefined
     : params.model ?? (kind === "plate" ? "dinnerPlate" : "serving27");
@@ -49,18 +51,19 @@ export function declareTablewarePart(
   ].every((value) => value === undefined);
   const kg: AutoMovieArchetypeTableware.PartMeasure | undefined =
     params.kg ?? (same ? figures.mass : undefined);
-  const material: AutoMovieArchetypeMatter.Kind = params.matter ?? "ceramic";
+  const material: AutoMovieArchetypeMatter.Kind =
+    params.matter ?? (form.material as AutoMovieArchetypeMatter.Kind);
   const weighed = AutoMovieArchetypeMatter.weighed(material);
   const matter = {
     ...weighed,
-    ...(params.color === undefined ? {} : { color: params.color }),
+    color: params.color ?? form.color,
     ...(kg === undefined ? {} : { weight: { type: "allocated" as const } }),
   };
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const basePort: IAutoMoviePartPort = { frame: identity, accepts: "both" };
   let body: IAutoMoviePartLeaf;
   let sites: Record<string, Site>;
-  if (kind === "platter") {
+  if (form.outline === "rectangular") {
     const length: M = params.length ?? figures.length!;
     const width: M = params.width ?? figures.width!;
     const height: M = params.height ?? figures.height!;
@@ -175,27 +178,30 @@ export function declareTablewarePart(
   const refs = Object.fromEntries(
     Object.keys(sites).map((name) => [name, AutoMovieArchetypePart.ref("body", name)]),
   );
-  return AutoMovieArchetypePart.assemble({
-    base: "body",
-    uses: { body: AutoMovieArchetypePart.use(body) },
-    joins: {},
-    ports: { base: AutoMovieArchetypePart.ref("body", "base") },
-    sites: refs,
-    ...(kg === undefined ? {} : { totalKg: kg }),
-    draw: {
-      family: "tableware",
-      units,
-      choices: {
-        kind: { value: kind, options: { plate: {}, platter: {}, saucer: {} } },
-        ...(kind === "saucer"
-          ? {}
-          : {
-              model: {
-                value: selected,
-                options: Object.fromEntries(Object.keys(rows).map((name) => [name, {}])),
-              },
-            }),
+  return {
+    ...AutoMovieArchetypePart.assemble({
+      base: "body",
+      uses: { body: AutoMovieArchetypePart.use(body) },
+      joins: {},
+      ports: { base: AutoMovieArchetypePart.ref("body", "base") },
+      sites: refs,
+      ...(kg === undefined ? {} : { totalKg: kg }),
+      draw: {
+        family: "tableware",
+        units,
+        choices: {
+          kind: { value: form.name, options: { plate: {}, platter: {}, saucer: {} } },
+          ...(kind === "saucer"
+            ? {}
+            : {
+                model: {
+                  value: selected,
+                  options: Object.fromEntries(Object.keys(rows).map((name) => [name, {}])),
+                },
+              }),
+        },
       },
-    },
-  });
+    }),
+    acoustic: form.acoustic,
+  };
 }

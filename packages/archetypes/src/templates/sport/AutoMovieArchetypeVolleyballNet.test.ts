@@ -68,11 +68,11 @@ test("attaches measured mesh as a limp sheet pinned to the top tape and bottom c
     const yields = requireArchetypeFixture(fixture.compiler.model.product(
       { type: "reference", target: "part-model", id: "net" }, { type: "yields" },
     ));
-    assert.deepEqual(Object.keys(yields), ["mesh"]);
-    const give = yields["mesh"];
+    assert.deepEqual(Object.keys(yields), ["mesh:mesh"]);
+    const give = yields["mesh:mesh"];
     assert.ok(give?.type === "sheet");
     assert.deepEqual(give.fabric, mesh.fabric);
-    assert.deepEqual(give.held, ["hemTop", "hemFootLeft", "hemFootRight"]);
+    assert.deepEqual([...give.held].sort(), ["hemFootLeft", "hemFootRight", "hemTop"]);
     assert.ok(give.open! > 0.7 && give.open! < 1);
   } finally {
     fixture.close();

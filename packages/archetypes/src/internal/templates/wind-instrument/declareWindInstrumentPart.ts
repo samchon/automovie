@@ -133,13 +133,13 @@ function declareFlute(
   const cosM = (v: Measure): Measure => AutoMovieArchetypeMeasure.cos(v);
   const asinM = (v: Measure): Measure => AutoMovieArchetypeMeasure.asin(v);
   const atanM = (v: Measure): Measure => AutoMovieArchetypeMeasure.atan(v);
-  const along = (s: number): Measure => mulM(s, length);
-  const wide = (s: number): Measure => mulM(s, diameter);
-  const axisY = wide(0.5 * 1.12);
-  const topY = wide(0.5 * 1.12 + 0.5);
+  const along = (s: Measure): Measure => mulM(s, length);
+  const wide = (s: Measure): Measure => mulM(s, diameter);
+  const axisY = wide(0.56);
+  const topY = wide(1.06);
   const padT = wide(padTShare);
   const reach = 0.6;
-  const drop = wide(postsOverShare - padRimShare);
+  const drop = wide(subM(postsOverShare, padRimShare));
   const holeDepth = wide(padDepthShare);
   const middle = mulM(reach, keyD);
 
@@ -169,21 +169,21 @@ function declareFlute(
 
   addRod("body", "tube", { ...STEEL, color: colors.tube }, wide(0.5), wide(0.45), length, AutoMovieArchetypeLocalFrame.facing([0, axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
   for (const [key, at] of [["headRing", 0.18], ["footRing", -0.33], ["crown", 0.48]] as const) {
-    addRod("body", key, { ...STEEL, color: colors.tube }, wide(0.56), wide(0.5), along(0.02), AutoMovieArchetypeLocalFrame.facing([along(at + 0.01), axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
+    addRod("body", key, { ...STEEL, color: colors.tube }, wide(0.56), wide(0.5), along(0.02), AutoMovieArchetypeLocalFrame.facing([along(sumM(at, 0.01)), axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
   }
-  addRod("body", "lipPlate", { ...STEEL, color: colors.tube }, wide(0.5 * lipWidth), wide(0.5 * lipHole), wide(lipHeight), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(0.5 * lipHeight)), 0], [0, 0, 0, 1]), 7412);
-  addRod("body", "embouchureHole", { ...RUBBER, color: colors.hole }, wide(0.5 * lipHole), 0, wide(lipDepth), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(0.5 * lipDepth)), 0], [0, 0, 0, 1]), 1200);
-  addSite("body", "embouchure", AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([along(lipAt), sumM(topY, wide(lipHeight)), 0], [0, 1, 0], [1, 0, 0]), radius: wide(0.5 * lipHole), material: "steel" }));
+  addRod("body", "lipPlate", { ...STEEL, color: colors.tube }, wide(mulM(0.5, lipWidth)), wide(mulM(0.5, lipHole)), wide(lipHeight), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(mulM(0.5, lipHeight))), 0], [0, 0, 0, 1]), 7412);
+  addRod("body", "embouchureHole", { ...RUBBER, color: colors.hole }, wide(mulM(0.5, lipHole)), 0, wide(lipDepth), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(mulM(0.5, lipDepth))), 0], [0, 0, 0, 1]), 1200);
+  addSite("body", "embouchure", AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([along(lipAt), sumM(topY, wide(lipHeight)), 0], [0, 1, 0], [1, 0, 0]), radius: wide(mulM(0.5, lipHole)), material: "steel" }));
 
   const fingerTurn = (() => {
-    const edge = mulM(reach + 0.5, keyD);
+    const edge = mulM(sumM(reach, 0.5), keyD);
     const height = subM(keyTravel, drop);
     const radius = sqrtM(sumM(mulM(edge, edge), mulM(drop, drop)));
     return sumM(atanM(divM(drop, edge)), asinM(divM(height, radius)));
   })();
   const thumbWidth = mulM(thumbWidthShare, keyD);
   const thumbTurn = (() => {
-    const edge = mulM((reach + 0.5) * thumbWidthShare, keyD);
+    const edge = mulM(sumM(reach, 0.5), thumbWidthShare, keyD);
     const height = subM(keyTravel, drop);
     const radius = sqrtM(sumM(mulM(edge, edge), mulM(drop, drop)));
     return sumM(atanM(divM(drop, edge)), asinM(divM(height, radius)));
@@ -244,7 +244,7 @@ function declareFlute(
   }
   addKey(
     "leftThumbKey",
-    [along(thumbAtShare), subM(axisY, mulM(reach * thumbWidthShare, keyD)), mulM(-0.62, diameter)],
+    [along(thumbAtShare), subM(axisY, mulM(reach, thumbWidthShare, keyD)), mulM(-0.62, diameter)],
     [0, 0, -1], [-1, 0, 0], [0, 1, 0],
     mulM(0.5, thumbWidth), mulM(reach, thumbWidth), thumbTurn, true,
   );
@@ -355,7 +355,7 @@ function declareSaxophone(
   const holeDepth = pads(0.35);
   const middle = mulM(reach, keyD);
   const swing = (() => {
-    const edge = mulM(reach + 0.5, keyD);
+    const edge = mulM(sumM(reach, 0.5), keyD);
     const height = subM(keyTravel, drop);
     const radius = sqrtM(sumM(mulM(edge, edge), mulM(drop, drop)));
     return sumM(atanM(divM(drop, edge)), asinM(divM(height, radius)));
@@ -363,7 +363,7 @@ function declareSaxophone(
 
   const rodFrame = (side: readonly [number, number], way: 1 | -1): readonly [readonly [Measure, Measure, Measure], readonly [Measure, Measure, Measure], readonly [number, number, number]] => [
     [unit(side[0]), unit(taper), unit(side[1])],
-    [unit(mulM(-side[0] * way, taper)), unit(way), unit(mulM(-side[1] * way, taper))],
+    [unit(mulM(-1, side[0], way, taper)), unit(way), unit(mulM(-1, side[1], way, taper))],
     [-side[1] * way, 0, side[0] * way],
   ];
 
@@ -399,7 +399,7 @@ function declareSaxophone(
   const ringZ = mulM(-1, sumM(mulM(0.5, sumM(mulM(0.4, bodyDiameter), mulM(0.6, neckDiameter))), mulM(0.4, neckDiameter)));
   add("frame", "strapRing", { ...BRASS, color: colors.body }, { type: "torus", radius: mulM(0.4, neckDiameter), tube: mulM(0.08, neckDiameter) }, AutoMovieArchetypeLocalFrame.facing([0, up(0.6), ringZ], [-1, 0, 0], [0, 1, 0]), 2792);
 
-  addSite("frame", "mouthpiece", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-(1 + mouthpieceLen), neckLength)], [0, 0, -1], [1, 0, 0]), material: "plastic" }));
+  addSite("frame", "mouthpiece", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-1, sumM(1, mouthpieceLen), neckLength)], [0, 0, -1], [1, 0, 0]), material: "plastic" }));
   addSite("frame", "neckStrapRing", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, up(0.6), ringZ], [0, 0, -1], [1, 0, 0]), material: "steel" }));
   addSite("frame", "bell", AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([0, sumM(bodyY, bellLength), bellZ], [0, 1, 0], [1, 0, 0]), radius: mulM(0.5, bellDiameter) }));
 

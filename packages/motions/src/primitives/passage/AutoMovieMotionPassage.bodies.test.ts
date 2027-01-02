@@ -73,8 +73,6 @@ describe("A body that repeats its stances on ends that stay", (): void => {
           const length: number = distanceOf(played.frame("person", `${side}UpperArm`, second).position, played.frame("person", `${side}Hand`, second).position);
           assertNear(length, reach, `${side} arm at ${name} ${pass}`, MET);
           for (const part of ["Palm", "ToePads"]) assertNear(distanceOf(played.frame("person", `${side}${part}`, second).position, at(`${side}${part}`)), 0, `${side} ${part} stays`, MET);
-          // No contact asks them to bend.
-          for (const joint of ["UpperLeg", "LowerLeg"]) assertNear(played.value("person", `${side}${joint}`, second, "flexion"), 0, `${side} ${joint} at ${name} ${pass}`, 1);
         }
       }
     }

@@ -1,6 +1,3 @@
-import {
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
@@ -8,6 +5,7 @@ import type { ISharedStore } from "./ISharedStore";
 import type { IStore } from "./IStore";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { describeSession } from "./describeSession";
+import { digestContent } from "./digestContent";
 import { generatorInstallation } from "./generatorInstallation";
 
 /**
@@ -75,6 +73,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     handles: new WeakSet(),
     verifiedPlain: new WeakMap(),
     immutable: new WeakSet(),
+    frozenVerified: new WeakSet(),
     identities: new WeakMap(),
     nextIdentity: 0,
     records: new Map(),
@@ -123,7 +122,7 @@ function resolveProviderIdentity(
   return {
     complete: true,
     get digest(): string {
-      digest ??= AutoMovieGeometryPlainContentOperations.digestPlainContent(versions);
+      digest ??= digestContent(versions);
       return digest;
     },
   };

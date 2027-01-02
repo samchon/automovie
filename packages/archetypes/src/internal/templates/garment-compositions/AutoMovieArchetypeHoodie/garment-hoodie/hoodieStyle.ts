@@ -28,9 +28,7 @@ export function hoodieStyle(
 ): AutoMovieArchetypeShirt.IStyle {
   const { pocket, stations, slider } = params;
   const first: Formula = stations?.[0] ?? 0;
-  const zipRest = typeof first === "number"
-    ? first / 2
-    : { at: 0, plus: { "zip.rest": 1 } };
+  const zipRest: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { "zip.rest": 1 } };
   const pull = stations === undefined
     ? { sites: [], solids: [] }
     : AutoMovieArchetypeGarmentClosure.pull({
@@ -60,7 +58,7 @@ export function hoodieStyle(
     plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
     parts: [
-      ...(stations !== undefined && typeof first !== "number"
+      ...(stations !== undefined
         ? [{ pieces: [], figures: [{ id: "zip.rest", value: { type: "product" as const, values: [first, 0.5] } }] }]
         : []),
       ...(pocket ? [hoodiePocket(params, pocket)] : []),

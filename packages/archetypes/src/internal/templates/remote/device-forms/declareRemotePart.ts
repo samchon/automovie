@@ -3,6 +3,7 @@ import { REMOTE_BUILD } from "../handheld-electronics/REMOTE_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRemote } from "../../../../templates/props/AutoMovieArchetypeRemote";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { remoteKeyField } from "../handheld-electronics/remoteKeyField";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -34,6 +35,7 @@ export function declareRemotePart(
   const { button, keys, hold } = build;
   const face: Measure = scaled<string>(0.5, thickness);
   const stroke: Measure = scaled<string>(build.travel, thickness);
+  const recessDepth: Measure = scaled<string>(build.room, stroke);
   const field = remoteKeyField<string>(keys, width, height);
   // Local +Y points through the face and local -Z up the field.
   const buttonAt = (name: string, site: string, x: Measure, y: Measure, diameter: number) => ({
@@ -69,6 +71,14 @@ export function declareRemotePart(
           round: scaled<string>(0.2, thickness),
         },
       }),
+      keyRecess: boxPiece(
+        [scaled<string>(keys.across, width), scaled<string>(keys.down, height), recessDepth],
+        {
+          matter: "plastic",
+          drawn: true,
+          at: [0, scaled<string>(keys.y, height), difference<string>(face, scaled<string>(0.5, recessDepth))],
+        },
+      ),
     },
     sites: {
       grip: bodyGrip(

@@ -30,6 +30,10 @@ const INSTANTS = 48;
  * Time the compilation and the reading of one staging, whatever plays in it, and hash
  * everything it says.
  *
+ * Reports separated cost breakdowns for compiler/session setup, declaration/rig submission,
+ * cold compilation, reader preparation, first direct seek, and steady playback seek latency,
+ * plus grouped compiler stage execution counts when an observer is attached.
+ *
  * It is compiled in a new session, once more unchanged, with its edit and back again. The hash
  * covers the report, every declared moment, relation and event, and at each compared
  * second all links, joints and loose points of every body. It is taken apart from the timed
@@ -42,14 +46,34 @@ export function measureStaging(
   progress?.("setup");
   const before: number = keptBytes();
   let openBytes: number = 0;
+  const stageCounts: IStageCounts | undefined = observe === undefined
+    ? undefined
+    : {
+        rigExecutes: 0,
+        readingTimingExecutes: 0,
+        fittingExecutes: 0,
+        checkingWritingExecutes: 0,
+        physicsExecutes: 0,
+      };
+  const wrappedObserve: IMotionWorkload.ITrial["observe"] = observe === undefined
+    ? undefined
+    : (event): void => {
+        if (stageCounts !== undefined && event.type === "execute")
+          recordStageCount(stageCounts, event.name);
+        observe(event);
+      };
+  const setupStart: number = performance.now();
   const report: IMotionWorkload.IReport = withCompiler(source.compiler, (
     compiler: Compiler.AutoMovieCompiler,
   ): IMotionWorkload.IReport => {
+    const setupMs: number = performance.now() - setupStart;
     // An older version has no stagings.
     if ((compiler as Partial<Compiler.AutoMovieCompiler>).staging === undefined)
       return { outcome: "unsupported", reason: "the compiler compiles no staging" };
     progress?.("declare");
+    const declareStart: number = performance.now();
     const staged: IMotionStage = stage(compiler);
+    const declareMs: number = performance.now() - declareStart;
     progress?.("inputHash");
     const inputHash: string = digest(staged);
     function compile(phase: string, staging: IAutoMovieStaging): IPrepared {
@@ -66,19 +90,29 @@ export function measureStaging(
       if (!reader.success)
         return { played: null, findings: [...findings, ...reader.errors, ...(reader.warnings ?? [])], compileMs, readerMs };
       if (reader.warnings) findings.push(...reader.warnings);
-      return { played: { motion, report, read: (
-        second: number,
-      ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings, compileMs, readerMs };
+      const read = (second: number): IAutoMovieStagedSample => reader.value.read({ second });
+      const firstSeekStart = performance.now();
+      read(motion.interval.end * 0.5);
+      const firstSeekMs = performance.now() - firstSeekStart;
+      return { played: { motion, report, read }, findings, compileMs, readerMs, firstSeekMs };
     }
     function prepare(phase: string, staging: IAutoMovieStaging) {
       progress?.(phase + ".compile");
       const { value, timing } = measure(() => compile(phase, staging));
-      const { compileMs, readerMs } = value;
-      const request = { ...timing, compileMs, readerMs };
+      const { compileMs, readerMs, firstSeekMs } = value;
+      const request = {
+        ...timing,
+        compileMs,
+        ...(readerMs !== undefined ? { readerMs } : {}),
+        ...(firstSeekMs !== undefined ? { firstSeekMs } : {}),
+      };
       progress?.(phase + ".timing.observed", JSON.stringify(request));
       return { value, timing: request };
     }
     const cold = prepare("firstPrepare", staged.staging);
+    const coldStages: IStageCounts | undefined = stageCounts === undefined
+      ? undefined
+      : { ...stageCounts };
     progress?.("firstPrepare.findings", stringifyObservation(cold.value.findings));
     const warm = prepare("repeatPrepare", staged.staging);
     progress?.("repeatPrepare.findings", stringifyObservation(warm.value.findings));
@@ -114,6 +148,17 @@ export function measureStaging(
       : hashOf(edit.value.played, seed, "verifyEdit", progress));
     progress?.("teardown");
     openBytes = keptBytes() - before;
+    const breakdown: measureStaging.IBreakdown = {
+      setupMs,
+      declareMs,
+      coldCompileMs: cold.value.compileMs,
+      readerMs: cold.value.readerMs ?? 0,
+      firstSeekMs: cold.value.firstSeekMs ?? 0,
+      seekP50Ms: sample.p50Ms,
+      seekP95Ms: sample.p95Ms,
+      seekMaxMs: sample.maxMs,
+      ...(coldStages !== undefined ? coldStages : {}),
+    };
     return {
       outcome: "measured",
       inputHash,
@@ -122,6 +167,7 @@ export function measureStaging(
       fps: FPS,
       duration: end,
       subjects: motion.bodies.length,
+      breakdown,
       firstPrepare: cold.timing,
       repeatPrepare: warm.timing,
       ...(edit && { edit: edit.timing, editHash, editFindings: edit.value.findings }),
@@ -130,17 +176,26 @@ export function measureStaging(
       verify: verify.timing,
       ...(findings.length === 0 ? {} : { findings }),
     };
-  }, observe);
+  }, wrappedObserve);
   progress?.("closed");
   return report.outcome === "measured"
     ? { ...report, kept: { openBytes, closedBytes: keptBytes() - before } }
     : report;
 }
 
+interface IStageCounts {
+  rigExecutes: number;
+  readingTimingExecutes: number;
+  fittingExecutes: number;
+  checkingWritingExecutes: number;
+  physicsExecutes: number;
+}
+
 interface IPrepared {
   /** Wall times of the SDK calls alone. A refused compilation may have no reader. */
   readonly compileMs: number;
   readonly readerMs?: number;
+  readonly firstSeekMs?: number;
 
   /** `null`, there is nothing to draw. */
   readonly played: IPlayed | null;
@@ -155,12 +210,29 @@ interface IPlayed {
   readonly read: (second: number) => IAutoMovieStagedSample;
 }
 
-/** What {@link measureStaging} takes. */
+/** What {@link measureStaging} takes and reports. */
 export declare namespace measureStaging {
   /** The packages of the version under test that compile and read a staging. */
   export interface ISource {
     readonly compiler: typeof Compiler;
     readonly kinematics: typeof Kinematics;
+  }
+
+  /** Separated wall-clock and stage execution breakdown for cold compilation and playback. */
+  export interface IBreakdown {
+    readonly setupMs: number;
+    readonly declareMs: number;
+    readonly coldCompileMs: number;
+    readonly readerMs: number;
+    readonly firstSeekMs: number;
+    readonly seekP50Ms: number;
+    readonly seekP95Ms: number;
+    readonly seekMaxMs: number;
+    readonly rigExecutes?: number;
+    readonly readingTimingExecutes?: number;
+    readonly fittingExecutes?: number;
+    readonly checkingWritingExecutes?: number;
+    readonly physicsExecutes?: number;
   }
 
   /** One staging to measure. */
@@ -176,6 +248,56 @@ export declare namespace measureStaging {
 
     /** Submit everything that the staging names to the session, and declare it. */
     readonly stage: (compiler: Compiler.AutoMovieCompiler) => IMotionStage;
+  }
+}
+
+/** Attribute a compiler execution event to its separated cold-compile cost bucket. */
+function recordStageCount(counts: IStageCounts, name: string): void {
+  if (
+    name === "stagingCompilation.canonicalRig" ||
+    name === "stagingCompilation.rig" ||
+    name.startsWith("human.") ||
+    name.startsWith("partModel.")
+  ) {
+    counts.rigExecutes += 1;
+    return;
+  }
+  if (
+    name === "stagingCompilation.reading" ||
+    name === "stagingCompilation.reads" ||
+    name === "stagingCompilation.times" ||
+    name === "stagingCompilation.way" ||
+    name === "stagingCompilation.wayTiming" ||
+    name === "stagingCompilation.wayPlayed"
+  ) {
+    counts.readingTimingExecutes += 1;
+    return;
+  }
+  if (
+    name === "stagingCompilation.base" ||
+    name === "stagingCompilation.pose" ||
+    name === "stagingCompilation.approach" ||
+    name === "stagingCompilation.places"
+  ) {
+    counts.fittingExecutes += 1;
+    return;
+  }
+  if (
+    name === "stagingCompilation.check" ||
+    name === "stagingCompilation.report" ||
+    name === "stagingCompilation.motion" ||
+    name === "stagingCompilation.clearances"
+  ) {
+    counts.checkingWritingExecutes += 1;
+    return;
+  }
+  if (
+    name === "stagingCompilation.mass" ||
+    name === "stagingCompilation.flight" ||
+    name === "stagingCompilation.loose" ||
+    name === "stagingCompilation.lag"
+  ) {
+    counts.physicsExecutes += 1;
   }
 }
 

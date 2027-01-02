@@ -2,32 +2,28 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the second moment of area `I = π r⁴ / 4` of a solid circular section, m⁴. `circularSecondMoment` passes the caller's `radius` to `src/internal/beam-mechanics/measureCircularSection.ts`, which evaluates `circularSecondMoment.ts` beside it and reads nothing else. No branch depends on a subject.
+`circularSecondMoment` forwards the caller's radius to `src/internal/beam-mechanics/measureCircularSection.ts#measureCircularSection`, which evaluates `src/internal/beam-mechanics/circularSecondMoment.ts#circularSecondMoment` for `I = pi * r^4 / 4`. A nonpositive radius, or a positive radius whose moment overflows or rounds to zero, returns a range finding. Every input is the caller's radius and no branch names a subject.
 
-A radius of 0 or less gives a `range` error that names it. A positive radius whose moment overflows or rounds to zero gives one too, since a real section has a positive moment.
-
-The rigidity and the deflection of a round section need this number. `src/internal/wind/measureBeam.ts` takes the rigidity of a beam in the wind from the radius that its model declares, and the bend under each gust needs it. `packages/render/src/internal/wind-bend/prepareWindBend.ts` reaches that through `AutoMoviePhysicsWind.plates`. Any stem, mast or arm with a round section is served by the same formula, and it is written nowhere else in Physics.
-
-The public form adds the admission of a radius to that law. The wind path admits the radius with findings of its own, which name the beam, and reads the law alone.
+Physics owns the section second moment law; the same helper serves other beam calculations and Geometry supplies only public math helpers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. An admitted radius takes three multiplications and builds no list of inputs. A radius of 0 or less evaluates nothing.
-- Physical response: Reviewed and applied. The closed form needs no simulation, so none starts.
-- Coupling: Reviewed and not applicable. One section has no second body.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The section does not move.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and not applied. The formula is exact. Its roundings add up to less than 3 ε of a normal result.
-- Total cost: Reviewed and applied. The bound is one evaluation for each request, refused or not. An earlier version evaluated a refused radius twice and exceeds it. The factor `π / 4` precedes the last multiplication, which keeps a radius of 1e77 in range without an exponent split.
+- Requested work: Reviewed and applied. An admitted radius takes a fixed number of multiplications and allocates no input list; a nonpositive radius evaluates no formula.
+- Animation separation: Reviewed and applied. The formula is closed form; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One section is read with no coupling or reaction group.
+- Clearance pruning: Reviewed and inapplicable. No candidate pair exists.
+- Continuous clearance: Reviewed and inapplicable. The section does not move.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs.
+- Approximation: Reviewed and inapplicable. The formula is evaluated directly; roundings remain below a few ulps of a normal result and no interpolation or fit is used.
+- Total cost: Reviewed and applied. One evaluation serves each request, refused or not; the factor constants are applied before the final multiplication to keep large radii representable without exponent splitting.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Three multiplications cost less than constructing a key. Only constants survive the call. The refused path passes the computed value to `measureProperty`, and each edit or undo uses the current radius.
+No input is retained and no hierarchy is prepared; the value depends only on the current radius, so an edit and undo reproduce a fresh result. No global cache exists.
 
 - satisfied: true
 
@@ -35,30 +31,26 @@ Three multiplications cost less than constructing a key. Only constants survive 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the base hinge stiffness that gives a linearly tapered round cantilever its tip deflection under a transverse tip load, `k = 3 E I (t / r) / L`, N·m/rad. `src/internal/beam-mechanics/cantileverHingeStiffness.ts` states the law, and `taperedBeamHingeStiffness.ts` beside it admits the inputs. They read only `length`, `radius`, `tip` and `stiffness`, so any round beam of any material is served, whether it narrows or widens.
-
-`src/internal/beam-mechanics/prepareBeamHinges.ts` runs the same admission and law for `beamHinges`. `packages/kinematics/src/internal/rig-making/modelSprings.ts` writes the result on every hinge of a model that stands for a bent beam. `src/internal/wind/measureBeam.ts` reads the law and divides it by the squared length for the frequency of a beam in the wind.
-
-Invalid inputs give one `range` error each, in declared order. A stiffness that overflows or rounds to zero gives a `range` error, and only an infinite length gives zero, as the limit of the law.
+`hingeStiffness` forwards the caller's tapered beam to `src/internal/beam-mechanics/taperedBeamHingeStiffness.ts#taperedBeamHingeStiffness`, which admits the inputs and evaluates `src/internal/beam-mechanics/cantileverHingeStiffness.ts#cantileverHingeStiffness` for `k = 3 E I (tip/radius) / L`. It reads only length, base radius, tip radius and Young's modulus, serving any round tapered beam. Invalid magnitudes return one range finding each in declared order; an infinite length gives zero as the limit. No branch names a subject.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. An invalid beam evaluates no law. Inputs within `2^±128` take one product and decompose no number. Only other magnitudes split four exponents.
-- Physical response: Reviewed and applied. The closed form replaces a deflection integral and starts no simulation.
-- Coupling: Reviewed and not applicable. One beam has no second body.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The result is a constant of the beam.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and applied by the declared model. With `r(x) = t + (r - t) x / L` measured from the tip, the unit deflection is the integral of `4 x² / (π E r(x)⁴)`. Its antiderivative is `4 x³ / (3 π E t r(x)³)`, which gives `4 L³ / (3 π E t r³)` over the beam. The hinge deflects `L² / k`, so `k` keeps the tip deflection of the Euler-Bernoulli beam exactly. It does not keep the bent shape, and the operation promises none. The roundings add up to less than 4 ε of a normal result on both paths.
-- Total cost: Reviewed and applied. The bound is one evaluation for each beam, refused or not. A numerical integral of n steps evaluates n sections, and an earlier version evaluated a refused beam twice.
+- Requested work: Reviewed and applied. Invalid inputs evaluate no law; ordinary inputs use one product and exponent decomposition only when magnitudes fall outside the normal range.
+- Animation separation: Reviewed and applied. The closed-form stiffness replaces a deflection integral; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One beam is read with no coupling group.
+- Clearance pruning: Reviewed and inapplicable. No pair exists.
+- Continuous clearance: Reviewed and inapplicable. The result is a static beam property.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs.
+- Approximation: Reviewed and applied to the declared reduced model. With radius linear from tip t to base r, the unit tip deflection integral equals the closed form and the hinge keeps the exact Euler-Bernoulli tip deflection; the bent shape is not promised. Roundings remain within a few ulps on both normal and split paths.
+- Total cost: Reviewed and applied. One evaluation per beam serves each request, refused or not; a numerical integral of n sections would evaluate n sections.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepareBeamHinges.ts` computes each stiffness once and passes it to the damping calculation. A refusal passes the computed value to `measureProperty`. No input survives the call, so editing and restoring the beam also restores its findings.
+`src/internal/beam-mechanics/prepareBeamHinges.ts#prepareBeamHinges` computes each stiffness once and passes it to damping; no input survives the call, so edits restore fresh findings. No cache exists.
 
 - satisfied: true
 
@@ -66,28 +58,26 @@ Invalid inputs give one `range` error each, in declared order. A stiffness that 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the viscous damping `c = 2 ζ √(k J)` of a hinge with a spring and an inertia, N·m·s/rad. `src/internal/beam-mechanics/criticalHingeDamping.ts` reads only `stiffness`, `inertia` and `damping`, so it serves any hinge with one degree of freedom.
-
-`src/internal/beam-mechanics/prepareBeamHinges.ts` calls it for each beam that has a positive stiffness and inertia, and `packages/kinematics/src/internal/rig-making/modelSprings.ts` writes the result on the joint. Invalid inputs give one `range` error each. A ratio of zero gives zero, and a positive ratio whose damping overflows or rounds to zero gives a `range` error.
+`criticalDamping` forwards stiffness, inertia and damping ratio to `src/internal/beam-mechanics/criticalHingeDamping.ts#criticalHingeDamping`, evaluating `c = 2 * zeta * sqrt(k * J)`. Invalid inputs produce one range finding each; zero stiffness or inertia gives zero damping, and a positive ratio whose damping overflows or rounds to zero returns a range finding. The operation serves any single-degree-of-freedom hinge and no branch names a subject.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. An invalid input and a ratio of zero take no root. Other inputs take two roots.
-- Physical response: Reviewed and applied. The oscillator has a closed form and no simulation starts.
-- Coupling: Reviewed and not applicable. The hinge has one degree of freedom.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The result does not depend on time.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and not applied. The law is exact. Both roots are taken before the product, and the smallest factor meets the largest first, so no step leaves the range before the result does. The roundings add up to at most 2 ε of a normal result from normal inputs.
-- Total cost: Reviewed and applied. The bound is two roots for each hinge. An earlier version took four for a refused one. One root of the product `k J` would save a root and lose the range that two roots keep.
+- Requested work: Reviewed and applied. Invalid inputs and a zero ratio avoid the square root; other inputs take two roots on normal paths.
+- Animation separation: Reviewed and applied. The damping law is closed form; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One hinge axis is read with no coupling group.
+- Clearance pruning: Reviewed and inapplicable. No pair exists.
+- Continuous clearance: Reviewed and inapplicable. The result is time-independent.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs.
+- Approximation: Reviewed and inapplicable. The law is evaluated directly; factors are ordered so intermediate values stay in range, and roundings remain within a few ulps.
+- Total cost: Reviewed and applied. At most two roots serve each hinge on the normal path; a single root of the product would lose range protection from the two-root path.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each hinge uses the already measured stiffness and inertia at most once for damping. A refusal passes its computed value to `measureProperty`. Changing a ratio or restoring it evaluates the current arguments directly.
+Each hinge consumes its already measured stiffness and inertia at most once; no state survives the call, so edited or restored ratios produce fresh values and findings. No cache exists.
 
 - satisfied: true
 
@@ -95,32 +85,28 @@ Each hinge uses the already measured stiffness and inertia at most once for damp
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the turning inertia of a link and everything it carries about an axis through the link's origin, kg·m². `src/internal/beam-mechanics/subtreeTurningInertia.ts` composes the carried mass in `prepareCarriedMass.ts` and projects it in `measureTurningInertia.ts`. Every value comes from `link`, `axis`, `joints` and `links`. The operation serves any joint graph. Where a link has several parents or carries itself, each reachable link counts once.
+`subtreeTurningInertia` forwards the root link, axis, joint edges and link mass records to `src/internal/beam-mechanics/subtreeTurningInertia.ts#subtreeTurningInertia`, composing carried mass and projecting it onto the axis through the root origin. It serves any joint graph; each reachable link counts once even with multiple parents or cycles. Missing masses produce warnings and invalid axes or mass tensors produce range errors, each leaving inertia null; findings list a link before the links it carries in joint order.
 
-`beamHinges` runs the same composition, projection and findings for each beam, and `packages/kinematics/src/internal/rig-making/modelSprings.ts` uses the damping that follows from them. This form answers for one link and axis with the same calculation.
-
-An unusable axis and an unusable mass give `range` errors, and an unstated mass gives a `missing` warning. Each leaves the inertia `null`. `listMassFaults.ts` lists a link's finding before those of the links it carries, in joint order.
-
-`src/internal/rigid-inertia/isRigidInertia.ts` admits a tensor whose principal moments are nonnegative and obey the triangle inequality. It tests half the trace times the unit matrix, less the tensor, for negative principal values. Two principal values of that matrix add up to a moment, so this one test decides both conditions. `src/internal/parting/partBody.ts` and `AutoMoviePhysicsLinkInertia.isRigid` read the same decision.
+Physics owns subtree inertia composition and the rigid-inertia admission in `src/internal/rigid-inertia/isRigidInertia.ts#isRigidInertia`; the inputs are the caller's rig data and no branch names a subject.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. The walk reaches only carried links and reads only their masses. A subtree with an unusable mass is not joined further up.
-- Physical response: Reviewed and applied. The parallel-axis theorem is a closed form at the rest pose and starts no simulation.
-- Coupling: Reviewed and not applicable. The carried links form one rigid body by the question asked.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The rest pose does not move.
-- Contact and convergence: Reviewed and not applicable. No solver runs. Admission of a tensor eliminates at most two pivots.
-- Approximation: Reviewed and applied to admission alone. Rods and flat plates lie on the boundary of the condition, so an exact decision could refuse them for a rounding. A violation of 256 ε of the largest entry is admitted. An entry that was rotated and shifted has about 16 roundings, 8 ε. An entry of the tested matrix then has at most 14 ε, and each of two eliminations enlarges that at most four times, which is 224 ε. The derivation covers a tensor whose entries err by no more than that. One further off is refused with a finding. The projection of an admitted tensor on its null axis can round below zero and is read as zero.
-- Total cost: Reviewed and applied. For J joints, L links and C carried links the bound is one visit of each joint and link for the index, C - 1 placements and joins, and one listing of each fault. An earlier version copied the faults of every subtree into the one above it, which takes about C² / 2 copies on a chain without masses and exceeds the bound. The pivoted factorization replaces exact integer arithmetic.
+- Requested work: Reviewed and applied. The walk visits only carried links and reads their masses; a subtree with an unusable mass is not joined further up.
+- Animation separation: Reviewed and applied. The parallel-axis composition is evaluated at the supplied rest pose; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. Carried links are treated as one rigid subtree for the requested axis; no moving carrier frame or attachment interval is re-simulated.
+- Clearance pruning: Reviewed and inapplicable. No candidate pair exists.
+- Continuous clearance: Reviewed and inapplicable. The rest pose does not move.
+- Geometric refinement: Reviewed and inapplicable. No solver iteration runs; tensor admission uses a deterministic pivoted check.
+- Approximation: Reviewed and applied to tensor admission. Principal moments are checked nonnegative and triangle-inequality bounded with an admission margin of 256 epsilons of the largest entry, covering rotations and sums of rod/plate singular tensors; a tensor beyond that margin is refused. Projection of an admitted tensor onto a null axis is clamped at zero.
+- Total cost: Reviewed and applied. For J joints, L links and C carried links the walk reads the rig once, performs C-1 placements/joins and lists each fault once; fault trees are not copied at every subtree.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`subtreeTurningInertia.ts` requests one root. `prepareCarriedMass.ts` omits the child ownership set and the maps for sharing between roots. It still indexes joints and links once, follows each reachable link once and lists faults in joint order. No state survives the call, so edits and restoration cannot reuse an old mass or an old finding.
+The single-root path indexes joints and links once, follows each reachable link once and sorts faults in joint order with no cross-root storage. Nothing survives the call, so edits and restores cannot reuse stale masses or findings; no global cache exists.
 
 - satisfied: true
 
@@ -128,30 +114,28 @@ An unusable axis and an unusable mass give `range` errors, and an unstated mass 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the spring and the damping that let one hinge stand for an elastic tapered beam. `beamHinge` is `src/internal/beam-mechanics/prepareBeamHinges.ts` for one beam. Stiffness comes from the beam, inertia from the carried links and damping from both. All findings arrive together beside the usable parts of the result, and no input is specific to a subject.
+`beamHinge` forwards the caller's beam, joints and links to `src/internal/beam-mechanics/prepareBeamHinges.ts#prepareBeamHinges` as a one-beam request and returns its sole hinge result. Stiffness comes from the beam, inertia from carried links and damping from both; a refused stiffness or unknown inertia is null and leaves damping unavailable. Findings arrive beside usable parts, and no branch names a subject.
 
-`packages/kinematics/src/internal/rig-making/modelSprings.ts` runs the same implementation through `beamHinges`, with one beam for a rig that has one. The single form adds no calculation of its own to that path.
-
-A refused stiffness is `null`, as an unknown inertia is, and leaves the damping `null`. So a caller can tell it from the limp limit of an infinite length. A hinge whose inertia or stiffness is zero does not swing and has a damping of zero.
+Physics owns the spring/damping equivalent of a tapered elastic beam; inputs are the caller's rig and beam.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. The damping law runs only for a positive stiffness and inertia. An invalid damping ratio is still reported otherwise. Uncarried masses are not read.
-- Physical response: Reviewed and applied. Three closed forms give the hinge and no simulation starts.
-- Coupling: Reviewed and not applicable. One hinge has one degree of freedom.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The result describes the rest pose.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and applied as in `hingeStiffness`, whose tip deflection the hinge keeps, and as in `subtreeTurningInertia` for admission of a tensor.
-- Total cost: Reviewed and applied. The bound is one stiffness, one index of the rig, one join for each carried link below the first and at most one damping. A caller that repeats this for many beams of one rig repeats the index, which `beamHinges` avoids.
+- Requested work: Reviewed and applied. The damping law runs only for positive stiffness and inertia; an invalid damping ratio is still reported even otherwise; uncarried masses are not read.
+- Animation separation: Reviewed and applied. Three closed-form laws produce the hinge; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and inapplicable. One hinge represents one degree of freedom with no coupling group.
+- Clearance pruning: Reviewed and inapplicable. No pair exists.
+- Continuous clearance: Reviewed and inapplicable. The result describes the rest beam.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs.
+- Approximation: Reviewed and applied as in `hingeStiffness` for tip deflection and `subtreeTurningInertia` for tensor admission; no additional fit is introduced.
+- Total cost: Reviewed and applied. One-beam preparation indexes the rig once, computes one stiffness, joins each carried link below the first root and computes at most one damping value; `beamHinges` shares an index across many beams.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The one-beam path in `prepareBeamHinges.ts` skips all cross-root storage. It passes the once-computed stiffness and inertia to damping. A different mass, axis or damping ratio takes effect immediately on the next call, including after undo.
+The one-beam path in `prepareBeamHinges` skips cross-root retention and passes the once-computed stiffness and inertia to damping. A changed mass, axis or ratio is read immediately on the next call, and no cache survives the call.
 
 - satisfied: true
 
@@ -159,29 +143,27 @@ The one-beam path in `prepareBeamHinges.ts` skips all cross-root storage. It pas
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns the hinges of all elastic beams of one rig. `src/internal/beam-mechanics/prepareBeamHinges.ts` gives one answer for each beam, in their order, each with its own findings, by the law of `beamHinge`. The rig, the beams and their ratios come from the caller. No answer depends on another beam.
+`beamHinges` forwards the caller's joints, links and beam list to `src/internal/beam-mechanics/prepareBeamHinges.ts#prepareBeamHinges`, returning one result per beam in declared order with its own findings. The rig is indexed once and beams share carried-mass admissions. Inputs are entirely the caller's and no branch names a subject.
 
-`packages/kinematics/src/internal/rig-making/modelSprings.ts` collects every joint that turns a declared beam, in joint order, and calls the operation once. It makes no call for a model without such a joint. Each answer returns to its own joint, and its errors and warnings name that joint. A joint whose stiffness is `null` keeps its declared motion and is left out of the loose set.
+Physics owns all elastic beam hinges of one rig; the operation produces hinge parameters, not an animation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: Reviewed and applied. An empty list returns before the rig is indexed. Links that no beam carries are not weighed.
-- Physical response: Reviewed and applied. The closed forms of `beamHinge` serve every beam and no simulation starts.
-- Coupling: Reviewed and applied. Beams share the masses that they carry, not an equation, so each hinge is a group of one.
-- Collision pruning: Reviewed and not applicable. No pair exists.
-- Continuous clearance: Reviewed and not applicable. The results describe the rest pose.
-- Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and not applied. No value is interpolated or fitted. A leaf-first composition rounds differently from a flat sum. To first order an entry gains about 22 roundings per link joined, or 11 ε of S, where S includes the translated mass times squared distances and the traces. Sharing preserves the child order of each composition and adds no rounding.
-- Total cost: Reviewed and applied. B beams in a tree with J joints and L links need one index of J joints and L links and at most L placements. B separate calls build B indexes and can require B(B−1)/2 joins for a chain of B links. For a graph with cycles or multiple parents, each distinct successful root and each refused request can require a separate walk. Each carried link has at most one mass admission across the batch, where previously every walk repeated it. Two roots reaching N common links now admit those N masses once instead of twice. The walk retains at most one admitted record per reached link and one successful aggregate per requested root. An individual projection and its findings remain specific to the requested axis.
+- Requested work: Reviewed and applied. An empty beam list returns before indexing the rig; links no beam carries are not weighed.
+- Animation separation: Reviewed and applied. The closed-form stiffness, inertia and damping laws serve every beam; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and applied. Beams share carried mass records but not equations, so there are B independent hinge results, each a group of one; no reaction couples two beams.
+- Clearance pruning: Reviewed and inapplicable. No candidate pair exists.
+- Continuous clearance: Reviewed and inapplicable. Results describe the rest rig.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs.
+- Approximation: Reviewed and applied. No value is interpolated or fitted; leaf-first composition accumulates bounded rounding, and shared child aggregates add no new rounding.
+- Total cost: Reviewed and applied. B beams in a rig with J joints and L links share one index of J joints and L links, at most L placements and one mass admission per reached link across the batch, instead of B separate indexes/walks; each successful aggregate is reused for the same root and failed walks share individual findings.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/beam-mechanics/prepareCarriedMass.ts` indexes the rig before the first beam. A subtree is shared with ancestors only when each link has at most one parent and the walk found no cycle. In a general graph, the first path in breadth-first joint order fixes the frame for each reachable link. The per-link admission depends only on that link. A successful aggregate can be reused for the same root, never as the child of a different walk. Failed walks share individual findings and reconstruct their ordered fault trees without retaining a separate tree per root.
-
-`packages/kinematics/src/internal/rig-making/modelRig.ts` calls `modelSprings` once per rig. Each invocation of `prepareBeamHinges` creates its own reader, with shared storage only for multiple beams. Edited or restored declarations therefore cannot observe the preceding rig's masses or findings.
+`src/internal/beam-mechanics/prepareCarriedMass.ts#prepareCarriedMass` indexes the rig once before the first beam. Subtree aggregates are shared only when each link has at most one parent and the walk found no cycle; in a general graph the first breadth-first path fixes each reachable link's frame, per-link admission depends only on that link, and failed walks share findings while reconstructing ordered fault trees. Each invocation owns its reader and mutates nothing global, so edits or undo cannot see a previous rig's state.
 
 - satisfied: true

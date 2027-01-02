@@ -1,4 +1,3 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -19,7 +18,7 @@ import type { prepareSpanIndex } from "./prepareSpanIndex";
 import { statementInterval } from "./statementInterval";
 
 /** Limits that are kept by what the curves of the span alone do not tell. */
-const BEYOND: ReadonlySet<string> = new Set(["support", "clearance"]);
+const BEYOND: ReadonlySet<string> = new Set(["clearance"]);
 
 /**
  * Gather what a span reads. Forces, changing ties and statements that read other
@@ -95,7 +94,7 @@ export function findSpanProblem(
   const bodies: readonly ISpanProblem.IBody[] = orderBodies().map(
     (body: number) => partsOf(body),
   );
-  return { span, statements, bodies, read: numbers, upright: weighs() };
+  return { span, statements, bodies, read: numbers, upright: false };
 
 
   function keptUnknowns(
@@ -174,25 +173,6 @@ export function findSpanProblem(
       free: open.has(first - 1),
       open: coordinates.filter((one: number): boolean => open.has(first + one)),
     };
-  }
-
-  /** The weight counts for a common mass, for a chain that hangs and for one that follows the way of its carrier. */
-  function weighs(): boolean {
-    if (AutoMovieGeometryVector3.length(staging.staging.gravity) === 0)
-      return false;
-    if (
-      statements.some((number: number): boolean => reads.statements[number]!.masses.length > 0)
-    )
-      return true;
-    return bodies.some(({ body, links }): boolean => {
-      const { rig } = staging.bodies[body]!;
-      return rig.ends.some(({ from, links: chain }, end: number): boolean => {
-        const { hangs, bend } = rig.rig.ends![end]!;
-        return (hangs === true || bend?.type === "travel") && links.includes(from) && chain.every((
-          link: number,
-        ): boolean => links.includes(link));
-      });
-    });
   }
 }
 

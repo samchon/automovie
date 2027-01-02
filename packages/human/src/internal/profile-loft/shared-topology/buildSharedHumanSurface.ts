@@ -53,6 +53,20 @@ const PAIRED_PARTS = [
 
 const REQUIRED_BASE_PARTS: readonly string[] = [...SINGLE_PARTS, ...PAIRED_PARTS];
 
+/**
+ * Additional HUMAN_SKIN_ASSEMBLY sub-feature sketches subsumed into the
+ * nasal and ear regions of the shared manifold.
+ */
+const ASSEMBLY_SUBPARTS: readonly string[] = [
+  "noseTip",
+  "noseRim",
+  "concha",
+  "earCanal",
+  "conchaBack",
+  "helix",
+  "helixGroove",
+];
+
 /** Stitch the skin directly from its section grids and bounded joining slabs. */
 export function buildSharedHumanSurface(
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
@@ -91,6 +105,11 @@ export function buildSharedHumanSurface(
   }
   const mirrorOwner = (owner: number): number => mirrorOwnerTable[owner] ?? owner;
 
+  for (const name of ASSEMBLY_SUBPARTS) {
+    if (sketches[name] !== undefined) used.add(name);
+    const rightName: string = `${name}.right`;
+    if (sketches[rightName] !== undefined) used.add(rightName);
+  }
   for (const name of Object.keys(sketches)) {
     if (!used.has(name)) {
       notes.push({
@@ -349,6 +368,9 @@ export function buildSharedHumanSurface(
 
   const weldedHeadNeck: number[] = reverseLoop(headNeckLoop);
   builder.stitchLoops(trunkNeckLoop, weldedHeadNeck);
+  builder.recordBoundary("neck", headNeckLoop);
+  builder.recordBoundary("shoulder", trunkHoles.get("shoulder.left")!);
+  builder.recordBoundary("shoulder.right", trunkHoles.get("shoulder.left")!.map((v) => builder.getMirror(v)));
   for (const v of trunkNeckLoop) seamVertices.add(v);
   for (const v of weldedHeadNeck) seamVertices.add(v);
 
@@ -444,6 +466,9 @@ export function buildSharedHumanSurface(
   const leftHipLoop: number[] = [];
   for (let c: number = 0; c <= 32; ++c) leftHipLoop.push(trunkPelvisLoop[c]!);
   for (const v of perinealBridge) leftHipLoop.push(v);
+  builder.recordPath("floor", [trunkPelvisLoop[TRUNK_COLS / 2]!, ...perinealBridge, trunkPelvisLoop[0]!]);
+  builder.recordBoundary("hip", leftHipLoop);
+  builder.recordBoundary("hip.right", leftHipLoop.map((v) => builder.getMirror(v)));
 
   for (const v of perinealBridge) {
     seamVertices.add(v);

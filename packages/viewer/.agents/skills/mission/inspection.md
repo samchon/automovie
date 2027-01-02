@@ -10,4 +10,6 @@ Follow [visual debugging](../../../../../.agents/skills/visual-debugging/SKILL.m
 
 During authorized playback checks, judge sound by ear.
 
+Watch the approach, hold and departure at playback speed. Scrub the cue to check target alignment and look for drift on a moving support. Report visible errors separately from clock errors.
+
 Report uninspected panels and drawings or unheard audio as unverified.

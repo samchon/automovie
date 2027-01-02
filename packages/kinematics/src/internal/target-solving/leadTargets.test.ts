@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieResolvedPieces, IAutoMovieStagingGoal } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -31,7 +31,6 @@ import { withTimed } from "../test/trial/withTimed";
 import { findTargets } from "./findTargets";
 import { leadTargets } from "./leadTargets";
 import { prepareTargetTimes } from "./prepareTargetTimes";
-import { weighTargets } from "./weighTargets";
 
 /** Seconds of the moments of a jump. */
 const LOW = 0.4;
@@ -59,19 +58,25 @@ describe("The attitude that a body states where its support ends", (): void => {
     });
 
   for (const jumping of JUMPING_BODIES)
-    test(`${jumping.name} gets every pose at the height to which its mass has moved it`, (): void => {
+    test(`${jumping.name} meets every laid root height geometrically without implicit mass shifting`, (): void => {
       const pitches: IPitches = jump(jumping);
-      assert.ok(pitches.heights.length > 0, "the preview must actually place a target");
-      for (const { second, posed, played } of pitches.heights)
+      assert.equal(pitches.masses, 0, "pure animator must not create implicit mass records");
+      const laidHeights = pitches.heights.filter((_, index) => pitches.lays[index]!.laid);
+      assert.ok(laidHeights.length > 0, "the targets must lay at least one root pose");
+      for (const { second, posed, played } of laidHeights)
         near(posed, played, TRIAL_SETTING.tolerance.distance, `${second} s ${JSON.stringify(pitches.heights)}`);
+      const low = pitches.heights.find(({ second }) => second === LOW);
+      assert.ok(low !== undefined, "missing crouch target");
+      near(low.played, jumping.height - 0.12, TRIAL_SETTING.tolerance.distance, JSON.stringify(pitches.heights));
     });
 
-  // The wish for an attitude opens the root and states no place, so the place stays that of the mass.
+  // The wish for an attitude opens the root and states no place, so the place stays on its authored trajectory without implicit mass shifting.
   for (const jumping of JUMPING_BODIES)
-    test(`${jumping.name} stays where its mass has moved it at a wish for its attitude alone`, (): void => {
+    test(`${jumping.name} keeps its authored height at a wish for its attitude alone without implicit mass shifting`, (): void => {
       const pitches: IPitches = jump(jumping, undefined, true);
-      const { posed } = pitches.heights.find(({ second }) => second === RISES)!;
-      near(posed, pitches.moved, TRIAL_SETTING.tolerance.distance, JSON.stringify(pitches));
+      assert.equal(pitches.masses, 0, "pure animator must not create implicit mass records");
+      const { posed, played } = pitches.heights.find(({ second }) => second === RISES)!;
+      near(posed, played, TRIAL_SETTING.tolerance.distance, JSON.stringify(pitches));
     });
 
   test("given targets cost no target discovery, while the discovering control exceeds that bound", (): void => {
@@ -157,10 +162,7 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
     assert.ok(step >= 0);
     const base: IMovement = { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] };
     const first: IMovement = acceptStaged(firstWay(timed, base, step));
-    // Where the mass alone would have the body on its way up, before any pose is solved.
-    let moved: readonly IAutoMovieResolvedPieces[] = first.pieces;
     const found = findTargets(timed, step);
-    acceptStaged(weighTargets(timed, first, step, found.map(({ second }) => second), (_, pieces) => { moved = pieces; }));
     const { timed: declared, movement, targets, plans } = leadTargets(timed, first, step, undefined, undefined, undefined, found);
     const conflicts: readonly unknown[] = told.slice();
     const settled = acceptStaged(settleStep(declared, movement, movement, step, targets, () => ({ next: null, rounds: [] })));
@@ -176,7 +178,7 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
       led: pitchIn(movement),
       settled: pitchIn(settled.movement),
       crouched: pitchIn(movement, LOW),
-      moved: rootIn({ pieces: moved }, RISES).position.y,
+      masses: settled.movement.masses.length,
       conflicts,
       heights: targets.map(({ second, knot }) => ({
         second, posed: knot.pose.bodies.find(({ body }) => body === 1)!.root.position.y, played: rootIn(settled.movement, second).position.y,
@@ -215,8 +217,8 @@ interface IPitches {
   /** The pitch at the crouch, degrees. */
   readonly crouched: number;
 
-  /** Metres of the root over the ground between the crouch and the takeoff, where its mass alone would have it. */
-  readonly moved: number;
+  /** Number of implicit mass records produced during settlement. */
+  readonly masses: number;
 
   /** What `leadTargets` names as a conflict. */
   readonly conflicts: readonly unknown[];

@@ -1,9 +1,8 @@
-import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
-
 import type { IFrame } from "./IFrame";
 import type { IInputEdge } from "./IInputEdge";
 import type { IRequest } from "./IRequest";
 import { cloneProjection } from "./cloneProjection";
+import { digestContent } from "./digestContent";
 import { digestMember } from "./digestMember";
 import { digestSelection } from "./digestSelection";
 import type { IField } from "./inputs/IField";
@@ -190,7 +189,7 @@ function valueEdge(
     type: "input", collection, id, path, mode: "value", root, inner, field: token,
     get digest(): string {
       if (digest === undefined) {
-        digest = field?.digest ?? AutoMovieGeometryPlainContentOperations.digestPlainContent(item);
+        digest = field?.digest ?? digestContent(item);
         field = undefined;
         item = undefined;
       }

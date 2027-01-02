@@ -10,7 +10,6 @@ import { standingAt } from "../../../internal/locomotion/standingAt";
 import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { ZERO } from "../../../internal/statement/ZERO";
-import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
@@ -104,7 +103,6 @@ export namespace AutoMovieMotionSeat {
     const descent = AutoMovieMotionPassage.course({
       ...start,
       ...(cut === undefined ? {} : { until: cut }),
-      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
         beat("lowers", seconds.lowers, {
           root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips },
@@ -153,7 +151,6 @@ export namespace AutoMovieMotionSeat {
       until: PASSAGE.at("sits"),
       ends: [first!, ...rest],
       lasts: null,
-      balanced: [],
       pose: UNSTATED,
     });
     return { ...descent, statements: [...descent.statements, footing] };
@@ -180,7 +177,6 @@ export namespace AutoMovieMotionSeat {
     });
     return AutoMovieMotionPassage.course({
       ...start,
-      balanced: [{ bodies: [bodyOf.id(body)], from: "gathers", to: null }],
       beats: [
         beat("gathers", seconds.gathers, {
           named: [

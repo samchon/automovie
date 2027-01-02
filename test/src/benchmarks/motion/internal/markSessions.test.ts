@@ -79,7 +79,10 @@ test("session accounting instruments the complete physical owner set before acce
   const inputFile = "packages/compiler/src/internal/records/ownInput.ts";
   const current = source(inputFile);
   const legacy = current.replace("function ownDeclaration(", "function oldDeclaration(")
-    .replace("plain ? ownDeclaration(item) : own(item)", "own(item)");
+    .replace(
+      /plain(?:\s*\|\|\s*\(!trial && store\.immutable\.has\(item\)\))?\s*\?\s*ownDeclaration\(item\)\s*:\s*own\(item\)/u,
+      "own(item)",
+    );
   for (const contents of [current, legacy]) {
     const marked = markSessions().instrument(inputFile, contents);
     for (const counter of ["listCopies", "listSlotBytes", "binaryCopies", "binaryBytes"])

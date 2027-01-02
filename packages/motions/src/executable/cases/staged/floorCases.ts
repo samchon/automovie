@@ -127,7 +127,7 @@ function getsUp(): IStagedCase {
       ...down.contacts, ...["upperBack", "headBack"].map((part) => down.on(part, "held")), down.on("lowerBack", "sat"), down.on("seat", "leans"),
       ...SIDES.flatMap((side) => [down.on(`${side}Heel`, "lifted"), down.on(`${side}ToePads`, null)]), ...up.contacts,
     ],
-    balanced: [...down.balanced, ...up.balanced], also: [rollWay.level("set/held"), bodySeen.moved("hips", "set/held", "set/stood", { least: limbs.leg(0.753) }, AXES.up), stands("set/stood")],
+    balanced: [...(down.balanced ?? []), ...(up.balanced ?? [])], also: [rollWay.level("set/held"), bodySeen.moved("hips", "set/held", "set/stood", { least: limbs.leg(0.753) }, AXES.up), stands("set/stood")],
   });
 }
 
@@ -196,7 +196,7 @@ function sits(name: string, pose: setCase.IPose, legs: readonly string[], shows:
       ]),
       ...up.contacts,
     ],
-    balanced: [...down.balanced, ...up.balanced],
+    balanced: [...(down.balanced ?? []), ...(up.balanced ?? [])],
     also: [bodySeen.leans("hips", "neck", AXES.up, ["set/placed", "set/kept"], { most: 30 }), ...shows("set/kept"), stands("set/stood")],
   });
 }

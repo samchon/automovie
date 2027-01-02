@@ -12,7 +12,6 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedSpan,
   IAutoMovieResolvedStaging,
-  IAutoMovieResolvedViolation,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieRigMass,
@@ -535,7 +534,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
     bodies: [
-      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(fixed === undefined ? {} : { fixed }), ...(rig.loose === undefined ? {} : { simulates: rig.loose.map(({ id }) => id) }) },
+      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(fixed === undefined ? {} : { fixed }) },
       ...(load === undefined ? [] : [{ id: "load", rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
     ],
     statements: [
@@ -587,132 +586,6 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
   return { ...checked, staging, look: { ...asked, checked } };
 }
 
-describe("Whether bodies stay on what bears them", (): void => {
-  const balance = ({ of }: { readonly of: IAutoMovieStagingOpponent }): boolean => of.type === "limit" && of.field === "support";
-  const fault = (stood: IStood): IAutoMovieResolvedViolation | undefined => {
-    const [found, ...others] = stand(stood).violations.filter(balance);
-    assert.equal(others.length, 0);
-    return found;
-  };
-
-  test("a mass that stays over the foot holds over all the time", (): void => {
-    // The common mass goes half as far as the arm.
-    const { violations, untested, spans, answers } = stand({ out: 0.15 });
-    assert.deepEqual([violations.length, untested.filter(balance).length, spans.length], [0, 0, 0]);
-    const [{ parts }] = answers.supports as [AutoMovieKinematicsBaseChecking.IAnswer];
-    assert.deepEqual([parts![0]!.start, parts!.at(-1)!.end], [0, 60]);
-  });
-
-  test("a mass beyond the edge is found from the second at which it passes it, with what is missing", (): void => {
-    const found: IAutoMovieResolvedViolation | undefined = fault({ out: 0.4 });
-    assert.ok(found !== undefined && found.statement === -1 && found.remains.unit === "m");
-    assert.deepEqual([...found.bodies], [1]);
-    // It passes the edge and the tolerance where the arm is 0.21 m out.
-    const passes: number = 30 - 60 * Math.sqrt(0.25 - 0.21 / 1.6);
-    assert.ok(found.interval.start <= passes + 0.01 && found.interval.start > passes - 1.5);
-    assert.ok(found.interval.end >= 60 - passes - 0.01 && found.interval.end < 60 - passes + 1.5);
-    assert.ok(Math.abs(found.worst - 30) < 6);
-    assert.ok(found.remains.value <= -0.099 && found.remains.value >= -0.106);
-  });
-
-  test("each cell of a fault tells how far the mass lies beyond the edge there", (): void => {
-    const own = missesOf(stand({ out: 0.4 })).filter(balance);
-    assertCells(own);
-    const [{ cells: { first, weights } }] = own as [IMiss];
-    for (const [index, weight] of weights.entries()) {
-      const [from, to]: readonly [number, number] = [(first + index) / 60, (first + index + 1) / 60];
-      const outside = (second: number): number => (0.8 / 60) * second * (1 - second / 60) - 0.1;
-      const most: number = from <= 30 && 30 <= to ? outside(30) : Math.max(outside(from), outside(to));
-      // Each part is found to one tolerance. At its ends the fault lies on the border of it.
-      if (most > 0.006) assert.ok(Math.abs(weight - most / 0.005) <= 1.3, `${weight} is not ${most / 0.005} in cell ${first + index}`);
-    }
-  });
-
-  test("every joint that shifts the mass may mend it, and the root that is borne may not", (): void => {
-    for (const arms of [1, 2]) {
-      const [span, ...others] = stand({ out: 0.4, rig: rack(arms) }).spans;
-      assert.ok(span !== undefined && others.length === 0);
-      assert.deepEqual(span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]]), [[1, false, Array.from({ length: arms }, (_, index) => index)]]);
-    }
-  });
-
-  test("what is carried counts with its weight", (): void => {
-    assert.equal(fault({ out: 0.15, load: 1 }), undefined);
-    // 30 of 40 kilograms are 0.15 m out.
-    const found: IAutoMovieResolvedViolation | undefined = fault({ out: 0.15, load: 20 });
-    assert.deepEqual([...found!.bodies], [1, 2]);
-    assert.ok(found!.remains.value <= -0.0115 && found!.remains.value >= -0.018);
-  });
-
-  test("a flight has no balance", (): void => {
-    const { violations, untested, answers } = stand({ out: 0.4, leaves: "s6" });
-    assert.deepEqual([violations.filter(balance).length, untested.filter(balance).length], [0, 0]);
-    assert.equal(Math.max(...answers.supports.flatMap(({ parts = [] }) => parts).map(({ end }) => end)), 6);
-  });
-
-  test("an unknown mass and an unknown push leave it untested", (): void => {
-    const unknown = stand({ out: 0.4, rig: rack(1, null) });
-    assert.equal(unknown.violations.filter(balance).length, 0);
-    assert.ok(unknown.untested.filter(balance).length > 0);
-
-    const pushed = stand({
-      out: 0.15,
-      statements: [{
-        type: "influence", id: "pushes", when: { type: "interval", from: instant("s40"), to: instant("s50") },
-        law: { type: "force", at: frameOf("rack", "hand"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
-      }],
-    });
-    assert.deepEqual(pushed.untested.filter(balance).map(({ interval }) => interval), [{ start: 40, end: 50 }]);
-    const read = pushed.answers.supports.flatMap(({ parts = [] }) => parts);
-    assert.ok(read.length > 0 && read.every(({ start, end }) => end <= 40 || start >= 50));
-  });
-
-  test("a force that is given counts, and another one asks for another look", (): void => {
-    const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "pushes", when: { type: "interval", from: instant("s40"), to: instant("s50") },
-      law: { type: "force", at: frameOf("rack", "hand"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
-    };
-    // The place that is pressed goes aside by the moment over the weight of 20 kilograms: 0.051 m and 0.204 m of 0.1 m.
-    const look = (push: number, last: ILast | null = null): IStand => stand({ out: 0, statements: [pushes], push, last });
-    const [weak, strong] = [look(10), look(40)];
-    assert.deepEqual([weak.violations.filter(balance).length, weak.untested.filter(balance).length], [0, 0]);
-    const [found, ...others] = strong.violations.filter(balance);
-    assert.ok(found !== undefined && others.length === 0 && strong.untested.filter(balance).length === 0);
-    assert.deepEqual(found.interval, { start: 40, end: 50 });
-    assert.ok(Math.abs(found.remains.value - (0.1 - 40 / (20 * 9.81))) <= 0.005);
-    assert.deepEqual(look(40, weak.look).look.checked, strong.look.checked);
-    assert.deepEqual(look(10, strong.look).look.checked, weak.look.checked);
-    assert.equal(look(10, { ...weak.look, checked: strong.look.checked }).violations.filter(balance).length, 1);
-  });
-
-  test("a force on one body leaves the other ones that are borne with it untested where they are pushed", (): void => {
-    const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "pushes", when: { type: "interval", from: instant("s40"), to: instant("s50") },
-      law: { type: "force", at: frameOf("load", "side"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
-    };
-    // The entry is that of the rack. The influence is on what it carries.
-    const other = stand({ out: 0, load: 1, statements: [pushes], push: 10 });
-    assert.deepEqual(other.untested.filter(balance).map(({ interval }) => interval), [{ start: 40, end: 50 }]);
-  });
-
-  test("what a simulation holds adds no weight of its own and is not asked for its balance", (): void => {
-    // The box would turn the rack over. A simulation holds it, and its pull comes as a force or not at all.
-    assert.notEqual(fault({ out: 0.15, load: 20 }), undefined);
-    assert.equal(fault({ out: 0.15, load: 20, loose: { bodies: [2], relations: ["carries"] } }), undefined);
-    // The mass of a rack that moves by itself lies beyond its edge, and that is the business of the simulation.
-    const { violations, untested, answers } = stand({ out: 0.4, loose: { bodies: [1], relations: ["stands"] } });
-    assert.deepEqual([violations.filter(balance).length, untested.filter(balance).length, answers.supports.length], [0, 0, 0]);
-  });
-
-  test("a mass that moves otherwise is looked at again, and one that does not keeps its answer", (): void => {
-    const [still, falls] = [stand({ out: 0.15, load: 1 }), stand({ out: 0.4, load: 1 })];
-    assert.deepEqual([still.violations.filter(balance).length, falls.violations.filter(balance).length], [0, 1]);
-    assert.deepEqual(stand({ out: 0.4, load: 1, last: still.look }).look.checked, falls.look.checked);
-    assert.deepEqual(stand({ out: 0.15, load: 1, last: falls.look }).look.checked, still.look.checked);
-    assert.equal(fault({ out: 0.4, load: 1, last: { ...falls.look, checked: still.look.checked } }), undefined);
-  });
-});
-
 describe("Where a speed changes at once", (): void => {
   const jumps = (stood: Omit<IStood, "out">): readonly IMiss[] =>
     missesOf(stand({ out: 0, ...stood })).filter(({ of }) => of.type === "limit" && of.field === "jump");
@@ -744,10 +617,10 @@ describe("Where a speed changes at once", (): void => {
     assert.equal(jumps({ load: 1, kink, last: struck.look }).length, 1);
   });
 
-  test("a joint that moves by its own law may change its speed at once", (): void => {
+  test("loose joint declarations do not bypass speed-jump checking", (): void => {
     const rig: IAutoMovieRig = { ...rack(2), loose: [{ type: "joints", id: "hangs", joints: ["slide-0"] }] };
     assert.equal(jumps({ rig: rack(2), kink: { second: 25, speed: 0.02 } }).length, 1);
-    assert.equal(jumps({ rig, kink: { second: 25, speed: 0.02 } }).length, 0);
+    assert.equal(jumps({ rig, kink: { second: 25, speed: 0.02 } }).length, 1);
   });
 
   test("what meets or parts at that second explains it, also through what a body carries", (): void => {

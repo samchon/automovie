@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`turned` delegates once to `src/internal/primitives/finish/declareFinishTurned.ts#declareFinishTurned`. The helper imports only the public Finish namespace type and maps the authored meridian points, arcs, optional rise/flare, axis and derived perpendicular unit into one Interface `finish` body without evaluating values. Geometry's finish/drawing forms evaluate the meridian shares and produce the surface, while the compiler reports invalid finish inputs.
+`AutoMovieArchetypeFinish.turned` delegates its declaration through `src/internal/primitives/finish/declareFinishTurned.ts#declareFinishTurned` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,7 +10,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`ring` calls only `src/internal/primitives/finish/declareFinishRing.ts#declareFinishRing`. It constructs the closed section profile and Interface turned body in shares, using `AutoMovieArchetypeMeasure` symbolic sum/difference/product nodes for bore/wall mapping and closing the section by repeating its first point. No numeric evaluation, bore fitting or ring tessellation occurs in the helper; Geometry evaluates the finished surface.
+`AutoMovieArchetypeFinish.ring` delegates its declaration through `src/internal/primitives/finish/declareFinishRing.ts#declareFinishRing` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -18,7 +18,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`eased` delegates once to `src/internal/primitives/finish/declareFinishEased.ts#declareFinishEased`, mapping edge, optional corner and axis into an Interface `block` finish with symbolic `Measure.product` doubling of whole-side shares. It rounds no corners and checks no sizes; Geometry owns edge rounding and bounds.
+`AutoMovieArchetypeFinish.eased` delegates its declaration through `src/internal/primitives/finish/declareFinishEased.ts#declareFinishEased` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -26,7 +26,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`edged` calls only `src/internal/primitives/finish/declareFinishEdged.ts#declareFinishEdged`, translating authored station shares and inset/corner shares into Interface `drawn` rectangle sections and start scales with symbolic `Measure` difference/product nodes. It does not compute insets, fit stations or validate ordering; Geometry evaluates and builds the shape.
+`AutoMovieArchetypeFinish.edged` delegates its declaration through `src/internal/primitives/finish/declareFinishEdged.ts#declareFinishEdged` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`cut` delegates once to `src/internal/primitives/finish/declareFinishCut.ts#declareFinishCut`, mapping stations and optional round into the Interface `edge` finish with symbolic `Measure.product` shares and omitting the optional round only when absent. It performs no edge working or boundary validation; Geometry owns the cut surface and findings.
+`AutoMovieArchetypeFinish.cut` delegates its declaration through `src/internal/primitives/finish/declareFinishCut.ts#declareFinishCut` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -42,7 +42,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`plate` calls only `src/internal/primitives/finish/declareFinishPlate.ts#declareFinishPlate`. It maps authored outline and hole definitions to Interface polygon or supplied section values, attaches the first section and station scale values without evaluating points, and forwards stations unchanged. Geometry owns outline triangulation, thin plate construction and vendored errors; no local geometry or repair occurs here.
+`AutoMovieArchetypeFinish.plate` delegates its declaration through `src/internal/primitives/finish/declareFinishPlate.ts#declareFinishPlate` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -50,6 +50,6 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`ribbed` delegates once to `src/internal/primitives/finish/declareFinishRibbed.ts#declareFinishRibbed`. It maps the authored rib count, pitch and stations into Interface `ribs` sections with symbolic `Measure` interpolation of body/rib heights, chooses the stated axis or Y default and marks the bore open about Y. It evaluates no profile, rib direction or tessellation; Geometry owns ribs, bore handling and geometry.
+`AutoMovieArchetypeFinish.ribbed` delegates its declaration through `src/internal/primitives/finish/declareFinishRibbed.ts#declareFinishRibbed` and the traced closure composes public declarations `AutoMovieArchetypeMeasure`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true

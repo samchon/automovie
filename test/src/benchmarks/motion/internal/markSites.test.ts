@@ -20,7 +20,7 @@ test("walking counts isolate searches, probes and repeated owner scans from samp
   const audit = await markWorkload("walk-audit", [], false);
   assert(audit);
   const paths = [
-    movement + "pose-solve/solvePose.ts", movement + "mass-movement/prepareReserveReader.ts",
+    movement + "pose-solve/solvePose.ts",
     movement + "clearance-measuring/measureClearances.ts", "packages/compiler/src/internal/records/inspectOpaque.ts",
   ];
   for (const file of paths) {

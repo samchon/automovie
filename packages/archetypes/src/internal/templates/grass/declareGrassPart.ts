@@ -67,7 +67,7 @@ export function declareGrassPart(
     matter: { material, color: colors.blade, weight: { type: "allocated" } },
   });
   for (let i = 0; i < validBlades; ++i) {
-    const angle = (360 / validBlades) * i;
+    const angle = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.ratio(360, validBlades), i]);
     const x = AutoMovieArchetypeMeasure.product([crownHalf, AutoMovieArchetypeMeasure.cos(angle)]);
     const z = AutoMovieArchetypeMeasure.product([crownHalf, AutoMovieArchetypeMeasure.sin(angle)]);
     const id = `blade${i}`;
@@ -98,7 +98,10 @@ export function declareGrassPart(
     ],
   });
   for (let i = 0; i < validCulms; ++i) {
-    const angle = form.culmBearing + (360 / validCulms) * i;
+    const angle = AutoMovieArchetypeMeasure.sum([
+      form.culmBearing,
+      AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.ratio(360, validCulms), i]),
+    ]);
     const x = AutoMovieArchetypeMeasure.product([crownHalf, AutoMovieArchetypeMeasure.cos(angle)]);
     const z = AutoMovieArchetypeMeasure.product([crownHalf, AutoMovieArchetypeMeasure.sin(angle)]);
     const id = `culm${i}`;

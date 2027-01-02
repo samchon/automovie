@@ -1422,3 +1422,77 @@ test("observed coverage retries a refused preparation and reuses only the neutra
   assert.deepEqual(read(wearer.positions, [draw]), expected);
   assert.equal(operations, warm);
 });
+
+test("bindDressingFit prunes separated wearer body from sewn self-clearance and restores it when rounding brings the draw within margin", (): void => {
+  const eps29: number = AutoMovieGeometryMath.pow(2, -29);
+  const margin: number = 0.0625;
+  const fabric = {
+    id: "sheet", density: 1, thickness: 0.002, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5,
+  };
+  const declaration: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
+    id: "panel", garment: { type: "reference", target: "garment", id: "cut" }, color: "#ff0000",
+    fabric, at: { x: 0, y: 0, z: 0.25 }, clearance: margin, stretch: 0,
+  };
+  const cut: IAutoMovieGarmentCut = {
+    name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+    density: 1, holds: [{ opening: "rim" }], sites: [], folds: [], overlays: [],
+    placements: { panel: { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } } },
+    topology: {
+      flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+      panels: ["panel", "panel", "panel"], particles: [0, 1, 2], indices: [0, 1, 2],
+      masses: [1 / 6, 1 / 6, 1 / 6], seams: [], rims: [],
+    },
+  };
+  const seenWearerIndices: number[] = [];
+  const spySolver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareClearance(props) {
+      seenWearerIndices.push(props.support.wearer.indices.length);
+      return AutoMoviePhysicsGarment.prepareClearance(props);
+    },
+  };
+  // 1. Separated sewn layer at z = 0.25 (> margin = 0.0625): wearer body is pruned (0 indices).
+  const farPlaced: IAutoMovieModelProducts.ILayer = {
+    id: declaration.id, origin: { x: 0, y: 0, z: 0.25 }, support: declaration, stance: [], cut,
+    surface: {
+      domain: declaration.id, step: 0, bounds: null,
+      mesh: { positions: [0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25], indices: [0, 1, 2], normals: null, uvs: null, skin: null },
+    },
+  };
+  const farFit = bindDressingFit(wearer, [declaration], [farPlaced], undefined, undefined, undefined, spySolver);
+  assert.ok(farFit.success);
+  const draw = new Float32Array(9);
+  assert.ok(farFit.value.update(wearer.positions, [draw]).success);
+  assert.deepEqual(seenWearerIndices, [0]);
+
+  // 2. Physical layer at z = 0.0625 + 2^-29 is separated from body at z = 0,
+  //    but Float32 rounds z down to 0.0625 (<= margin), so the drawn pass MUST
+  //    prepare clearance WITH the wearer body instead of reusing the wearer-less check.
+  seenWearerIndices.length = 0;
+  const nearZ: number = margin + eps29;
+  assert.equal(Math.fround(nearZ), margin);
+  const edgePlaced: IAutoMovieModelProducts.ILayer = {
+    ...farPlaced,
+    origin: { x: 0, y: 0, z: nearZ },
+    surface: {
+      domain: declaration.id, step: 0, bounds: null,
+      mesh: { positions: [0, 0, nearZ, 1, 0, nearZ, 0, 1, nearZ], indices: [0, 1, 2], normals: null, uvs: null, skin: null },
+    },
+  };
+  const edgeFit = bindDressingFit(wearer, [declaration], [edgePlaced], undefined, undefined, undefined, spySolver);
+  assert.ok(edgeFit.success);
+  edgeFit.value.update(wearer.positions, [draw]);
+  assert.deepEqual(seenWearerIndices, [0, 3]);
+});
+
+test("coverage reuses one empty hierarchy across repeated reads of an empty panel", (): void => {
+  const emptyLayer: IAutoMovieGarmentStretchFit.ILayer = {
+    ...layer, indices: [], positions: new Float64Array(0),
+  };
+  const read = prepareDressingCoverage(wearer, [emptyLayer], coverage);
+  const first = read(wearer.positions, [new Float32Array(0)]);
+  const second = read(wearer.positions, [new Float32Array(0)]);
+  assert.equal(first.success, false);
+  assert.equal(first.regions[0]!.uncovered, 0.5);
+  assert.deepEqual(second, first);
+});

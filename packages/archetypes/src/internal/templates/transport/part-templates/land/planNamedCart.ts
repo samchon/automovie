@@ -50,7 +50,18 @@ export function planNamedCart(params: AutoMovieArchetypeCart.INamedPartParams, p
   const model: AutoMovieArchetypeCart.Model | "specimen" | undefined = "model" in params ? params.model : undefined;
   const catalogue: Readonly<ICartModels> = CART_MODELS;
   const rows: Rows = measured(kind, (catalogue.figures[kind] ?? {}) as Rows);
-  const selected = model ?? REFERENCE_MODEL[kind];
+  const multiUseHorse = CART_MODELS.ranges.multiUse.withersHeight;
+  const horseHeight =
+    params.kind === "cart" && params.animal !== undefined
+      ? readCartAnimal(params.animal, "harness").withersHeight
+      : undefined;
+  const fitsMultiUse: boolean =
+    params.kind === "cart" &&
+    params.clearance === undefined &&
+    (typeof horseHeight !== "number" ||
+      (horseHeight >= multiUseHorse.minimum && horseHeight <= multiUseHorse.maximum));
+  const selected =
+    model ?? (kind === "cart" ? (fitsMultiUse ? "multiUse" : "dennettGig") : REFERENCE_MODEL[kind]);
   const listed: ICartFigures = selected === "specimen" || selected === undefined ? {} : rows[selected] ?? {};
   const { clearance, ...bands } = middled<AutoMovieArchetypeCart.Dimension>(CART_BANDS[kind]);
   const multiUse = kind === "cart" && selected === "multiUse";
@@ -63,11 +74,11 @@ export function planNamedCart(params: AutoMovieArchetypeCart.INamedPartParams, p
   return {
     outfits,
     sizes: reference,
-    ...(model === undefined && shaft === undefined ? {} : {
+    ...(selected === undefined && shaft === undefined ? {} : {
       choices: {
-        ...(model === undefined ? {} : {
+        ...(selected === undefined ? {} : {
           model: {
-            value: model,
+            value: selected,
             options: Object.fromEntries([...Object.keys(rows), "specimen"].map((key) => [key, {}])),
           },
         }),
@@ -120,7 +131,7 @@ function build(
       const shafts: Rows | undefined =
         multiUse ? CART_MODELS.shafts.multiUse : undefined;
       const read: ICartFigures =
-        shafts === undefined || (params.shaft === undefined && params.clearance !== undefined)
+        shafts === undefined || (params.model === undefined && params.shaft === undefined && params.clearance !== undefined)
           ? {}
           : shafts[params.shaft ?? "in89"] ?? {};
       const given: boolean = params.shaftLength !== undefined || read.shaftLength !== undefined;

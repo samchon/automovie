@@ -1,118 +1,47 @@
-import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
-  IAutoMovieGarmentTopology,
   IAutoMovieModelProducts,
-  IAutoMovieRigLooseSheet,
-  IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import {
-  AutoMoviePhysicsGarmentSheet,
-  AutoMoviePhysicsLinkInertia,
-} from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
-import type { IRigFinding } from "./IRigFinding";
-import { clothMaterials } from "./clothMaterials";
-import { garmentSites } from "./garmentSites";
-import { garmentSolids } from "./garmentSolids";
-import { looseId } from "./looseId";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
-import { rigLosses } from "./rigLosses";
-import { sewnPoints } from "./sewnPoints";
 
 /**
- * Make the rig of a dressing: one loose sheet for each layer, where it lies on the neutral
- * wearer.
+ * Reject excluded cloth-physics dressing rig preparation in Kinematics.
  *
- * Nothing holds the sheets, and the one link has no matter. A staging puts the wearer into
- * them. A layer lies over all layers inside of it. A site of a garment follows the points
- * that carry it and is called `<layer>/<site>`. A solid of a garment lies on the points of its
- * site. A layer that is not sewn has no mass and is left out with an error.
- *
- * @param layers The fitted layers, the innermost first.
+ * Returns a pure kinematic root rig with `mass: null` and zero physical sheet or inertia
+ * computations, reporting an explicit finding whenever cloth layers are supplied.
  */
 export function dressingRig(
   id: string,
   layers: readonly IAutoMovieModelProducts.ILayer[],
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
-  const errors: IRigFinding[] = [];
-  const losses: [name: string, reason: string][] = [];
-  const taken = new Set([ROOT]);
-  const inner: string[] = [];
-  const loose: IAutoMovieRigLooseSheet[] = [];
-  const sites: IAutoMovieRigSite[] = [];
-  for (const [index, layer] of layers.entries()) {
-    const topology: IAutoMovieGarmentTopology | null = layer.cut.topology;
-    if (topology === null) {
-      errors.push(rigFinding({
-        kind: "missing",
-        segments: ["layers", index, "garment"],
-        value: layer.id,
-        expected: "A garment that is sewn",
-        reason: `The garment of "${layer.id}" states no density, so its pieces are not sewn and have no mass. The rig does without them.`,
-        fix: "State the density of the garment.",
-      }));
-      continue;
-    }
-    const shut: readonly string[] = layer.support.fastened ?? [];
-    if (shut.length > 0)
-      losses.push([layer.id, "A closure that is shut stays shut throughout the staging."]);
-    const ties: number[] = [];
-    const points: readonly number[] = sewnPoints(topology, shut, {
-      cut: layer.cut,
-      ties,
-    });
-    let name = looseId(layer.id, taken);
-    while (taken.has(name)) name = looseId(name, taken);
-    taken.add(name);
-    const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
-      layer.cut,
-      topology,
-      layer.support.fabric,
-      layer.surface.mesh.positions,
-      name,
-      points,
-      inner.slice(),
-    );
-    inner.push(sheet.id);
-    const drawn: readonly IAutoMovieGarmentTopology.ISite[] = topology.sites ??
-      [];
-    const placed: readonly IAutoMovieRigSite[] = garmentSites(
-      layer.id,
-      drawn,
-      sheet,
-      points,
-      shut,
-    );
-    if (placed.length < drawn.length)
-      losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
-    const solids = garmentSolids(layer.id, layer.cut.solids ?? [], placed);
-    loose.push({
-      ...sheet,
-      ...(ties.length && { ties: Uint32Array.from(ties) }),
-      parts: [AutoMovieGeometryGarment.namePart(layer.id)],
-      ...(solids.carries.length > 0 && { carries: solids.carries }),
-    });
-    sites.push(...solids.sites);
-  }
   const rig: IMadeRig = {
     type: "rig",
     id,
     links: [
       {
         id: ROOT,
-        mass: AutoMoviePhysicsLinkInertia.combine({ parts: [] }),
+        mass: null,
         solids: [],
       },
     ],
-    sites,
-    materials: clothMaterials(loose),
-    ...(loose.length === 0 ? {} : { loose }),
+    sites: [],
+    materials: [],
   };
-  return rigAnswer(rig, errors, rigLosses(losses));
+  const errors = layers.map((layer, index) =>
+    rigFinding({
+      kind: "unsupported",
+      segments: ["layers", index, "garment"],
+      value: layer.id,
+      expected: "A pure kinematic rig without cloth-physics sheet preparation",
+      reason: `Physical cloth-sheet and inertia rig preparation for dressing layer "${layer.id}" is excluded from Kinematics.`,
+      fix: "Author garment deformation as a pure kinematic rig or move physical cloth preparation outside Kinematics.",
+    }),
+  );
+  return rigAnswer(rig, errors, []);
 }
 
-/** The link in whose frame the cloths rest. */
+/** The link in whose frame the rig rests. */
 const ROOT: string = "root";

@@ -463,7 +463,7 @@ export function growHumanHairDesign(
       // A gathered lock is laid on until its tie, however short it was asked for.
       const span: number = Math.max(1e-4, lead.tie === -1 ? reach : TIED);
       const { path, held, side: down }: ReturnType<typeof layHumanHairLock> = layHumanHairLock(
-        lead,
+        design.hem !== null && lead.tie === -1 && lead.turn !== 0 ? { ...lead, turn: 0 } : lead,
         start,
         normal,
         span,
@@ -796,8 +796,10 @@ export function growHumanHairDesign(
           skin,
         );
       }
-      if (design.hem !== null && tail === null && !under)
+      if (design.hem !== null && tail === null && !under) {
         trimHumanHair(path, levelHumanHairHem(design.hem, head.height, length, at[0]!, at[2]!) + 0.003 * Math.abs(drawHumanHairNormal(random!)));
+        if (lead.turn !== 0) turnVisibleEnd(path, lead.turn);
+      }
       const margin: number = rope === null ? 0.0022 + 0.0008 * layer : 0.0012;
       const thick: number = Math.min(
         free ? radius : radius / (1 - (rope === null ? COAT : ROOTS)),
@@ -1383,6 +1385,41 @@ const THIN_HAIR: number = 0.5;
 
 /** ESTIMATE: farthest swing of a lock aside, metres. More of it lays neighbouring strips across each other. */
 const SWING: number = 0.002;
+
+/** Turn the visible last third of a level-cut hair about the level tangent round the head. */
+function turnVisibleEnd(path: Float64Array, turn: number): void {
+  const last: number = path.length / 3 - 1;
+  const bent: number = Math.max(1, Math.round(last / 3));
+  const start: number = Math.max(1, last - bent + 1);
+  const count: number = last - start + 1;
+  // Save original chord vectors from `start - 1` onward before updating positions in place.
+  const chords: Float64Array = new Float64Array(3 * count);
+  for (let i: number = 0; i < count; ++i) {
+    const k: number = start + i;
+    chords[3 * i] = path[3 * k]! - path[3 * k - 3]!;
+    chords[3 * i + 1] = path[3 * k + 1]! - path[3 * k - 2]!;
+    chords[3 * i + 2] = path[3 * k + 2]! - path[3 * k - 1]!;
+  }
+  for (let i: number = 0; i < count; ++i) {
+    const k: number = start + i;
+    const px: number = path[3 * k - 3]!;
+    const py: number = path[3 * k - 2]!;
+    const pz: number = path[3 * k - 1]!;
+    const away: number = Math.max(1e-6, AutoMovieGeometryMath.hypot(px, pz));
+    const ax: number = pz / away;
+    const az: number = -px / away;
+    const angle: number = turn * (i + 1) / count;
+    const c: number = AutoMovieGeometryMath.cos(angle);
+    const s: number = AutoMovieGeometryMath.sin(angle);
+    const hx: number = chords[3 * i]!;
+    const hy: number = chords[3 * i + 1]!;
+    const hz: number = chords[3 * i + 2]!;
+    const dot: number = (1 - c) * (ax * hx + az * hz);
+    path[3 * k] = px + (c * hx - s * az * hy + dot * ax);
+    path[3 * k + 1] = py + (c * hy + s * (az * hx - ax * hz));
+    path[3 * k + 2] = pz + (c * hz + s * ax * hy + dot * az);
+  }
+}
 
 /** ESTIMATE: spread of the waves of neighbouring locks, radians, a twelfth of a turn to either side. */
 const AGREED: number = 0.5;

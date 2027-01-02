@@ -78,6 +78,7 @@ test("container composes lid, handle, contents, pour and fracture", () => {
       publish: { controls: { pour: "pouring" } },
     },
     fracture: 12,
+    fragments: [{ id: "shards", uses: ["body"], sites: [] }],
   });
   assert.deepEqual(part.joins.contents, {
     type: "fixed",

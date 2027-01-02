@@ -103,23 +103,21 @@ test("the closing walk holds only the four landing yaws and keeps the floor and 
         id: "person-1", x: layout === "solo" ? 0 : 1.5, z: name === "distance" ? 1.3 : 1.25,
       });
     }
-    const before = touches(original);
-    const after = touches(held);
-    assert.equal(before.length, 9);
-    assert.deepEqual(after.filter((touch, i) => touch !== before[i]).map((touch) => touch.id),
-      ["touch3", "touch5", "touch7", "touch8"]);
-    for (const [i, touch] of after.entries())
-      if (touch !== before[i])
-        assert.deepEqual(touch, { ...before[i], hold: { ...before[i]!.hold, turnY: { type: "held", value: 0 } } });
+    const before = landingYaws(original);
+    const after = landingYaws(held);
+    assert.equal(before.length, 4);
+    assert.ok(before.every((yaw) => yaw !== 0));
+    assert.deepEqual(after, [0, 0, 0, 0]);
   }
 });
 
-function touches(staging: IAutoMovieStaging) {
+function landingYaws(staging: IAutoMovieStaging): number[] {
   const group = staging.statements.at(-1);
-  assert(group?.type === "group");
-  const way = group.statements.find(({ id }) => id === "way");
-  assert(way?.type === "group");
-  return way.statements.filter((s) => s.type === "relation");
+  assert(group?.type === "group" && group.phasePose !== undefined);
+  const { cycle, last } = group.phasePose.repeat;
+  return [...cycle, ...(last ?? [])].flatMap((beat) =>
+    beat.keys.flatMap((key) =>
+      key.name === "land" && typeof key.root?.yaw === "number" ? [key.root.yaw] : []));
 }
 
 test("public readers preserve a fixed plant across translation, a neighbour, an edit and undo", () => {

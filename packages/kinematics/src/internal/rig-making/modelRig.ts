@@ -1,12 +1,9 @@
 import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigLink,
-  IAutoMovieRigLoose,
-  IAutoMovieRigLooseCord,
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMoviePhysicsFluidDrag } from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
@@ -17,96 +14,49 @@ import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
 import { layHomes } from "./layHomes";
 import { layStated } from "./layStated";
-import { limpHolds } from "./limpHolds";
 import { linkParts } from "./linkParts";
-import { modelCords } from "./modelCords";
-import { modelLeaves } from "./modelLeaves";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
 import { modelMaterials } from "./modelMaterials";
-import { modelSheets } from "./modelSheets";
 import { modelSites } from "./modelSites";
-import { modelSprings } from "./modelSprings";
 import { modelStrengths } from "./modelStrengths";
 import { modelWheels } from "./modelWheels";
 import { ownSurface } from "./ownSurface";
-import { partCords } from "./partCords";
 import { placeEnds } from "./placeEnds";
 import { rigAnswer } from "./rigAnswer";
 import { siteId } from "./siteId";
 import { siteNames } from "./siteNames";
-import { withoutParts } from "./withoutParts";
 
 /**
- * Make the rig of a model from its products.
+ * Make the pure kinematic rig of a model from its geometric products.
  *
- * Each part of the rig is made although another one failed. One answer holds the best rig
- * and every fault of the declaration.
+ * Assembles links (with `mass: null`), joints, solids, sites, rolling bands, materials,
+ * symmetries, and stated rig extensions without computing mass, inertia, fluid drag,
+ * cord/sheet mechanics, or elastic beam springs.
  */
 export function modelRig(
   products: IModelSource,
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
-  const whole: IModelSource = ownSurface(products);
+  const source: IModelSource = ownSurface(products);
   const model = AutoMovieGeometryRigReadingOperations.modelTree(
-    whole,
-    coupledJoints(whole),
+    source,
+    coupledJoints(source),
   );
   const tree: IModelTree = {
     ...model,
-    sitesByName: siteNames(model.frames.keys(), whole.affordances.map(({ id }) => id)),
+    sitesByName: siteNames(model.frames.keys(), source.affordances.map(({ id }) => id)),
   };
   const report: IRigFinding[] = [];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
-    whole,
-    tree,
-    report,
-  );
-  const taken: Set<string> = new Set(tree.frames.keys());
-  for (let i: number = 0; i < contacts.length; ++i) taken.add(contacts[i]!.id);
-  const statedSites = whole.statedRig?.sites;
-  if (statedSites !== undefined) {
-    for (let i: number = 0; i < statedSites.length; ++i) taken.add(statedSites[i]!.id);
-  }
-  const riding: ReadonlyMap<string, readonly string[]> = linkParts(whole, tree);
-  const sheets = modelSheets(whole, tree, riding, contacts, taken, report);
-  const ropes = partCords(whole, tree, sheets.sites, taken, report);
-  const limp: ReadonlySet<string> = new Set([...sheets.parts, ...ropes.parts]);
-  const cords: readonly IAutoMovieRigLooseCord[] = modelCords(
-    whole,
-    tree,
-    riding,
-    ropes.sites,
-    limp,
-    taken,
-    report,
-  );
-  // From here on a link has only the parts that are rigid with it.
-  const source: IModelSource = withoutParts(whole, tree, limp);
-  const bare: readonly IAutoMovieRigLink[] = modelLeaves(
     source,
     tree,
-    AutoMoviePhysicsFluidDrag.normalizeLinks({
-      drag: source.drag,
-      report: (finding) => report.push(finding),
-      links: modelLinks(
-        source,
-        tree,
-        source === whole ? riding : linkParts(source, tree),
-      ),
-      frames: tree.frames,
-    }),
     report,
   );
-  report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
+  const riding: ReadonlyMap<string, readonly string[]> = linkParts(source, tree);
+  const bare: readonly IAutoMovieRigLink[] = modelLinks(source, tree, riding);
+  report.push(...modelLosses(source, bare));
   const wheels = modelWheels(source, tree, bare, report);
-  const springs = modelSprings(source, tree, bare, report);
-  const sites: readonly IAutoMovieRigSite[] = [...ropes.sites, ...wheels.sites];
-  const loose: readonly IAutoMovieRigLoose[] = [
-    ...springs.loose,
-    ...sheets.loose,
-    ...ropes.loose,
-    ...cords,
-  ];
+  const sites: readonly IAutoMovieRigSite[] = [...contacts, ...wheels.sites];
   const rig = AutoMovieGeometryRigReadingOperations.chartSymmetries(
     source,
     layStated(
@@ -114,12 +64,11 @@ export function modelRig(
         type: "rig",
         id: source.id,
         links: wheels.links,
-        joints: layHomes(modelStrengths(source, springs.joints, report), source.homes),
+        joints: layHomes(modelStrengths(source, tree.joints, report), source.homes),
         couplings: [],
         sites,
         ends: [],
-        materials: modelMaterials(source, wheels.links, loose, sites, report),
-        ...(loose.length === 0 ? {} : { loose }),
+        materials: modelMaterials(source, wheels.links, [], sites, report),
       },
       source.statedRig,
       report,

@@ -8,6 +8,7 @@ All ends arrive at `contact`, and all members have closed at `closed`. Both mome
 
 With `lasts` as `null` the grips stay open, and neither `leaves` nor `end` nor a return exists. The author states which end takes which part of a person or a load. Resistance and leverage are not worked out here.
 
-In `src/templates/interaction/grappling/AutoMovieMotionGrappling.test.ts`, "a hold leaves the partner where it is and lets go" fails if a grip outlasts `leaves`, "a hold lasts until the partner has been drawn to a place and kept there" fails if it ends early, "an open-ended hold cannot start its return at another act's leaves" fails if an open hold publishes or borrows that moment, and "the holder keeps its bearing as its jaw takes the cube" fails if the closing members move the stance.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

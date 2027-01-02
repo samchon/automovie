@@ -8,7 +8,6 @@ import { isSameFrame } from "../frame-moving/isSameFrame";
 import { findPieces } from "../pose-joining/findPieces";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
-import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IContactSource } from "./IContactSource";
 import type { IContactSpan } from "./IContactSpan";
 import type { ISettledContact } from "./ISettledContact";
@@ -42,7 +41,6 @@ export function placeContacts(
   let lookup: ReturnType<typeof findPieces.prepare> | undefined;
   const props: IContactSource = {
     ...given,
-    weigh: prepareWeights(),
     outline: readOutline.prepare(),
     placements: new Map(),
     lookup: () => (lookup ??= findPieces.prepare(given.pieces)),

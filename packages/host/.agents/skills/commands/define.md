@@ -16,6 +16,8 @@ Update help, scaffold scripts and affected production callers with each command 
 
 ## Responsibilities
 
+Publish the SDK's animation curves, attachment events and findings. Never generate replacement motion in a command or archive writer. Report unsupported targets without starting a simulator.
+
 - Supply [identity inputs](../reuse/identity.md) to the compiler. Leave query planning, admission, cache identity and reuse to the SDK and take and delivery admission to Film.
 - Import the compiler SDK only from `@automovie/compiler`. Route film calculations through it without importing `@automovie/film` directly.
 - Leave verdicts, durations, staged sample decoding, frame-grid windows, world-frame conventions and cache key descriptions to their owners.

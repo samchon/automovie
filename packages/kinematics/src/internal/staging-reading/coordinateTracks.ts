@@ -10,6 +10,7 @@ import type {
 import { bindCouplings } from "./bindCouplings";
 import { checkTracks } from "./checkTracks";
 import { expandOscillation } from "./expandOscillation";
+import { expandPhasePose } from "./expandPhasePose";
 import { mapChanged } from "./mapChanged";
 import { writeRun } from "./writeRun";
 import { writeTracks } from "./writeTracks";
@@ -52,9 +53,12 @@ export function coordinateTracks(
       const inside: IAutoMovieStagingGroup = visited.run === undefined
         ? visited
         : writeRun(visited, visited.run, report, [...path, "run"]);
-      const group: IAutoMovieStagingGroup = inside.bindings === undefined
+      const phased: IAutoMovieStagingGroup = inside.phasePose === undefined
         ? inside
-        : bindCouplings(inside, inside.bindings, report, [...path, "bindings"]);
+        : expandPhasePose(inside, inside.phasePose, report, [...path, "phasePose"]);
+      const group: IAutoMovieStagingGroup = phased.bindings === undefined
+        ? phased
+        : bindCouplings(phased, phased.bindings, report, [...path, "bindings"]);
       if (group.tracks === undefined) result = group;
       else if (checkTracks(group, group.tracks, report, [...path, "tracks"]))
         result = writeTracks(group, group.tracks);

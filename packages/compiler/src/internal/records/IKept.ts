@@ -5,6 +5,12 @@ export interface IKept {
   /** Session-local monotonic handle id for O(1) identity tracking. */
   readonly id: number;
 
+  /**
+   * Optional session-local structural hash inherited when this value was hashed
+   * before entering `store.kept`, keeping O(1) identity hits consistent across both calls.
+   */
+  readonly localHash?: string;
+
   /** Digest that stands for it in another value, made when it is first asked for. Null: it is written in full. */
   readonly digest: string | null;
 
@@ -36,4 +42,10 @@ export interface IKept {
 
   /** Descendants indexed by this answer, absent until its first use in a larger input. */
   parts?: ReadonlySet<object>;
+
+  /**
+   * Cached mutable-leading spine once frozen (`null` when pure immutable with no buffers or maps,
+   * `undefined` before first freezing). Avoids re-walking kept values across nested frozen records.
+   */
+  spine?: ReadonlySet<object> | null;
 }

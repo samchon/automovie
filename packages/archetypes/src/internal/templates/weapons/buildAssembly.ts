@@ -59,6 +59,7 @@ export function buildAssembly(input: {
   readonly groups?: IAutoMoviePartAssembly["groups"];
   readonly totalKg?: Measure;
   readonly rig?: IAutoMoviePartAssembly["rig"];
+  readonly draw?: IAutoMoviePartAssembly["draw"];
 }): IAutoMoviePartAssembly {
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const framePorts: Record<string, IAutoMoviePartPort> = {
@@ -77,6 +78,9 @@ export function buildAssembly(input: {
   }
   for (const [name, port] of Object.entries(input.ports ?? {})) framePorts[name] = port;
   const measured = input.sites ?? {};
+  for (const [name, site] of Object.entries(measured)) {
+    if (!(name in framePorts)) framePorts[name] = { frame: site.frame, accepts: "support" };
+  }
   const uses: Record<string, IAutoMoviePartUse> = {
     frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, measured)),
   };
@@ -131,6 +135,7 @@ export function buildAssembly(input: {
   const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
   for (const name of Object.keys(measured)) {
     sites[name] = AutoMovieArchetypePart.ref("frame", name);
+    if (!(name in ports)) ports[name] = AutoMovieArchetypePart.ref("frame", name);
   }
   for (const [name, ref] of Object.entries(input.partSites ?? {})) {
     sites[name] = ref;
@@ -148,5 +153,6 @@ export function buildAssembly(input: {
     ...(input.groups === undefined ? {} : { groups: input.groups }),
     ...(input.totalKg === undefined ? {} : { totalKg: input.totalKg }),
     ...(input.rig === undefined ? {} : { rig: input.rig }),
+    ...(input.draw === undefined ? {} : { draw: input.draw }),
   });
 }

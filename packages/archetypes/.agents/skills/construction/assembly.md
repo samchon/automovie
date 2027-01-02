@@ -44,4 +44,4 @@ Verify displacement after changing course length or count, the last copy across 
 
 ## Optional members
 
-When a builder omits a part or joint, remove or redeclare its mass, constraints, controls, couplings, mirrored pairs, usable sites and forwarded names together.
+When a builder omits a part or joint, remove or redeclare its constraints, controls, couplings, mirrored pairs, usable sites and forwarded names together.

@@ -54,6 +54,7 @@ export function partCords(
   taken: ReadonlySet<string>,
   report: IRigFinding[],
 ): ILimpParts<IAutoMovieRigLooseCord> {
+  if (source.omitMass) return { parts: new Set(), sites, loose: [] };
   const losses: [name: string, reason: string][] = [];
   const stated: ReadonlySet<string> = new Set(
     (source.statedRig?.loose ?? []).map((part) => part.id),

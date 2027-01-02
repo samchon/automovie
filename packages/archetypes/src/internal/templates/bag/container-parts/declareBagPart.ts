@@ -151,11 +151,14 @@ export function declareBagPart(
     kg !== undefined && params.load !== undefined
       ? sum<string>(kg, params.load)
       : kg;
-  const assembly = declareObjectPart({
-    kg: totalKg,
-    ...joined,
-    pieces: paintedPieces,
-  });
+  const assembly: IAutoMoviePartAssembly = {
+    ...declareObjectPart({
+      kg: totalKg,
+      ...joined,
+      pieces: paintedPieces,
+    }),
+    acoustic: form.acoustic,
+  };
   const draw = buildBagDraw(params, form, size, build.wall, kg, isSpecimen);
   return draw === undefined ? assembly : { ...assembly, draw };
 }
@@ -401,7 +404,7 @@ function referenceOf(
       ? BAG_MODELS.suitcase[model ?? "lufthansa"]
       : undefined;
   const read = (key: "width" | "height" | "depth"): number =>
-    cited?.[key] ?? own[key] ?? BAG_BANDS[kind][key]!.value;
+    cited?.[key] ?? own[key] ?? BAG_BANDS[kind][key]?.value ?? BAG_MODELS.suitcase.lufthansa[key];
   return {
     width: read("width"),
     height: read("height"),

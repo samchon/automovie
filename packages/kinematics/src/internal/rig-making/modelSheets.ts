@@ -86,6 +86,7 @@ export function modelSheets(
   const stated: ReadonlySet<string> = new Set(
     (source.statedRig?.loose ?? []).map((part) => part.id),
   );
+  if (source.omitMass) return { parts: stated, sites, loose: [] };
   const toRoot = AutoMovieGeometryRigidTransform.prepareRelative(
     tree.frames.get(tree.root)!,
   );

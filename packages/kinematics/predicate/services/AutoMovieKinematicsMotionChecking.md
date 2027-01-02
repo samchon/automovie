@@ -2,24 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Validates the structural integrity of a serialized or compiled `IAutoMovieStagedMotion` in one pass before playback (`src/internal/staged-motion/checkStagedMotion.ts`). General across all rigs, motions, loose parts, and empty/instant motions, with no motion- or rig-specific branches and zero pose solves.
+`check` delegates to `checkStagedMotion` (`src/internal/staged-motion/checkStagedMotion.ts`), which walks curves, bodies, rig numbers, placements, orders, relations, events, instants and groups to reject malformed stored motions through `checkCurve`, `checkRigNumbers`, `checkPlacements`, `checkOrders` and `checkFrame`. It is a generic structural validator independent of actions/rigs, uses only Interface/Geometry helpers, and performs no mass, gravity, equilibrium or dynamics calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Stops before walking when `interval.start > interval.end`, skips `checkOrders` when body rig or placement validation already reported errors (`!broken`), and validates `repeats.count` directly in O(1) without enumerating up to `Number.MAX_SAFE_INTEGER` passes.
-- Direct calculation: reviewed and applied. Single linear structural walk over curves, bodies, orders, relations, events, instants, and groups using `Set<string>` for duplicate body IDs and exact polynomial/norm checks.
-- Solving: reviewed and not applicable. Pure structural validation with zero solving or simulation.
-- Decomposition: reviewed and applied. Delegates curve, rig-number, placement, order, and frame checks to dedicated validators in `src/internal/staged-motion/`.
-- Bounds: reviewed and applied. Validates finite/representable arithmetic bounds, quaternion norm bounds (`1e-6` endpoint tolerance and chord-length interior bound), and strict monotonicity of `times`, `events`, and `opened`.
-- Simplification: reviewed and applied. Uses `pointsAt` range checks and `watched` flag to avoid cascading secondary order diagnostics when placement data is damaged, `src/internal/staged-motion/checkStagedMotion.ts` reuses mutable `curvePath`/`path` arrays on clean validation (cloning `[...segments]` only when an error is recorded), and `src/internal/staged-motion/checkFrame.ts` defers `ancestors` `Set` allocation until `frame.type === "derived"`.
-- Approximation: reviewed and not applicable. Exact structural and conservative quaternion-norm validation with `undecided` reported when quaternion length cannot be bounded.
+- Demand: A motion is walked once; a member that fails an earlier rule is skipped by `watched` in dependent checks, and no excluded physics paths run.
+- Direct calculation: Structural checks directly verify times, widths, indices, counts, body identities and event ordering from the stored fields.
+- Solving: No coordinates, targets or joint limits are solved; no simulation or physics fallback exists.
+- Decomposition: Validation is split by curve, rig, placement, order, relations/events/instants/groups, and each check reports at its own path.
+- Bounds: Curve/quaternion checks use finite/interval bounds and report `undecided` when a quaternion length cannot be bounded; no tolerance is relaxed.
+- Simplification: `checkStagedMotion` stops dependent order checks when a prior structure failed, so one fault yields one finding.
+- Approximation: Checks are exact structural/interval tests; quaternion norm bounds are proven intervals, with unresolved pieces reported `undecided`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Returns the exact input `motion` reference on success with reusable segment paths on clean motions, O(1) repeat validation, zero `orders` reads on broken motions, no global cache or `WeakMap`, zero playback solves, and exact edit/restore identity.
+`check` is stateless and tests the supplied motion once; it keeps no cache and returns the same motion object on success, so readers can reuse the result without re-testing. Findings are produced from the current motion only.
 
 - satisfied: true

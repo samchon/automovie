@@ -1,6 +1,6 @@
 # Prepared readers
 
-Specify the covered interval, the result outside it and the response to infinite bounds. Identify which snapshot the reader retains after an edit or failed preparation.
+Require the same pose, rates and events at an instant regardless of seek order. Specify the covered interval, the result outside it and the response to infinite bounds. Identify which snapshot the reader retains after an edit or failed preparation.
 
 Add a member to save work only when a consumer uses it. State how its result matches the ordinary read.
 

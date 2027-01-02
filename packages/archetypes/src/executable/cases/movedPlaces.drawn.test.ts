@@ -64,14 +64,28 @@ for (const [name, unit, value, make, worked] of [
 
 test("Preserve clear gaps and pitch in repeated assemblies for drawn car steering", () => {
   const bound = AutoMovieArchetypeCar.part({ kind: "sedan", steeringRatio: { dimension: "ratio" } });
+  const steered: Record<number, readonly [number, number]> = {};
   for (const ratio of [8, 16]) {
-    for (const use of [
-      AutoMovieArchetypePart.use(AutoMovieArchetypeCar.part({ kind: "sedan", steeringRatio: ratio })),
-      AutoMovieArchetypePart.use(bound, { draw: { family: "road", units: { ratio: "" }, fixed: { ratio } } }),
-    ])
+    const readAngles = (use: ReturnType<typeof AutoMovieArchetypePart.use>): readonly [number, number] => {
+      let pair: readonly [number, number] = [0, 0];
       readPart(use, (car) => {
-        for (const side of ["frontLeftWheel", "frontRightWheel"])
-          assert.ok(Math.abs(car.follows(side, "wheel", 80) - 80 / ratio) < 1e-9);
+        pair = [
+          car.follows("frontLeftWheel", "wheel", 80),
+          car.follows("frontRightWheel", "wheel", 80),
+        ];
       });
+      return pair;
+    };
+    const literal = readAngles(
+      AutoMovieArchetypePart.use(AutoMovieArchetypeCar.part({ kind: "sedan", steeringRatio: ratio })),
+    );
+    const drawn = readAngles(
+      AutoMovieArchetypePart.use(bound, { draw: { family: "road", units: { ratio: "" }, fixed: { ratio } } }),
+    );
+    assert.ok(Math.abs(drawn[0] - literal[0]) < 1e-9, `left at ${ratio}`);
+    assert.ok(Math.abs(drawn[1] - literal[1]) < 1e-9, `right at ${ratio}`);
+    assert.ok(Math.abs(literal[0]) > 1 && Math.abs(literal[1]) > 1, `steered at ${ratio}`);
+    steered[ratio] = literal;
   }
+  assert.ok(Math.abs(steered[8]![0]) > Math.abs(steered[16]![0]), "higher ratio steers less");
 });

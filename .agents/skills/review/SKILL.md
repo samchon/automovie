@@ -16,7 +16,8 @@ For other changes, read the entire declared scope in the current checkout each r
 - Trace [demand](../optimization/work.md#demand) and [judge each optimization](../optimization/measurement.md#judge-the-change), rejecting unjustified tolerances and checking any threshold correction against the [independent expectation](../development/testing/unit.md#expectations).
 - Check package layering, public entry-point imports, single-export files, generality and determinism under [conventions](../development/convention.md) and [implementation](../development/implementation.md).
 - Trace derived values through helpers to the deciding operation and check what its package's `AGENTS.md` and skills allow it to compute.
-- Reject physical acceptance decisions or increases in allowed penetration based on display rounding, GPU rounding or how far the drawn mesh extends beyond the solid.
+- Review [animation](../optimization/work.md#animation) through the ordinary public callers. Reject hidden physical work, including work triggered by an audit, export or replay. Check arbitrary seeks and view the complete movement at delivery speed.
+- Reject contact decisions or increases in allowed penetration based on display rounding, GPU rounding or how far the drawn mesh extends beyond the solid.
 - For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes and discard unsupported preferences.
 
 Include pre-existing defects within scope and report defects outside it. Share decisions from prior rounds only as permitted by the reviewer's brief at each stage.

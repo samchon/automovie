@@ -2,24 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Pure kinematic timing primitive independent of any rig, body, or action, with no motion-specific branches. Delegates jerk reach and jerk course bounds to `src/internal/path-timing/{jerkReach,jerkRamp,fastJerkCourse}.ts` and solves only 1D scalar braking-time roots for interior keys that cannot finish within their scaled budget.
+`rates` delegates to `passKeys` (`src/internal/least-work/passKeys.ts`), a general scalar key-rate calculator shared by timing bounds and key laying. It is action-, rig- and body-agnostic and performs no gravity, mass, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Skips both forward/backward reaches and per-span time scaling for keys that are stated, at reversals, at endpoints, or when acceleration/braking limits are absent (`passes(key)`), and skips `leastEndRate` whenever `current >= most` or `atFloor <= budget`.
-- Direct calculation: reviewed and applied. Solves the zero-jerk minimum time (`leastStraightSeconds`) and zero-jerk or speed-capped finite-jerk `leastEndRate` in closed form without invoking full path timing.
-- Solving: reviewed and applied. Only runs a safeguarded 1D Newton/bisection solve for uncapped finite-jerk spans whose budget requires raising an interior key rate above `current`; no simulation or multi-DOF search runs.
-- Decomposition: reviewed and applied. Computes forward acceleration reach, backward braking reach, and per-span rate raises in linear sweeps over keys (`O(n)`).
-- Bounds: reviewed and applied. Encloses each braking-time root in `[lo, hi]`, stops at `Math.max(hiInit * Number.EPSILON * 16, 0.25 * tolerance)`, and evaluates the final rate at `lo` so the resulting end rate stays at or above the exact least feasible rate; clamps all outputs to `[floor, most]`.
-- Simplification: reviewed and applied. Uses closed-form formulas for zero-jerk and capped-jerk branches before falling back to safeguarded 1D Newton/bisection with analytic derivative `wayDeriv`, fixed the exact-hit bug (`lo = t; break;`) and removed the fixed 24-iteration cap in `src/internal/least-work/passKeys.ts`.
-- Approximation: reviewed and not applicable. Exact closed-form kinematics and root-enclosed 1D solve within `tolerance`; no surrogate curve fitting.
+- Demand: Only the keys and their `ways`/limits are read; zero-length ways and keys without rates are handled without extra work, and no excluded physics runs.
+- Direct calculation: Forward/backward sweeps use `jerkReach` and closed-form `leastStraightSeconds`/`fastJerkCourse`/`jerkRamp` where possible.
+- Solving: Where stated seconds are tight, `leastEndRate` uses one safeguarded Newton solve per adjacent way, stopping at the stated time tolerance; no simulation or physics fallback exists.
+- Decomposition: Ways between keys are independent once the end-rate share is found; forward and backward passes converge key rates, with `passes(key)` deciding which interior rates are free.
+- Bounds: Rates respect stated speed, acceleration, braking and jerk limits; turning/rest keys have zero rate, and a key without time limit keeps the shortest-time bound.
+- Simplification: `jerkReach` solves reach without full path timing, and closed-form straight cases avoid Newton iterations; shared `shares` avoid per-key re-solves.
+- Approximation: Without jerk the time/rate laws are algebraic; with jerk, one adaptive formula/Newton refinement is bounded by `tolerance`, and infeasible seconds are reported rather than exceeding limits silently.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Timing and movement laying share this rate calculation. Its result depends on the current key sequence and limits. It retains no state and does not run during playback.
+`rates` computes only from its arguments, keeps all sweeps/maps local, and lets both timing bounds and path laying call the same `passKeys` implementation so they cannot disagree. It holds no global or hidden cache.
 
 - satisfied: true

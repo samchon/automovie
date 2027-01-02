@@ -18,6 +18,7 @@ import { edgeRows } from "./edgeRows";
 export function roundedBox(
   { width, height, depth }: IAutoMovieBoxShape,
   edge: IAutoMovieModelEdge,
+  moments: boolean = true,
 ): IModelForm {
   const { radius } = edge;
   const [x, y, z] = [width / 2, height / 2, depth / 2];
@@ -49,5 +50,6 @@ export function roundedBox(
         ),
       ),
     ),
+    moments,
   );
 }

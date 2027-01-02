@@ -44,6 +44,12 @@ export interface ITimeGroup {
    */
   readonly bucketStart: Int32Array;
 
-  /** `bucketCount / passLength`, or `0` when the group has too few pieces to bucket. */
+  /** `bucketCount / passLength`, or `0` when the group has too few pieces to bucket or uses uniform indexing. */
   readonly invBucketWidth: number;
+
+  /**
+   * `pieceCount / passLength` when every knot is verified uniformly spaced, or `0` otherwise.
+   * Enables checked O(1) arithmetic piece indexing without allocating `bucketStart`.
+   */
+  readonly invUniformStep?: number;
 }

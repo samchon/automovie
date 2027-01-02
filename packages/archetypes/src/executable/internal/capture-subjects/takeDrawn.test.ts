@@ -78,7 +78,7 @@ test("a model whose pose is not to be had is drawn at rest with the reason", () 
   assert.equal(kept.members[0]!.pose, undefined);
   const told = kept.faults.filter((fault) => !rest.faults.some((one) => one.finding.path === fault.finding.path));
   assert.deepEqual(told.map(({ label, finding: { severity, reason } }) => [label, severity, reason]),
-    [["band", "error", "Unprepared table."]]);
+    [["band", "error", "This projection was not prepared."]]);
 });
 
 test("prints and throws lines that tell its findings apart", () => {

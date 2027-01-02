@@ -18,13 +18,9 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import { bendsOf } from "../frame-owners/bendsOf";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
-import { movesFrame } from "../frame-owners/movesFrame";
-import { movesIn } from "../frame-owners/movesIn";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
-import { followLoose } from "../loose-running/followLoose";
-import { listMatter } from "../loose-running/listMatter";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { assembleMovement } from "./assembleMovement";
@@ -51,11 +47,8 @@ export function measureStruts(
   movement: Pick<IMovement, "pieces" | "masses" | "runs">,
   motion?: IAutoMovieStagedMotion,
 ): readonly IPasses.IFinding[] {
-  const { staging, schedule: { seconds }, requests } = timed;
+  const { staging, schedule: { seconds } } = timed;
   const { distance } = staging.staging.tolerance;
-  const prepareMembers = () => requests.flatMap(({ members }) =>
-    members.map((member) => ({ member, moves: movesIn(staging, [member]) })));
-  let prepared: ReturnType<typeof prepareMembers> | undefined;
   let groups: ReturnType<typeof groupPieces> | undefined;
   let written: IAutoMovieStagedMotion | null | undefined = motion;
   // Whoever wrote the motion has told what its writing changed.
@@ -63,7 +56,7 @@ export function measureStruts(
     assembleMovement(
       { ...timed, passes: { ...timed.passes, tell: () => undefined } },
       movement,
-      { name: null, loose: movement.runs.map(({ run }) => run) },
+      { name: null, loose: [] },
     ).value;
   const unread: ReadonlySet<number> = new Set(timed.demand?.unread);
   return staging.statements.flatMap((
@@ -95,14 +88,10 @@ export function measureStruts(
           fix: "Let these bodies exist in that time, or name other frames.",
         }),
       );
-    const held = (prepared ??= prepareMembers())
-      .filter(({ moves }) => frames.some((frame) => movesFrame(staging, frame, moves)))
-      .map(({ member: { from, to } }) => ({ start: seconds[from]!, end: seconds[to]! }));
-    const isLed = (second: number): boolean => held.every(({ start, end }) => second < start || end < second);
+    const isLed = (_second: number): boolean => true;
     const length: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, law.length, life);
-    // Where a run asks for the length it has told this already.
     if (length === null)
-      return held.length > 0 ? [] : tell(
+      return tell(
         stagingFinding({
           kind: "missing",
           segments: ["law", "length"],
@@ -112,12 +101,7 @@ export function measureStruts(
           fix: "State a key at a moment that happens, or a plain number.",
         }),
       );
-    const matter = followLoose(timed, movement, frames.flatMap(listMatter));
-    const findings: IPasses.IFinding[] = findingsOf(matter).map((finding) => ({
-      ...finding,
-      segments: ["law", ...finding.segments],
-    }));
-    if (matter.value === null) return tell(...findings);
+    const findings: IPasses.IFinding[] = [];
 
     const own: Float64Array = new Float64Array(1);
     let worst: { readonly second: number; readonly over: number } | null = null;
@@ -133,12 +117,10 @@ export function measureStruts(
           null,
           life,
         ),
-        ...matter.value.bends,
       ])
     ) {
-      if (!isLed(second)) continue;
       const side = second === life.start ? "right" : "left";
-      const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, movement.pieces, frames, second, side, matter.value.placeAt);
+      const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, movement.pieces, frames, second, side);
       for (const finding of findingsOf(placed))
         findings.push({ ...finding, segments: ["law", ...finding.segments] });
       if (!placed.success) return tell(...findings);

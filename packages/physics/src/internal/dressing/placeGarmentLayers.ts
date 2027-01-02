@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { upperHalf } from "../clearance/upperHalf";
 import { bearGarments } from "./bearGarments";
 import { bounds } from "./bounds";
 import { branchClearance } from "./branchClearance";
@@ -29,6 +30,7 @@ import { heldOpeningBudget } from "./heldOpeningBudget";
 import { dressingFinding } from "./dressingFinding";
 import { requiresGarmentDrape } from "./requiresGarmentDrape";
 import { separated } from "./separated";
+import { upperMidpoint } from "./upperMidpoint";
 
 /**
  * Place rigid charts directly and settle held or sewn panels with the shell solver.
@@ -347,14 +349,14 @@ export function placeGarmentLayers(
       for (const [i, other] of placed.entries()) {
         const lower = thicknesses[i]!;
         if (
-          separated(box, other.surface.bounds!, AutoMovieGeometryMath.midpoint(lower.maximum, thickness.maximum))
+          separated(box, other.surface.bounds!, upperMidpoint(lower.maximum, thickness.maximum))
         )
           continue;
         under.push(obstacle(i, thickness.base));
       }
       if (
         under.length ||
-        !separated(box, body ??= bounds(wearer.positions), Math.max(layer.clearance, thickness.maximum / 2))
+        !separated(box, body ??= bounds(wearer.positions), Math.max(layer.clearance, upperHalf(thickness.maximum)))
       ) {
         if (!solver) {
           refuse(

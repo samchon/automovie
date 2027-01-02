@@ -1,6 +1,6 @@
 # Schedule motion
 
-Assign seconds to all staging moments in one plan. Take physical durations from Physics. Distinguish an unmeasured duration from zero.
+Assign seconds to all staging moments in one plan. Resolve durations from cues, rates and dependencies. Distinguish an unmeasured duration from zero.
 
 1. Meet all bounds, including path and rig limits.
 2. Minimize deviations from preferred times.

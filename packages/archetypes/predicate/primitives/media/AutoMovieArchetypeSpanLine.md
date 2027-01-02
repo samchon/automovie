@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`taut` delegates to `src/internal/primitives/span-line/declareSpanLineTaut.ts#declareSpanLineTaut`, which returns the authored routed line declaration without a slack length or hanging stretch list. The ends, guides, section, appearance, matter and tension references pass unchanged into the assembly line map accepted by the compiler. Routing, shortest-path guides, pose reevaluation and any line dynamics are owned by `@automovie/geometry` and `@automovie/physics`, not by this builder, which performs no calculation and holds no state.
+`AutoMovieArchetypeSpanLine.taut` delegates its declaration through `src/internal/primitives/span-line/declareSpanLineTaut.ts#declareSpanLineTaut`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,6 +10,6 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`hanging` delegates to `src/internal/primitives/span-line/declareSpanLineHanging.ts#declareSpanLineHanging`, which passes the authored `length`, `hangs` and all common line fields through unchanged. It computes no catenary, sag or slack; the compiler's part-model line path in `@automovie/geometry` evaluates the route and hanging curve, and `@automovie/physics` owns any simulated line matter.
+`AutoMovieArchetypeSpanLine.hanging` delegates its declaration through `src/internal/primitives/span-line/declareSpanLineHanging.ts#declareSpanLineHanging`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true

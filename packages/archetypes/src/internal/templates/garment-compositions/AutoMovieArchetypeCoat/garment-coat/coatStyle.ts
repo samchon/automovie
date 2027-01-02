@@ -45,9 +45,7 @@ export function coatStyle(
     toward: { x: 0, y: 0 },
   }));
   const first: Formula = stations[0] ?? 0;
-  const zipRest = typeof first === "number"
-    ? first / 2
-    : { at: 0, plus: { "zip.rest": 1 } };
+  const zipRest: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { "zip.rest": 1 } };
   const front = zip
     ? AutoMovieArchetypeGarmentClosure.pull({
         id: "zipPull",
@@ -83,7 +81,7 @@ export function coatStyle(
     ...(lapped ? { lapped: neck.type === "stand" ? "stand" : "lapel" } as const : {}),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
     parts: [
-      ...(zip && typeof first !== "number"
+      ...(zip
         ? [{ pieces: [], figures: [{ id: "zip.rest", value: { type: "product" as const, values: [first, 0.5] } }] }]
         : []),
       ...(params.belt ? [coatBelt(params.belt, params.allowance.seam, hemDepth)] : []),

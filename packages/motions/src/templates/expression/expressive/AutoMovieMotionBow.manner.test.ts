@@ -64,9 +64,8 @@ describe("Bowing under a manner", (): void => {
       seconds: 3.2,
       body: (who) => aside(who, placeAthlete(who, "f-average", "feet")),
       numbers: { lowers: span(0.5, "placed", "low"), stays: span(0.3, "low", "left"), rises: span(0.5, "left", "risen") },
-      cut: ["placed", "low"],
-      act: (who, beats, stop) => [AutoMovieMotionBow.curtsy({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, ...beats, still: 0.2, steps: 0.4, settles: 0.3,
+      act: (who, beats) => [AutoMovieMotionBow.curtsy({
+        id: actOf(who), from: STAGE_START, body: who, ...beats, still: 0.2, steps: 0.4, settles: 0.3,
         behind, sinks: 0.14, back: 0.3, across: 0.16,
       })],
       holds: (played, who) => {

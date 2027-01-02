@@ -1,126 +1,21 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
-import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
-import { heldCoordinate } from "../motion-measuring/heldCoordinate";
 import type { keepBearings } from "../motion-measuring/keepBearings";
-import { nameCoordinate } from "../motion-measuring/nameCoordinate";
-import { prepareEfforts } from "../motion-measuring/prepareEfforts";
-import { prepareTied } from "../motion-measuring/prepareTied";
-import { sourceEffort } from "../motion-measuring/sourceEffort";
-import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { IAskedLimit } from "./IAskedLimit";
-import { askLimit } from "./askLimit";
-import { askWithin } from "./askWithin";
-import { prepareLoads } from "./prepareLoads";
-import { sourcePress } from "./sourcePress";
-
-/** Share of a limit to which a force or an effort is read, because nothing bounds it between two instants. */
-const READ: number = 1 / 1000;
+import type { prepareLoads } from "./prepareLoads";
 
 /**
- * What a body can bear and exert: the force on each of its sites, pressing and pulling, and the
- * strength of each of its coordinates. One that states no strength is asked too, so that its need is
- * told, unless a coupling ties it to one that states its own and answers for both.
- *
- * @param effort Whether the strengths are asked for. Each of them needs the forces of all links
- * behind its coordinate at every instant that is read.
- * @param stated Seconds in which the author stated what a meeting does. There the figure would
- * judge that choice and not the motion, so it is not asked.
- * @param measure Reads what the contacts bear, once for all limits.
+ * Force-bearing site loads and joint-effort torque limits require excluded mass/equilibrium
+ * dynamics and are not evaluated in Kinematics.
  */
 export function loadLimits(
-  context: IMeasureContext,
-  number: number,
-  stated: readonly IAutoMovieMotionInterval[],
-  effort: boolean,
-  measure?: ReturnType<typeof keepBearings>,
-  loads: ReturnType<typeof prepareLoads> = prepareLoads(context, measure),
+  _context: IMeasureContext,
+  _number: number,
+  _stated: readonly IAutoMovieMotionInterval[],
+  _effort: boolean,
+  _measure?: ReturnType<typeof keepBearings>,
+  _loads?: ReturnType<typeof prepareLoads>,
 ): readonly IAskedLimit[] {
-  const { staging } = context;
-  const { rig } = staging.bodies[number]!;
-  const sites: readonly IAskedLimit[] = rig.rig.sites?.flatMap((
-    { id, load, pull },
-    site,
-  ) => {
-    if (load === undefined && pull === undefined) return [];
-    const relations = loads.contactsAt(number, site);
-    if (!relations) return [];
-    const known: Map<string, IMeasureSource> = new Map();
-    const press = (interval: IAutoMovieMotionInterval): IMeasureSource => {
-      const key: string = `${Object.is(interval.start, -0) ? "-0" : interval.start} ${Object.is(interval.end, -0) ? "-0" : interval.end}`;
-      let found: IMeasureSource | undefined = known.get(key);
-      if (!found) {
-        found = sourcePress(context, relations, interval, loads.measure);
-        known.set(key, found);
-      }
-      return found;
-    };
-    return [
-      ...(load === undefined ? [] : [askLimit(id, "load", load, "N", (
-        interval,
-      ) => [askWithin(press(interval), -Infinity, load, 0, READ * load)])]),
-      ...(pull === undefined ? [] : [askLimit(id, "pull", pull, "N", (
-        interval,
-      ) => [askWithin(press(interval), -pull, Infinity, 0, READ * pull)])]),
-    ];
-  }) ?? [];
-  if (!effort || rig.coordinates.length === 0)
-    return sites.map((one) => ({ ...one, without: stated }));
-  const { followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
-  const isStrong = (coordinate: number): boolean => coordinateFreedomOf(rig, coordinate)?.strength !==
-    undefined;
-  const ties = rig.couplings.filter((coupling) => heldCoordinate(coupling) === null).map(
-    (coupling) => ({
-      coordinates: coupling.type === "loop"
-        ? walkBetweenLinks(rig, coupling.a.link, coupling.b.link).flatMap(
-            (link) => {
-              const { first, count } = rig.links[link]!;
-              return Array.from({ length: count }, (_, index) => first + index);
-            },
-          )
-        : followersOf(coupling).flatMap((follower) => [
-            follower,
-            ...leadersOf(coupling, follower),
-          ]),
-    }),
-  );
-  const reach = prepareTied(ties, () => false);
-  const worked: readonly number[] = [...rig.coordinates.keys()]
-    .filter((coordinate) => coordinateFreedomOf(rig, coordinate) !== null &&
-      (isStrong(coordinate) || !reach([coordinate]).some(isStrong)));
-  let efforts: ReturnType<typeof prepareEfforts> | null = null;
-  const strengths: readonly IAskedLimit[] = worked.map((coordinate, question) =>
-    askLimit(
-      nameCoordinate(rig, coordinate),
-      "strength",
-      1,
-      "share",
-      (interval) => {
-        efforts ??= prepareEfforts(context, number, worked.map((one) => [one]), loads.measure);
-        return [
-          askWithin(
-            sourceEffort(
-              context,
-              {
-                body: number,
-                coordinates: Int32Array.of(coordinate),
-                shares: null,
-              },
-              interval,
-              efforts,
-              question,
-            ),
-            -Infinity,
-            1,
-            0,
-            READ,
-          ),
-        ];
-      },
-    ),
-  );
-  return [...sites, ...strengths].map((one) => ({ ...one, without: stated }));
+  return [];
 }

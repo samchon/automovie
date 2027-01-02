@@ -27,6 +27,7 @@ export function stoneForm(
     field: string,
     reason: string,
   ) => void,
+  moments: boolean = true,
 ): IModelForm {
   if (diameter <= 0)
     throw new RangeError("A stone needs a positive diameter");
@@ -82,6 +83,7 @@ export function stoneForm(
       y: y * rise,
       z: (z - (along.low + along.high) / 2) * wide,
     })),
+    moments,
   );
 
   function extent(name: "height" | "breadth"): number | undefined {

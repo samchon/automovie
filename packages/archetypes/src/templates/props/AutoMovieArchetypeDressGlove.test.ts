@@ -41,7 +41,7 @@ test("binds measured cloth to the palm and all five finger stalls", () => {
   const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "cloth test" };
   const measured = partYields(AutoMovieArchetypeDressGlove.part({ kind: "knit", sheet }));
   const panels = ["palm", "digit1", "digit2", "digit3", "digit4", "digit5"];
-  const names = new Set(Object.keys(measured).map((key) => key.split(":")[0]));
+  const names = new Set(Object.keys(measured).map((key) => key.split(":")[1]));
   assert.deepEqual(names, new Set(panels));
   for (const [key, value] of Object.entries(measured)) {
     assert.equal(value.type, "sheet");
@@ -60,7 +60,7 @@ test("both hands support the glove palm and each finger at wear", () => {
       const glove = AutoMovieArchetypeDressGlove.part({ kind, side, sheet });
       const laws = partYields(glove);
       assert.deepEqual(
-        Object.keys(laws).map((key) => key.split(":")[0]).sort(),
+        [...new Set(Object.keys(laws).map((key) => key.split(":")[1]))].sort(),
         ["digit1", "digit2", "digit3", "digit4", "digit5", "palm"],
       );
       for (const law of Object.values(laws)) {

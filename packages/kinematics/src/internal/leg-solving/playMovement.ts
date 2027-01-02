@@ -104,14 +104,8 @@ export function playMovement(
       outer.push({ ...one, coordinates: empty });
     } else outer.push(one);
   }
-  const moved: readonly IAutoMovieResolvedPieces[] =
-    movement.runs.length === 0
-      ? EMPTY_PIECES
-      : movement.runs.flatMap(({ run }) => run.pieces);
-  const free: readonly IAutoMovieResolvedPieces[] =
-    moved.length === 0
-      ? EMPTY_PIECES
-      : moved.filter((one) => one.place !== null);
+  const moved: readonly IAutoMovieResolvedPieces[] = EMPTY_PIECES;
+  const free: readonly IAutoMovieResolvedPieces[] = EMPTY_PIECES;
 
   let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined;
   let beforeStopsRef: ReadonlyMap<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
@@ -182,7 +176,7 @@ export function playMovement(
             layJoints(
               standParted(
                 staging,
-                keepLed(timed, stood.value, remember, made?.led, rememberLed, requestedInstants(timed.passes)),
+                keepLed(timed, stood.value, remember, made?.led, rememberLed, requestedInstants(timed.passes), movement.resumed),
               ),
               movement.runs,
             ),
@@ -227,7 +221,7 @@ export function playMovement(
     listPieces(rooted.value),
     movement.led,
     made?.kept,
-    movement.masses,
+    [],
   );
   if (!kept.success) return kept;
   const laid: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(

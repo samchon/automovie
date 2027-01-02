@@ -38,7 +38,6 @@ import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
 import { trackAnswers } from "./trackAnswers";
 import { underMoved } from "./underMoved";
-import { weighTargets } from "./weighTargets";
 
 /**
  * Lead what no base states through every pose that a statement asks for.
@@ -110,23 +109,11 @@ export function leadTargets(
     found,
     timed.staging,
   );
-  let movedChanged: ReadonlyMap<number, readonly number[]> = new Map();
-  let arrivals: ReadonlyMap<number, readonly number[]> = new Map();
-  let movedPieces: readonly IAutoMovieResolvedPieces[] | null = null;
-  const weighed = madeOr(
-    weighTargets(
-      timed,
-      start,
-      step,
-      found.map(({ second }) => second),
-      (changed, pieces, catches) => {
-        movedChanged = changed;
-        movedPieces = pieces;
-        arrivals = catches;
-      },
-    ),
-    new Map(),
-  );
+  // Animator path: never discover mass groups or shift COM before target poses.
+  const movedChanged: ReadonlyMap<number, readonly number[]> = new Map();
+  const arrivals: ReadonlyMap<number, readonly number[]> = new Map();
+  const movedPieces: readonly IAutoMovieResolvedPieces[] | null = null;
+  const weighed: ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map();
   /** What a pose hears of the masses. Where they went counts before where they would be at rest. */
   const weightsAt = (
     second: number,

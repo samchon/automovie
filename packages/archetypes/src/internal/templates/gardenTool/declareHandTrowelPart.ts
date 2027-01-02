@@ -64,15 +64,20 @@ export function declareHandTrowelPart(
   const middle: M = AutoMovieArchetypeMeasure.sum([start, AutoMovieArchetypeMeasure.product([0.5, bladeLength])]);
 
   const woodMatter = {
-    ...(allocated ? AutoMovieArchetypeMatter.shared("wood") : AutoMovieArchetypeMatter.weighed("wood")),
+    ...(allocated
+      ? { ...AutoMovieArchetypeMatter.shared("wood"), weight: { type: "allocated" as const, density: 1 } }
+      : AutoMovieArchetypeMatter.weighed("wood")),
     color: mergedColors.handle,
   };
+  const steelBase = allocated
+    ? { ...AutoMovieArchetypeMatter.shared("steel"), weight: { type: "allocated" as const, density: mergedForm.steelDensity } }
+    : AutoMovieArchetypeMatter.weighed("steel");
   const neckMatter = {
-    ...(allocated ? AutoMovieArchetypeMatter.shared("steel") : AutoMovieArchetypeMatter.weighed("steel")),
+    ...steelBase,
     color: mergedColors.neck,
   };
   const bladeMatter = {
-    ...(allocated ? AutoMovieArchetypeMatter.shared("steel") : AutoMovieArchetypeMatter.weighed("steel")),
+    ...steelBase,
     color: mergedColors.blade,
   };
 

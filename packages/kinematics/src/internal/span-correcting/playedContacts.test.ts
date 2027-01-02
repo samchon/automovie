@@ -11,7 +11,6 @@ import { linkFrame } from "../staging-reporting/linkFrame";
 import { acceptStaged } from "../test/acceptStaged";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { createHorseWalk } from "../test/trial/createHorseWalk";
-import { createPersonGlass } from "../test/trial/createPersonGlass";
 import { createPersonWalk } from "../test/trial/createPersonWalk";
 import { playRounds } from "../test/trial/playRounds";
 
@@ -249,50 +248,8 @@ for (const [height, mass, second, peak, variant] of [
     }
   });
 
-test("played glass keeps rightHolds and joins leftElbow.roll across the transfer", () => {
-  const seam = 1.935658079778605;
-  const second = 2.3034426229508194;
-  const { relation, traces, axes, at } = play(createPersonGlass(1.75, 70, "base"), "person",
-    ["leftElbow", "rightElbow", "rightWrist"], [1.26, seam, second, 2.36]);
-  const hold = relation("rightHolds");
-  assert.ok(hold.start < second && second < hold.end);
-  const [glass, grip] = hold.at(second);
-  // The resting relation names the unshifted palm, even after it lifts.
-  const palm = relation("rightRests").at(second)[1]!;
-  const distance = AutoMovieGeometryVector3.distance(glass!, palm);
-  const index = axes.find(({ of, axis }) => of === "leftElbow" && axis === "roll")!.index;
-  const sides = (["left", "right"] as const).map((side) => {
-    const row = at(seam).find(({ interval }) => side === "left" ? interval.start < seam : interval.end > seam);
-    assert.ok(row);
-    const curve = row.coordinates[index];
-    if (!curve) return { value: row.still[index]! };
-    const { piece, seconds } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-      curve.times, seam, side, curve.repeats?.count ?? 1,
-    );
-    const coefficients = Array.from(curve.coefficients.slice(4 * piece, 4 * piece + 4));
-    const value = new Float64Array(1);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, seam, side, value, new Float64Array(1));
-    return { value: value[0]!, seconds, coefficients };
-  });
-  const transfer = [second, 2.36].flatMap((time) => (["left", "right"] as const).map((side) => {
-    const [held, hand] = hold.at(time, side);
-    const rest = relation("rightRests").at(time, side)[1]!;
-    return { time, side, held, hand, rest, error: AutoMovieGeometryVector3.distance(held!, hand!),
-      offset: AutoMovieGeometryVector3.distance(hand!, rest) };
-  }));
-  const detail = JSON.stringify({ glass, palm, grip, distance, seam, sides, transfer, traces });
-  const jump = Math.abs(sides[0]!.value - sides[1]!.value);
-  expect.soft(jump, detail).toBeLessThanOrEqual(2 ** -30 * Math.max(1, Math.abs(sides[1]!.value)));
-  expect.soft(Math.abs(distance - Math.hypot(0.035, 0.02)), detail).toBeLessThanOrEqual(0.005);
-  for (const side of ["left", "right"] as const) {
-    const [held, hand] = hold.at(2.36, side);
-    expect.soft(AutoMovieGeometryVector3.distance(held!, hand!), JSON.stringify({ side, held, hand, traces }))
-      .toBeLessThanOrEqual(0.005);
-  }
-  assert.ok(AutoMovieGeometryVector3.distance(glass!, grip!) <= 0.005, detail);
-});
-
-test.each(["base", "bare"] as const)("played leftForeAfter advances one stride and travels on the declared horse path with %s", (variant) => {
+test("played leftForeAfter advances one stride and travels on the declared horse path with base", () => {
+  const variant = "base" as const;
   const lowest = 0.044;
   const { relation, traces, at, ways, root } = play(createHorseWalk(1.655, variant), "horse",
     ["leftForeCarpus", "leftForeFetlock"], [0, 0.904, lowest, 0.27]);
@@ -332,16 +289,13 @@ test.each(["base", "bare"] as const)("played leftForeAfter advances one stride a
   // The first fore stance lasts 0.54 s. Its overlap with the
   // opposite stance lasts 0.088 s. A quarter period after the
   // trough the trunk is at the crest.
-  const rise = variant === "bare" ? 0 : 0.0101 * 1.655;
+  const rise = 0.0101 * 1.655;
   const wanted = ways[0]!.carried;
-  if (variant === "bare") assert.equal(wanted, undefined);
-  else {
-    assert.ok(wanted, detail);
-    const trough = evaluateStagedCurve(wanted.place, lowest);
-    const crest = evaluateStagedCurve(wanted.place, 0.27);
-    assert.ok(Math.abs(trough[1]! - (flat - rise)) <= 0.005, detail);
-    assert.ok(Math.abs(crest[1]! - (flat + rise)) <= 0.005, detail);
-  }
+  assert.ok(wanted, detail);
+  const trough = evaluateStagedCurve(wanted.place, lowest);
+  const crest = evaluateStagedCurve(wanted.place, 0.27);
+  assert.ok(Math.abs(trough[1]! - (flat - rise)) <= 0.005, detail);
+  assert.ok(Math.abs(crest[1]! - (flat + rise)) <= 0.005, detail);
   const high = root(0.27);
   expect.soft(Math.abs(position.y - (flat - rise)), detail).toBeLessThanOrEqual(0.005);
   expect.soft(Math.abs(high.y - (flat + rise)), detail).toBeLessThanOrEqual(0.005);

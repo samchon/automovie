@@ -49,6 +49,13 @@ export function declareFishPart(
   const ends = sections.slice(1);
   const count = ends.length;
   const segLen: PartMeasure = { operator: "/", left: peduncle, right: count };
+  const defaultDorsal: number = count > 1 ? 1 : 0;
+  const maxDorsal: number = count > 1 ? count - 1 : 1;
+  const dorsalIndex: number = input.dorsal === undefined
+    ? defaultDorsal
+    : input.dorsal >= 1 && input.dorsal <= maxDorsal
+      ? input.dorsal - 1
+      : -1;
 
   const bodyChain = declareSegmentChainPart({
     segments: ends.map((b, i) => {
@@ -61,9 +68,7 @@ export function declareFishPart(
         widths: [scaled(0.5, a.width), scaled(0.5, b.width)] as const,
         // Local Y points towards the tail and local Z points up.
         mounts: {
-          ...(i === (input.dorsal !== undefined
-            ? (input.dorsal >= 1 && input.dorsal < count ? input.dorsal - 1 : -1)
-            : count === 1 ? 0 : 1) ? {
+          ...(i === dorsalIndex ? {
             dorsalMount: partPort([0, segLen, scaled(0.5, b.depth)], "support", PART_FRAMES.Y_TO_POS_Z),
           } : {}),
           ...(i === 0 ? {
@@ -186,6 +191,18 @@ export function declareFishPart(
 
   return profiledAnimalPart(AutoMovieArchetypePart.assemble({
     ...growth,
+    ...(input.dorsal === undefined
+      ? {}
+      : {
+          counts: {
+            dorsal: {
+              count: input.dorsal,
+              least: 1,
+              most: count > 1 ? count - 1 : 1,
+              reason: "The dorsal fin sits on an interior body segment.",
+            },
+          },
+        }),
     ports: {
       base: AutoMovieArchetypePart.ref("anchor", "base"),
       leftPectoralTip: AutoMovieArchetypePart.ref("leftPectoral", "tip"),

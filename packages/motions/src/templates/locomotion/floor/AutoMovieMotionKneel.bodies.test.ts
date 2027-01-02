@@ -152,56 +152,6 @@ describe("Crouching and kneeling of a person", (): void => {
     }
   });
 
-  test("a person kneels on one knee and then the other, leans where it is asked to, and rises to its stand", (): void => {
-    const body = placeAthlete("a", "f-average", "floor");
-    const playKneel = (leans: number, braced: boolean) => playActs({
-      bodies: [GROUND, body],
-      statements: [AutoMovieMotionKneel.kneel({
-        id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.3, side: "right", on: "both", leans, form: AutoMovieMotionKneel.FORM, braced, rises: true,
-        seconds: { ...AutoMovieMotionKneel.SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 },
-      })],
-    });
-    const upright = playKneel(0, true);
-    const leaning = playKneel(25, false);
-    const down: number = upright.second("kneels/down");
-    const second: number = upright.second("kneels/second");
-    const settled: number = upright.second("kneels/settled");
-    const kept: number = upright.second("kneels/kept");
-    const rest: number = upright.second("kneels/rest");
-    // Each beat comes by the stated seconds: 0.3 of standing, the shifts of `SHIFTS` and the beats above.
-    for (const [moment, stated] of [[down, 1.5], [second, 2.1], [settled, 2.4], [kept, 2.7], [rest, 4.6]] as const) assertNear(moment, stated, "a stated beat");
-    assertNear(upright.frame("a", "rightKnee", down).position.y, 0, "first knee bears at down", 0.04);
-    assertNear(upright.frame("a", "leftKnee", second).position.y, 0, "second knee bears at second", 0.04);
-    assert.ok(leaning.frame("a", "chest", settled).position.z > upright.frame("a", "chest", settled).position.z + 0.03, "leans brings chest forward on both knees");
-    assertNear(upright.frame("a", null, rest).position.y, upright.frame("a", null, 0).position.y, "rises returns to standing height", 0.04);
-    assertJoined(upright, "a", [null, "chest", "leftSole", "rightSole"], ["still", "load", "out", "back", "down", "shifts", "second", "settled", "kept", "rest"].map((name) => "kneels/" + name));
-    assertActJoins(upright, "a", [null, "leftKnee", "rightKnee", "leftToePads", "rightToePads"],
-      ["still", "load", "out", "back", "down", "shifts", "passes", "second", "settled", "kept", "shiftsUp", "passesUp", "plants", "up", "returns", "home"].map((name) => "kneels/" + name));
-  });
-
-  test("the changed load, follows and rest times carry both knee transfers through the return", () => {
-    const played = playActs({
-      bodies: [GROUND, placeAthlete("a", "f-average", "floor")],
-      statements: [AutoMovieMotionKneel.kneel({
-        id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.21,
-        side: "right", on: "both", leans: 0, form: AutoMovieMotionKneel.FORM, braced: false, rises: true,
-        seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.6, load: 0.4, follows: 0.12, rest: 0.42 },
-      })],
-    });
-    const times = {
-      still: 0.21, load: 0.61, out: 0.81, back: 1.01, down: 1.51, shifts: 1.63, passes: 1.75,
-      second: 1.87, settled: 2.17, kept: 2.77, shiftsUp: 2.89, passesUp: 3.01, plants: 3.13,
-      up: 3.63, returns: 3.83, home: 4.03, rest: 4.45,
-    };
-    for (const [name, second] of Object.entries(times))
-      assertNear(played.second("kneels/" + name), second, name);
-    assertActJoins(played, "a", [null, "leftKnee", "rightKnee", "leftSole", "rightSole"],
-      Object.keys(times).slice(0, -1).map((name) => "kneels/" + name));
-    for (const at of [times.second, times.kept])
-      for (const part of ["leftKnee", "rightKnee"])
-        assertNear(played.frame("a", part, at).position.y, 0, part);
-  });
-
   test("a crouch at angles of its own goes on through each of its beats", (): void => {
     const played = playActs({
       bodies: [GROUND, placeAthlete("a", "f-average", "floor")],

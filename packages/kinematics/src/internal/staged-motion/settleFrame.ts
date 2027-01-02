@@ -104,8 +104,16 @@ export function settleFrame(
           fix: "Ask a staging for it, or name the frame itself.",
         });
         return settle(one.frame, [...place, "frame"]);
-      case "body":
       case "mass":
+        AutoMovieGeometryRigReadingOperations.addFinding(report, {
+          kind: "unsupported",
+          segments: place,
+          expected: "A geometric link, site, or world frame",
+          reason: "Centre-of-mass frame references are excluded from Kinematics.",
+          fix: "Reference a body link, site, or world frame instead of a mass frame.",
+        });
+        return { type: "world" };
+      case "body":
       case "world":
         return one;
     }

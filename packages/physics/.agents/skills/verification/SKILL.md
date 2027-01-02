@@ -1,9 +1,9 @@
 ---
 name: verification
-description: Checks physical laws, clearance proofs and solver costs.
+description: Checks attachments, clearance proofs and query costs.
 ---
 
 # Physics verification
 
-- [Verify results across physical regimes](laws.md)
-- [Count physical calculations](work.md)
+- [Verify placement and clearance](laws.md)
+- [Count requested calculations](work.md)

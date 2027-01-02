@@ -25,29 +25,53 @@ export function declareShearBlade(params: AutoMovieArchetypeShear.IBladeParams):
     ports: { base: { frame: identity, accepts: "both" } },
   });
   const sign = params.handedness === "left" ? -1 : 1;
+  const pivotY = AutoMovieArchetypeMeasure.product([
+    params.pivotSide === "top" ? -0.5 : 0.5,
+    params.thickness,
+  ]);
+  const bladeCenterZ =
+    params.overlap === undefined
+      ? AutoMovieArchetypeMeasure.product([0.5, params.bladeLength])
+      : AutoMovieArchetypeMeasure.difference(
+          AutoMovieArchetypeMeasure.product([0.5, params.bladeLength]),
+          AutoMovieArchetypeMeasure.product([0.5, params.overlap]),
+        );
   const shank: IAutoMoviePartLeaf = AutoMovieArchetypeBar.between({
     matter,
-    from: [0, 0, 0],
-    to: [AutoMovieArchetypeMeasure.product([sign, params.handleOffset]), 0, AutoMovieArchetypeMeasure.product([-1, params.shankLength])],
+    from: [0, pivotY, 0],
+    to: [AutoMovieArchetypeMeasure.product([sign, params.handleOffset]), pivotY, AutoMovieArchetypeMeasure.product([-1, params.shankLength])],
     radius: AutoMovieArchetypeMeasure.product([0.25, params.bladeWidth]),
   });
   const endpoint = AutoMovieArchetypeLocalFrame.turns(
-    [AutoMovieArchetypeMeasure.product([sign, params.handleOffset]), 0, AutoMovieArchetypeMeasure.product([-1, params.shankLength])],
+    [AutoMovieArchetypeMeasure.product([sign, params.handleOffset]), pivotY, AutoMovieArchetypeMeasure.product([-1, params.shankLength])],
     [],
   );
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, params.bladeLength])], []), accepts: "support" },
+    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, pivotY, bladeCenterZ], []), accepts: "support" },
     shankMount: { frame: identity, accepts: "support" },
     handleMount: { frame: endpoint, accepts: "both" },
   };
   const sites: Record<string, AutoMovieArchetypeContact.Site> = {
     cutEdge: AutoMovieArchetypeContact.edge({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, params.thickness]), AutoMovieArchetypeMeasure.product([0.5, params.bladeLength])], [0, 1, 0], [0, 0, 1]),
+      frame: AutoMovieArchetypeLocalFrame.facing(
+        [0, AutoMovieArchetypeMeasure.sum([pivotY, AutoMovieArchetypeMeasure.product([0.5, params.thickness])]), bladeCenterZ],
+        [0, 1, 0],
+        [0, 0, 1],
+      ),
       length: params.bladeLength,
     }),
     tip: AutoMovieArchetypeContact.tip({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, params.bladeLength], []),
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [
+          0,
+          pivotY,
+          params.overlap === undefined
+            ? params.bladeLength
+            : AutoMovieArchetypeMeasure.difference(params.bladeLength, AutoMovieArchetypeMeasure.product([0.5, params.overlap])),
+        ],
+        [],
+      ),
     }),
   };
   const root = AutoMovieArchetypePart.frame(ports, sites);

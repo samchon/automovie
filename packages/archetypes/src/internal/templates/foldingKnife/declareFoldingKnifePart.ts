@@ -30,6 +30,13 @@ export function declareFoldingKnifePart(
   const bladeThickness: M = params.bladeThickness ?? 0.0025;
   const setback: M = params.setback ?? 0.008;
   const stud: M = params.stud ?? 0.008;
+  const studRadius: M | undefined = params.studRadius;
+  const studStand: M | undefined = params.studStand;
+  const slot: M | undefined = params.slot;
+  const edgeThickness: M | undefined = params.edgeThickness;
+  const spacerHeight: M | undefined = params.spacerHeight;
+  const ricasso: M | undefined = params.ricasso;
+  const pointLength: M | undefined = params.pointLength;
   const bladeWidth: M = params.bladeWidth ?? AutoMovieArchetypeMeasure.product([0.7, width]);
   const pinRadius: M = params.pinRadius ?? AutoMovieArchetypeMeasure.product([0.1, width]);
   const allocated = params.kg !== undefined;
@@ -53,20 +60,56 @@ export function declareFoldingKnifePart(
     drawing: easedHandle,
   });
   const spineHalf = AutoMovieArchetypeMeasure.product([0.5, bladeWidth]);
-  const shoulderY = AutoMovieArchetypeMeasure.product([shape.shoulder, blade]);
+  const shoulderY =
+    pointLength === undefined
+      ? AutoMovieArchetypeMeasure.product([shape.shoulder, blade])
+      : AutoMovieArchetypeMeasure.difference(blade, pointLength);
   const spineZ = AutoMovieArchetypeMeasure.product([shape.spine, spineHalf]);
   const edgeZ = AutoMovieArchetypeMeasure.product([shape.edge, spineHalf]);
   const tipZ = AutoMovieArchetypeMeasure.product([shape.tip, spineHalf]);
   const tipEdgeThick = AutoMovieArchetypeMeasure.product([shape.blunt, bladeThickness]);
   const grindRatio = shape.grind;
+  const edgeThick: M = edgeThickness ?? AutoMovieArchetypeMeasure.product([grindRatio, bladeThickness]);
+  const baseStation: AutoMovieArchetypeBlade.ISingleEdgeStation = {
+    y: 0,
+    edge: spineHalf,
+    spine: AutoMovieArchetypeMeasure.product([-1, spineHalf]),
+    thickness: bladeThickness,
+    edgeThickness: edgeThick,
+  };
+  const shoulderStation: AutoMovieArchetypeBlade.ISingleEdgeStation = {
+    y: shoulderY,
+    edge: edgeZ,
+    spine: AutoMovieArchetypeMeasure.product([-1, spineZ]),
+    thickness: bladeThickness,
+    edgeThickness: edgeThick,
+  };
+  const tipStation: AutoMovieArchetypeBlade.ISingleEdgeStation = {
+    y: blade,
+    edge: tipZ,
+    spine: tipZ,
+    thickness: tipEdgeThick,
+    edgeThickness: tipEdgeThick,
+  };
+  const bladeStations: AutoMovieArchetypeBlade.ISingleStations = ricasso === undefined
+    ? [baseStation, shoulderStation, tipStation]
+    : [
+        baseStation,
+        {
+          y: ricasso,
+          edge: spineHalf,
+          spine: AutoMovieArchetypeMeasure.product([-1, spineHalf]),
+          thickness: bladeThickness,
+          edgeThickness: bladeThickness,
+        },
+        shoulderStation,
+        tipStation,
+      ];
   const rawBlade = AutoMovieArchetypeBlade.single({
     matter: matter("steel", colors.blade, 7850),
-    stations: [
-      { y: 0, edge: spineHalf, spine: AutoMovieArchetypeMeasure.product([-1, spineHalf]), thickness: bladeThickness, edgeThickness: AutoMovieArchetypeMeasure.product([grindRatio, bladeThickness]) },
-      { y: shoulderY, edge: edgeZ, spine: AutoMovieArchetypeMeasure.product([-1, spineZ]), thickness: bladeThickness, edgeThickness: AutoMovieArchetypeMeasure.product([grindRatio, bladeThickness]) },
-      { y: blade, edge: tipZ, spine: tipZ, thickness: tipEdgeThick, edgeThickness: tipEdgeThick },
-    ],
+    stations: bladeStations,
   });
+  const studX: M = studStand === undefined ? 0 : studStand;
   const bladeLeaf = AutoMovieArchetypePart.leaf({
     ...rawBlade,
     ports: {
@@ -80,12 +123,22 @@ export function declareFoldingKnifePart(
       tip: AutoMovieArchetypeContact.tip({
         frame: AutoMovieArchetypeLocalFrame.turns([0, blade, 0], []),
       }),
-      stud: AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([0, stud, spineHalf], []),
-      }),
-      studPush: AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([0, stud, spineHalf], []),
-      }),
+      stud: studRadius === undefined
+        ? AutoMovieArchetypeContact.point({
+            frame: AutoMovieArchetypeLocalFrame.turns([studX, stud, spineHalf], []),
+          })
+        : AutoMovieArchetypeContact.round({
+            frame: AutoMovieArchetypeLocalFrame.turns([studX, stud, spineHalf], []),
+            radius: studRadius,
+          }),
+      studPush: studRadius === undefined
+        ? AutoMovieArchetypeContact.point({
+            frame: AutoMovieArchetypeLocalFrame.turns([studX, stud, spineHalf], []),
+          })
+        : AutoMovieArchetypeContact.round({
+            frame: AutoMovieArchetypeLocalFrame.turns([studX, stud, spineHalf], []),
+            radius: studRadius,
+          }),
     },
   });
   const pinLeaf = AutoMovieArchetypePart.leaf({
@@ -145,12 +198,19 @@ export function declareFoldingKnifePart(
     blade: AutoMovieArchetypePart.use(bladeLeaf),
     pin: AutoMovieArchetypePart.use(pinLeaf),
   };
-  const fixed: Partial<Record<"blade" | "handle" | "width" | "thickness" | "bladeThickness", number>> = {};
+  const fixed: Partial<
+    Record<
+      "blade" | "handle" | "width" | "thickness" | "bladeThickness" | "slot" | "spacerHeight",
+      number
+    >
+  > = {};
   if (typeof blade === "number") fixed.blade = blade;
   if (typeof handle === "number") fixed.handle = handle;
   if (typeof width === "number") fixed.width = width;
   if (typeof thickness === "number") fixed.thickness = thickness;
   if (typeof bladeThickness === "number") fixed.bladeThickness = bladeThickness;
+  if (typeof slot === "number") fixed.slot = slot;
+  if (typeof spacerHeight === "number") fixed.spacerHeight = spacerHeight;
   return AutoMovieArchetypePart.assemble({
     base: "root",
     uses,
@@ -188,6 +248,12 @@ export function declareFoldingKnifePart(
         blade: AutoMovieArchetypeDraw.limitPositive<never>("m", "Blade length must be positive."),
         handle: AutoMovieArchetypeDraw.limitPositive<never>("m", "Handle length must be positive."),
         width: AutoMovieArchetypeDraw.limitPositive<never>("m", "Handle width must be positive."),
+        ...(slot === undefined
+          ? {}
+          : { slot: AutoMovieArchetypeDraw.limitPositive<never>("m", "Blade slot width must be positive.") }),
+        ...(spacerHeight === undefined
+          ? {}
+          : { spacerHeight: AutoMovieArchetypeDraw.limitPositive<never>("m", "Back spacer height must be positive.") }),
       },
     }),
   });

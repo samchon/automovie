@@ -1,6 +1,8 @@
 # Human
 
-Build the realistic figure and the polygon man from [each person's measurements](.agents/skills/construction/figure.md) in `@automovie/human`. Define the anatomy here. Leave geometric operations to Geometry, contact and cloth simulation to Physics, motion rigs and poses to Kinematics, drawing to Render and photo inference to Recovery.
+AutoMovie is an animator. Expose one skeleton with stable landmarks for posing, skinning and garment attachment.
+
+Build the realistic figure and the polygon man from [each person's measurements](.agents/skills/construction/figure.md) in `@automovie/human`. Define the anatomy here. Leave geometric operations to Geometry, motion rigs, attachments and poses to Kinematics, drawing to Render and photo inference to Recovery.
 
 Build realistic skin from [part sketches, lofts, solid operations and connectors](.agents/skills/construction/regions.md) before meshing. Keep construction independent of capture.
 

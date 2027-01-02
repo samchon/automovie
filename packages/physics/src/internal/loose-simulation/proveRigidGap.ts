@@ -65,10 +65,25 @@ export function proveRigidGap(
   let state: Float64Array, root: Float64Array, mass: Float64Array, rotation: Float64Array;
   let times: Float64Array, pieces: Float64Array, rows: Float64Array;
   type Surface = (from: number, middle: number, to: number, half: number) => number;
+  type NormalTravel = (
+    from: number,
+    to: number,
+    half: number,
+    nx: number,
+    ny: number,
+    nz: number,
+  ) => number;
   let firstBound: IFrameBound | undefined;
   let common: { rate: number; blur: number } | undefined;
   let left: Surface | null;
   let right: Surface | null;
+  let leftNormal: NormalTravel | null = null;
+  let rightNormal: NormalTravel | null = null;
+  const bothConvex: boolean =
+    links.cores[meet.a]!.length === 1 &&
+    links.cores[meet.a]![0] !== null &&
+    links.cores[meet.b]!.length === 1 &&
+    links.cores[meet.b]![0] !== null;
   try {
     const scratch = borrow ? borrow(width) : new Float64Array(width);
     poses = scratch.subarray(0, size);
@@ -82,8 +97,12 @@ export function proveRigidGap(
     times[0] = start;
     times[1] = end;
     pieces = scratch.subarray(at + 26, width);
-    left = surface(meet.a);
-    right = surface(meet.b);
+    left = surface(meet.a, (fn) => {
+      leftNormal = fn;
+    });
+    right = surface(meet.b, (fn) => {
+      rightNormal = fn;
+    });
     return !!left && !!right && clear(start, end, 0);
   } finally {
     release?.();
@@ -106,9 +125,37 @@ export function proveRigidGap(
     const gap = readMeetGaps(one, [meet], poses)[0];
     if (!gap || gap.reading.near === Infinity) return false;
     if (!separated && travel <= -gap.reading.far) return true;
-    if (travel <= lowerSum(gap.reading.near, depth)) {
+    const allowance: number = lowerSum(gap.reading.near, depth);
+    if (travel <= allowance) {
       separated = true;
       return true;
+    }
+    // Before giving up on a leaf due to probe exhaustion, project motion onto the
+    // exact separating-plane normal for convex pairs so tangential speed does not
+    // mask true normal separation.
+    if (
+      remaining < pending + 2 &&
+      bothConvex &&
+      leftNormal !== null &&
+      rightNormal !== null &&
+      gap.reading.exact &&
+      gap.reading.near >= 0
+    ) {
+      const { x, y, z } = gap.reading.normal;
+      const nLen: number = Math.hypot(x, y, z);
+      if (nLen > 0) {
+        const nx: number = x / nLen;
+        const ny: number = y / nLen;
+        const nz: number = z / nLen;
+        const projected: number = upperSum(
+          leftNormal(from, to, half, nx, ny, nz),
+          rightNormal(from, to, half, nx, ny, nz),
+        );
+        if (projected <= allowance) {
+          separated = true;
+          return true;
+        }
+      }
     }
     // Each pending sibling still needs at least one probe. Spend unused
     // probes from clear branches where the separation is least certain.
@@ -156,7 +203,7 @@ export function proveRigidGap(
     return start < second && second < end;
   }
 
-  function surface(index: number): Surface | null {
+  function surface(index: number, setNormal: (fn: NormalTravel | null) => void): Surface | null {
     if (links!.faults[index] !== null) return null;
     const { balls } = links!;
     const k: number = 4 * index;
@@ -164,13 +211,19 @@ export function proveRigidGap(
     const { rigid, shift } = solids[index]!;
     const local: Move | null = rigid < 0 ? movers[carriers[index]!]!.move : shift < 0 ? null : shifts[shift]!.move;
     if (local && listFrameSeconds(local, start, end).some(inside)) return null;
-    if (rigid < 0)
+    let lastBound: IFrameBound | null = null;
+    if (rigid < 0) {
+      setNormal((from, to, half, nx, ny, nz) =>
+        lastBound ? normalTravel(local!.place, from, to, half, lastBound, far, false, nx, ny, nz) : Infinity,
+      );
       return (from, middle, to, half) => {
         const bound: IFrameBound = boundMove(local!, from, to);
+        lastBound = bound;
         if (bound.turning === Infinity) return Infinity;
         placeMove(local!, middle, poses, 7 * index);
         return travel(bound, far, half);
       };
+    }
     const { shape, reach } = rigids[rigid]!;
     if (shape.seconds?.some(inside) || (!shape.firm && !shape.boundCentre && !shape.stands(start, end))) return null;
     const offset: number = STATE * rigid;
@@ -188,8 +241,26 @@ export function proveRigidGap(
       place: { kind: "place", width: 3, times, coefficients: coefficients.subarray(0, 12) },
       attitude: { kind: "attitude", width: 4, times, coefficients: coefficients.subarray(12) },
     };
+    if (shift < 0 && shape.firm) {
+      shape.read(start, mass);
+      const { solid } = solids[index]!;
+      const centeredSphere: boolean =
+        solid.kind === "sphere" &&
+        solid.transform.position.x === 0 &&
+        solid.transform.position.y === 0 &&
+        solid.transform.position.z === 0 &&
+        mass[0] === 0 &&
+        mass[1] === 0 &&
+        mass[2] === 0;
+      setNormal((from, to, half, nx, ny, nz) =>
+        lastBound ? normalTravel(move.place, from, to, half, lastBound, reach, centeredSphere, nx, ny, nz) : Infinity,
+      );
+    } else {
+      setNormal(null);
+    }
     return (from, middle, to, half) => {
       const bound: IFrameBound = boundMove(move, from, to);
+      lastBound = bound;
       if (bound.turning === Infinity) return Infinity;
       if (from === start && to === end && shift < 0 && shape.firm) {
         if (index === meet.a) firstBound = bound;
@@ -215,4 +286,53 @@ export function proveRigidGap(
 function travel(bound: IFrameBound, radius: number, half: number): number {
   const rate: number = upperSum(bound.speed, bound.turning === 0 ? 0 : upperProduct(bound.turning, radius));
   return upperSum(upperProduct(half, rate), upperProduct(4 * FRAME_BLUR, upperSum(bound.reach, radius)));
+}
+
+/**
+ * Upper bound on a convex solid's support excursion along unit normal `(nx, ny, nz)` over `[from, to]`.
+ */
+function normalTravel(
+  place: Move["place"],
+  from: number,
+  to: number,
+  half: number,
+  bound: IFrameBound,
+  radius: number,
+  centeredSphere: boolean,
+  nx: number,
+  ny: number,
+  nz: number,
+): number {
+  if (place.repeats) return travel(bound, radius, half);
+  const { times, coefficients } = place;
+  if (times.length < 2 || from < times[0]! || to > times[times.length - 1]!)
+    return travel(bound, radius, half);
+  let low: number = 0;
+  let high: number = times.length - 1;
+  while (high - low > 1) {
+    const mid: number = (low + high) >> 1;
+    if (times[mid]! <= from) low = mid;
+    else high = mid;
+  }
+  if (to > times[low + 1]!) return travel(bound, radius, half);
+  const t0: number = times[low]!;
+  const u0: number = from - t0;
+  const u1: number = to - t0;
+  const base: number = 12 * low;
+  const d1: number =
+    nx * coefficients[base + 1]! + ny * coefficients[base + 5]! + nz * coefficients[base + 9]!;
+  const d2: number =
+    nx * coefficients[base + 2]! + ny * coefficients[base + 6]! + nz * coefficients[base + 10]!;
+  const d3: number =
+    nx * coefficients[base + 3]! + ny * coefficients[base + 7]! + nz * coefficients[base + 11]!;
+  const evalRate = (u: number): number => Math.abs(d1 + u * (2 * d2 + 3 * d3 * u));
+  let maxRate: number = Math.max(evalRate(u0), evalRate(u1));
+  if (d3 !== 0) {
+    const uStar: number = -d2 / (3 * d3);
+    if (uStar > u0 && uStar < u1) maxRate = Math.max(maxRate, evalRate(uStar));
+  }
+  const linearRate: number = upperSum(maxRate, upperProduct(8 * FRAME_BLUR, bound.speed));
+  const rotRate: number = centeredSphere || bound.turning === 0 ? 0 : upperProduct(bound.turning, radius);
+  const rate: number = upperSum(linearRate, rotRate);
+  return upperSum(upperProduct(half, rate), upperProduct(8 * FRAME_BLUR, upperSum(bound.reach, radius)));
 }

@@ -1,5 +1,7 @@
 # Recovery
 
+AutoMovie is an animator. Recover rest geometry, landmark correspondence and scale for posing. Keep the performance independent of photo reconstruction.
+
 Use `@automovie/recovery` to turn observations into editable model inputs. Leave admission to the compiler and figure generation to Human.
 
 Keep photos, marks and inference [on the user's device](.agents/skills/integration/privacy.md). Report [coverage or termination](.agents/skills/qualification/coverage.md) alongside every recovered value.

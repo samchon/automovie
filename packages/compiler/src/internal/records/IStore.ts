@@ -57,6 +57,25 @@ export interface IStore {
   /** Objects proven to have no collection or buffer slots on this request. Never a proof about their contents. */
   ordinarySlots?: WeakSet<object>;
 
+  /** Request-scoped digests or encoded slices of immutable/projected subtrees already encoded during this request. */
+  activeEncodedParts?: Map<object, { readonly digest: string | null; readonly bytes?: Uint8Array }>;
+
+  /** Session-local Merkle 128-bit hashes cached for deeply immutable or projected plain subtrees. */
+  localHashes?: WeakMap<object, readonly [number, number, number, number]>;
+
+  /** Request-scoped root structural hashes carried over into `IKept.localHash` if the root is later kept. */
+  activeLocalHashes?: Map<object, string>;
+
+  /** Once an archive runs on this session, stay in canonical version mode so warm archive hits match. */
+  usedArchive?: true;
+
+  /**
+   * Compiler-internal engine subtrees (e.g. Kinematics playback plans) composed solely of
+   * standard plain objects, arrays, Maps, Sets, and typed arrays with no accessors, symbols,
+   * or masked prototypes. Still checked for escaped handles and honest byte accounting.
+   */
+  trustedPlain?: WeakSet<object>;
+
   /** Session-scoped provider and generator installation token for shared-store partitioning. */
   readonly installation: string;
 
@@ -95,6 +114,12 @@ export interface IStore {
    * answer that takes one over neither freezes it again nor looks for what could change in it.
    */
   immutable: WeakSet<object>;
+
+  /**
+   * Plain objects and arrays frozen by `measureValue` whose entire subtree contains zero Maps,
+   * accessors, symbols, non-enumerable properties, or handles (only plain data and binary storage).
+   */
+  frozenVerified?: WeakSet<object>;
 
   /** Weak object identities for roots and collections tracked in `IRecord.scope`. */
   identities: WeakMap<object, number>;

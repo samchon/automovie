@@ -20,12 +20,26 @@ import type { IModelForm } from "./IModelForm";
  */
 export function convexCell(
   points: readonly IAutoMovieVector3[],
+  moments: boolean = true,
 ): IModelForm | null {
   const hull: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(
     points,
   );
-  const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
-  if (mass === null) return null;
+  const frame = identity();
+  let volume: number = 0;
+  let centroid: IAutoMovieVector3 = frame.translation;
+  let unit: IAutoMovieVector3 = frame.translation;
+  let inertiaRotation = frame.rotation;
+  if (moments) {
+    const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
+    if (mass === null) return null;
+    volume = mass.volume;
+    centroid = mass.centerOfMass;
+    unit = mass.inertia;
+    inertiaRotation = mass.inertiaRotation;
+  } else if (hull.faces.length === 0) {
+    return null;
+  }
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
   for (const { loop, normal } of hull.faces) {
     const major: number = Math.max(
@@ -49,13 +63,12 @@ export function convexCell(
   const cell: IAutoMovieCompiledModel.ICell = {
     points: hull.vertices,
     hull,
-    volume: mass.volume,
-    centroid: mass.centerOfMass,
-    unit: mass.inertia,
-    inertiaRotation: mass.inertiaRotation,
+    volume,
+    centroid,
+    unit,
+    inertiaRotation,
     geometry: { type: "mesh", mesh: { ...target, skin: null } },
   };
-  const frame = identity();
   return {
     geometry: cell.geometry,
     frame,

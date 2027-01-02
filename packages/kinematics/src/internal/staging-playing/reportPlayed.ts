@@ -12,7 +12,6 @@ import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKine
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
-import { bindWeights } from "../leg-solving/bindWeights";
 import { locateDeclared } from "../staging-reading/locateDeclared";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { isLaidMotion } from "./isLaidMotion";
@@ -68,7 +67,6 @@ export function reportPlayed(
   const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...services,
-    ...bindWeights(services),
     tell: (finding) => findings.push(finding),
   };
   const { played, measured, loose } = reportBasis;
@@ -98,7 +96,7 @@ export function reportPlayed(
     schedule,
     motion,
     reads: timed.reads,
-    masses: played.movement.masses,
+    masses: [],
     laid: bare.value,
     tracks: played.tracks,
     added: {
@@ -140,16 +138,9 @@ export function reportPlayed(
   const result: IAutoMovieStagingReport = report.success
     ? report.value
     : AutoMovieKinematicsStepPlaying.untested(staging, motion);
-  const simulated = loose.flatMap((run) =>
-    (run.simulated ?? []).map(({ body, part, interval }) => ({
-      body: staging.bodies[body]!.id,
-      part,
-      interval,
-    })),
-  );
   const locate = locateDeclared.prepare(staging.leftOut ?? []);
   return {
-    report: simulated.length ? { ...result, simulated } : result,
+    report: result,
     findings: findings.map((finding) => ({
       ...finding,
       segments: locate(finding.segments),

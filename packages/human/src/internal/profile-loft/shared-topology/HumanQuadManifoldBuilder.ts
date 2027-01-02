@@ -1722,7 +1722,7 @@ export class HumanQuadManifoldBuilder {
       positions,
       indices,
       boundaries: this.boundaries,
-      openBoundaries: this.openBoundaries,
+      openBoundaries: [...this.openBoundaries].sort(),
       net: { rims, splits: this.splits, ...(cuts?.length && { cuts }) },
       ...(this.cutCharts.size && { cutCharts: this.cutCharts }),
       parts,

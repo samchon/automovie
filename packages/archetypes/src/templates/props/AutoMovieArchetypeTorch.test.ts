@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -45,14 +44,3 @@ test("draws the length of the flashlight and the place of its switch", () =>
       read: ({ site }) => 2 * site("grip")[1] - site("switchPush")[1],
     },
   }));
-
-test("weighs the published flashlights by their matter", () =>
-  readObjects(
-    { two: AutoMovieArchetypeTorch.part({ length: 0.254 }), three: AutoMovieArchetypeTorch.part({ length: 0.313 }) },
-    ({ weigh }) => {
-      for (const [id, kg] of [["two", 0.674], ["three", 0.856]] as const) {
-        const { mass } = weigh(id);
-        assert.ok(Math.abs(mass - kg) <= 0.01 * kg, `${id}: ${mass} kg`);
-      }
-    },
-  ));

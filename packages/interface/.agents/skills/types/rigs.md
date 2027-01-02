@@ -2,10 +2,10 @@
 
 Limit the motion and rig vocabulary in declarations and compiled results to these elements.
 
-- Joint hierarchies with limits and masses
-- Frames, paths, time and dependencies
+- Joint hierarchies with limits and authored poses
+- Frames, curves, target positions and orientations, clocks and dependencies
 - Constraints with priorities and tolerances
-- Contacts and attachments with start and end times
+- Attachments with referenced anchors, local offsets, acquisition and release times
 
 Include the [state needed to continue motion](../domains/continuation.md) and the [result and findings](../findings/results.md) required by each operation.
 
@@ -13,4 +13,4 @@ Express actions, bodies and body parts as values, never as dedicated types, unio
 
 Reuse the same rig types for [generated figures](registries.md) and other bodies.
 
-If a law needed for the picture requires more rig data, add a general value any body can supply.
+Separate written channels from referenced targets. Preserve incoming placement for an axes-only change. If a visible outcome requires more rig data, add a general value any body can supply.

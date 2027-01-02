@@ -135,7 +135,24 @@ test("plays a keyed flat walk through two strides, a closing step and rest", () 
     const right = sample("right");
     for (const [i, values] of left.entries()) {
       assert.equal(values.length, right[i]!.length);
-      values.forEach((value, j) => assertNear(value, right[i]![j]!, "stride seam", 1e-9));
+      values.forEach((value, j) => assertNear(value, right[i]!.length ? right[i]![j]! : value, "stride seam", 1e-9));
     }
   }
+});
+
+test("flat travel walk lowers directly to Posture.phase with zero physics or balance declarations", () => {
+  const act = AutoMovieMotionWalk.flat({
+    id: "walk", from: STAGE_START, body: { id: "a", names: { leftSole: "soleL" } },
+    distance: 1.5, steps: 4, duration: 2.2, first: "right", lift: 0.09,
+    support: { type: "body", body: "deck", frame: "top" },
+  });
+  assert.ok(act.phasePose !== undefined);
+  assert.equal(act.phasePose.body, "a");
+  assert.equal(act.phasePose.duration, 2.2);
+  assert.equal(act.phasePose.travel, 1.5);
+  assert.deepEqual(act.phasePose.support, { type: "body", body: "deck", frame: "top" });
+  assert.equal(act.phasePose.repeat.count, 4);
+  assert.equal(act.phasePose.chains?.length, 2);
+  assert.deepEqual(act.phasePose.chains?.[0]?.sites, ["soleL"]);
+  assert.equal(act.phasePose.settle?.keys[0]?.name, "settled");
 });

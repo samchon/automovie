@@ -14,7 +14,7 @@ function sockInput(overrides: Partial<AutoMovieArchetypeGarmentBlock.ISockInput>
     ankle: 0.21,
     cuff: 0.24,
     length: 0.24,
-    ankleHeight: 0.08,
+    ankleHeight: 0.12,
     height: 0.22,
     allowance: SOCK_ALLOWANCE,
     segments: 8,
@@ -167,10 +167,17 @@ test("garment strip blocks default all four free-edge names and allow caller ove
 });
 
 test("garment block sock cuts closed, openToe and footless styles with optional pouch, profile and band", () => {
-  const closed = AutoMovieArchetypeGarmentBlock.sock(sockInput({
+  const withBand = AutoMovieArchetypeGarmentBlock.sock(sockInput({
     id: "crew",
     pouch: 0.02,
     band: 0.03,
+    profile: [{ height: 0.14, girth: 0.28 }],
+  }));
+  assert.ok(withBand.figures?.some(({ id }) => id === "crew.bandLevel"));
+
+  const closed = AutoMovieArchetypeGarmentBlock.sock(sockInput({
+    id: "crew",
+    pouch: 0.02,
     profile: [{ height: 0.14, girth: 0.28 }],
   }));
   assert.deepEqual(closed.pieces?.map(({ id }) => id), ["crew.left", "crew.right"]);

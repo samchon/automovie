@@ -1,21 +1,13 @@
-# Choose how a loose part moves
-
-Use the simplest method that supplies the required response for the part's active demand. Use the [initial or resumed state](simulation.md#initial-state) for the chosen method.
+# Animate secondary movement
 
 ## Follow the carrier
 
-Let a carried part follow with its declared lag, or the lag of a pendulum of the same length when unspecified. Orient the part by weight, wind and water.
+Use local curves for lag, swing, flutter and recovery. Keep passive channels at the [incoming pose](simulation.md#initial-state).
 
-Keep an unheld part in its rest shape on the body root, or in the supplied shape on resumption.
+## Release
 
-Keep loose joints under staging control unless simulated.
-
-## Simulate
-
-[Simulate](simulation.md) a loose part or loose joint only over affected parts and intervals when [simpler methods](../../../../../.agents/skills/optimization/work.md#method) and [following](#follow-the-carrier) cannot supply the required response.
-
-Never treat an existing simulation flag or API alone as forcing simulation when a simpler method supplies the required response. Never start simulation solely for contact proximity, wind, water, a field or a change of rest shape.
+End the attachment at the release cue. Continue on the authored departure curve from the outgoing world transform. Preserve the pose when no new path is given. Never infer a fall or impact from a missing anchor.
 
 ## Report
 
-Return each simulated part's state, covered interval and findings to Kinematics. Preserve partial results even when the body remains attached to a carrier. Keep parts that only follow their carrier out of the simulation report.
+Locate unsupported requests at the feature and interval. Keep partial results and findings. Never label authored samples as measured reactions.

@@ -1,6 +1,5 @@
 import type {
   AutoMovieBodySide,
-  IAutoMovieFrameMass,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -15,6 +14,7 @@ import { after } from "../../../internal/statement/after";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
 import { labelled } from "../../../internal/statement/labelled";
+import { onPart } from "../../../internal/statement/onPart";
 import { sharedFrame } from "../../../internal/statement/sharedFrame";
 import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { sharedNumber } from "../../../internal/statement/sharedNumber";
@@ -128,7 +128,7 @@ export namespace AutoMovieMotionReaction {
         moments: [...(["given", "leaves"] as const).map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
         way: [
           AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), contacts: stands(who, null), balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
+            id: "goes", location, from: at("begin"), contacts: stands(who, null),
             beats: [beat("still", notices), ...beatsOf(who, [
               { name: "given", arrives: rises ?? times[0], hips: there, chest: null, feet: [leant] },
               // Stop at the given pose and start the recovery only when the hold ends.
@@ -202,11 +202,11 @@ export namespace AutoMovieMotionReaction {
   ): IAutoMovieStagingGroup {
     const who = { body, stood: standingAt(start.from, stood) };
     const { legSpan } = limbsOf(body);
-    const { footing, footRaised, massOver, trunkAt } = standsOn(who);
+    const { footing, footRaised, hipsOver, trunkAt } = standsOn(who);
     const aside = sharedNumber("@Passage/way.x", way.x);
     const ahead = sharedNumber("@Passage/way.z", way.z);
     const height = sharedNumber("@Passage/lift", lift);
-    // Both axes of the first tip read one share, so the mass stays on the way of the push.
+    // Both axes of the first tip read one share, so the hips stay on the way of the push.
     const tipped = sharedNumber("@Passage/tipShare", tipShare);
     /** So many legs along the way, and up when stated. */
     const along = (far: IAutoMovieStagingNumber, y?: IAutoMovieStagingNumber): sized.IShift => sized.place(legSpan, {
@@ -214,10 +214,7 @@ export namespace AutoMovieMotionReaction {
       z: sized.times(ahead, far),
       ...(y === undefined ? {} : { y }),
     });
-    const weight: IAutoMovieFrameMass = {
-      type: "mass",
-      bodies: [bodyOf.id(body)],
-    };
+    const hipsFrame: IAutoMovieFrameReference = onPart(body);
     const supports: Record<AutoMovieBodySide, IContact[]> = { left: [], right: [] };
     for (const side of SIDES)
       for (const part of FOOT_PARTS)
@@ -237,19 +234,18 @@ export namespace AutoMovieMotionReaction {
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, [
-        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(sum({ value: strides[0]!.step, factor: tipped }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
+        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: hipsFrame, in: shifted(held(hipsFrame, who.stood), along(sum({ value: strides[0]!.step, factor: tipped }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
         ...strides.flatMap(({ side, step: goes, before, again, departure, landing }, index) => [
           { name: `lifts${index}`, arrives: swings, sets: departure, hips: null, chest: null, feet: [footRaised(side, along(sum({ value: before, factor: 0.5 }, { value: goes, factor: 0.5 }), height))] },
           { name: landing, arrives: swings, hips: open, chest: null, feet: [
-            massOver({ leftSole: 0.5, rightSole: 0.5 }),
+            hipsOver({ leftSole: 0.5, rightSole: 0.5 }),
             // A foot that leaves again at once only passes the ground, so it gets a place and no contact.
             ...(again ? [footRaised(side, along(goes, 0))] : []),
           ] },
         ]),
-        { name: "stands", arrives: settles, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 }), trunkAt(0)] },
+        { name: "stands", arrives: settles, hips: open, chest: null, feet: [hipsOver({ leftSole: 0.5, rightSole: 0.5 }), trunkAt(0)] },
       ])],
       contacts: [...supports.left, ...supports.right],
-      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "still" }, { bodies: [bodyOf.id(body)], from: "stands", to: null }],
     });
   }
 
@@ -349,7 +345,6 @@ export namespace AutoMovieMotionReaction {
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, falls.positions)],
       contacts: falls.contacts,
-      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "still" }],
     });
   }
 

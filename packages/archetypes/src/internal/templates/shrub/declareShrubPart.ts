@@ -83,7 +83,7 @@ export function declareShrubPart(
     ],
   });
   for (let i = 0; i < stemCount; ++i) {
-    const angle = (360 / stemCount) * i;
+    const angle = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.ratio(360, stemCount), i]);
     const x = AutoMovieArchetypeMeasure.product([radius, AutoMovieArchetypeMeasure.cos(angle)]);
     const z = AutoMovieArchetypeMeasure.product([radius, AutoMovieArchetypeMeasure.sin(angle)]);
     const id = `stem${i}`;

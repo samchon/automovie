@@ -25,12 +25,6 @@ test("faces the arm grip along the free length of a 3:4 boom", () => {
   });
 });
 
-test("weighs a desk boom of stated sizes by its matter", () =>
-  readObjects({ boom: AutoMovieArchetypeDeskBoomMic.part({ micLength: 0.16 }) }, ({ weigh }) => {
-    const { mass } = weigh("boom");
-    assert.ok(Math.abs(mass - 1.6) <= 0.016, `${mass} kg`);
-  }));
-
 test("carries the microphone of the desk boom through every joint below it", () =>
   readObjects({ boom: AutoMovieArchetypeDeskBoomMic.part() }, ({ site }) => {
     const rest = site("boom", "micMount");

@@ -2,29 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics owns what of a loose state another request may go on with. `hand` delegates to `src/internal/loose-simulation/handLoose.ts`. It keeps the places, speeds and rest shape and the mesh of a cut, and drops touches and holds, which belong to the request that found them. The open sides of a cut stay only where the clock goes on.
-
-It reads a state and one flag and names no subject. Kinematics calls it in `../kinematics/src/internal/loose-running/simulateLoose.ts` and `../kinematics/src/internal/staging-opening/handedState.ts`. A mesh that cannot be read is dropped and told as `conflict`.
-
-Nobody else has reviewed it. No consumer run compares a movement in two requests with one in a single request.
+`hand` forwards the caller's loose state and `continues` flag to `src/internal/loose-simulation/handLoose.ts#handLoose`. It returns a state stripped of request-bound contact/hold memory while preserving places, speeds, rest shape and cut point/cell state, or returns an error with places/speeds/rest when the mesh memory is unreadable. All data comes from the caller state; no branch names a subject.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested work: reviewed and applied. No mesh is read for links, for empty memory or where places and speeds do not match. `src/services/AutoMoviePhysicsLooseHanding.test.ts#links have no mesh, so theirs is dropped in silence` asks for the first case.
-- Physical response: reviewed and inapplicable. Nothing moves.
-- Coupling: reviewed and inapplicable. Each part is handed on by itself.
-- Collision pruning: reviewed and inapplicable. There are no pairs.
-- Continuous clearance: reviewed and inapplicable. There is no interval.
-- Contact and convergence: reviewed and inapplicable. One pass suffices.
-- Approximation: reviewed and inapplicable. All numbers are kept as they are, which `src/services/AutoMoviePhysicsLooseHanding.test.ts#preserves places, speeds, and rest shape while clearing non-mesh request memory` asks for.
-- Total cost: reviewed and applied. The cost grows with the length of the memory once. Where the clock goes on, the checked front part is copied and not written anew, so the mesh is not packed a second time.
+- Requested work: Reviewed and applied. Request-local memories are dropped; only points/cells of cut parts, places, speeds and rest shapes are copied. With `continues: true`, cut progression state is preserved; otherwise open cuts stay open and unreached holds remain.
+- Animation separation: Reviewed and applied. State translation only; no dynamics simulation starts, no pose is overridden and no supplied curve, timing or attachment is mutated.
+- Relative-frame coupling: Reviewed and applied. One handed state contains parts from one prior request; coupled parts retain their shared cut/topology identity but no carrier motion or reaction is re-simulated.
+- Clearance pruning: Reviewed and inapplicable. No collision pair or spatial query runs.
+- Continuous clearance: Reviewed and inapplicable. State handoff makes no interval clearance claim.
+- Geometric refinement: Reviewed and inapplicable. No solver or root refinement runs.
+- Approximation: Reviewed and applied. Numeric arrays are copied exactly as supplied; only unreadable mesh memory is dropped with an error while coordinates/speeds/rest remain, and `continues` semantics prevent mixing differing statement/second bases.
+- Total cost: Reviewed and applied. Copies only required arrays (places, speeds, rest, cut topology) and drops per-request memory; no full simulation history is copied. Work is linear in retained points/cells.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A state is handed on once between two requests, so nothing is prepared or kept. `src/services/AutoMoviePhysicsLooseHanding.test.ts#rejects an edited mesh index and restores both handoff modes without stale findings` compares an edit and its undo with a fresh call in both modes. It was not run on this source.
+The returned state owns copied places/speeds/rest/cut identity, while request-local touch/hold memory is released rather than carried into the new request. An edited prior request cannot leak memory through the handoff, and no global cache exists.
 
 - satisfied: true

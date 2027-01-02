@@ -1,3 +1,4 @@
+import { TABLEWARE_FORMS } from "../../../internal/templates/tableware/TABLEWARE_FORMS";
 import { TABLEWARE_MODELS } from "../../../internal/templates/tableware/TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "../../../internal/templates/tableware/TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "../../../internal/templates/tableware/TABLEWARE_UNITS";
@@ -25,11 +26,7 @@ export namespace AutoMovieArchetypeTableware {
   export const KINDS: readonly Kind[] = ["plate", "platter", "saucer"];
 
   /** The outline, matter and look of each named kind. */
-  export const FORMS: Readonly<Record<Kind, IForm>> = {
-    plate: { name: "plate", outline: "round", material: "ceramic", acoustic: "stone", color: "#f2efe8" },
-    platter: { name: "platter", outline: "rectangular", material: "ceramic", acoustic: "stone", color: "#f2efe8" },
-    saucer: { name: "saucer", outline: "round", material: "ceramic", acoustic: "stone", color: "#f2efe8" },
-  };
+  export const FORMS: Readonly<Record<Kind, IForm>> = TABLEWARE_FORMS;
 
   /** What makes a flat piece what it is, whether or not a kind names it. */
   export interface IForm {

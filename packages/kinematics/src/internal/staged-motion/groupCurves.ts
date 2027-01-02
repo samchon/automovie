@@ -65,6 +65,7 @@ export function groupCurves(
         slots: Int32Array.from({ length: width }, (_, i) => place + i),
         bucketStart: EMPTY_BUCKETS,
         invBucketWidth: 0,
+        invUniformStep: 0,
       });
     }
     return groups;
@@ -155,19 +156,36 @@ function layGroup(
   let bucketStart: Int32Array = EMPTY_BUCKETS;
   // A positive duration can still be too short for a finite reciprocal.
   // At the first knot, multiplying zero by infinity would lose the bucket.
-  const inverse = pieceCount >= 4 && passLength > 0 ? pieceCount / passLength : 0;
-  const invBucketWidth = inverse === Infinity ? 0 : inverse;
-  if (invBucketWidth > 0) {
-    const bucketCount: number = pieceCount;
-    bucketStart = new Int32Array(bucketCount + 1);
+  const inverse: number = pieceCount >= 4 && passLength > 0 ? pieceCount / passLength : 0;
+  const finiteInverse: number = inverse === Infinity ? 0 : inverse;
+  let invUniformStep: number = 0;
+  let invBucketWidth: number = 0;
+  if (finiteInverse > 0) {
     const t0: number = times[0]!;
-    let piece: number = 0;
-    for (let b: number = 0; b < bucketCount; ++b) {
-      const bStart: number = t0 + (b * passLength) / bucketCount;
-      while (piece + 1 < pieceCount && times[piece + 1]! <= bStart) ++piece;
-      bucketStart[b] = piece;
+    const tLast: number = times[pieceCount]!;
+    const step: number = passLength / pieceCount;
+    const tol: number = 1e-12 * Math.max(1, Math.abs(t0), Math.abs(tLast));
+    let uniform: boolean = true;
+    for (let i: number = 1; i < pieceCount; ++i) {
+      if (Math.abs(times[i]! - (t0 + i * step)) > tol) {
+        uniform = false;
+        break;
+      }
     }
-    bucketStart[bucketCount] = pieceCount - 1;
+    if (uniform) {
+      invUniformStep = finiteInverse;
+    } else {
+      invBucketWidth = finiteInverse;
+      const bucketCount: number = pieceCount;
+      bucketStart = new Int32Array(bucketCount + 1);
+      let piece: number = 0;
+      for (let b: number = 0; b < bucketCount; ++b) {
+        const bStart: number = t0 + (b * passLength) / bucketCount;
+        while (piece + 1 < pieceCount && times[piece + 1]! <= bStart) ++piece;
+        bucketStart[b] = piece;
+      }
+      bucketStart[bucketCount] = pieceCount - 1;
+    }
   }
   return {
     times,
@@ -179,6 +197,7 @@ function layGroup(
     slots,
     bucketStart,
     invBucketWidth,
+    invUniformStep,
   };
 }
 

@@ -27,7 +27,7 @@ interface ISpecimen {
 }
 
 const SPECIMENS: readonly ISpecimen[] = [
-  { key: "ashtray", name: "Ashtray", owner: "AC36", target: "AC36:Ashtray", detail: "low-and-high", seed: 11,
+  { key: "ashtray", name: "Ashtray", owner: "AC36", target: "AC36:Ashtray", detail: "low-only", seed: 11,
     build: () => AutoMovieArchetypeAshtray.part({ model: "nachtmann" }) },
   { key: "banknote", name: "Banknote", owner: "AC37", target: "AC37:Banknote", detail: "low-only", seed: 17,
     build: () => AutoMovieArchetypeBanknote.part() },

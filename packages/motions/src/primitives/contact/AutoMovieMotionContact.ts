@@ -115,8 +115,8 @@ export namespace AutoMovieMotionContact {
     /** How long. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
 
-    /** Bodies whose common weight stays over these ends. Empty where it may be lost. */
-    readonly balanced: readonly string[];
+    /** Optional legacy field retained for source compatibility; animation ignores balance and weight. */
+    readonly balanced?: readonly string[];
 
     /** Root, further frames, joints and wishes at the moment `contact`. */
     readonly pose: IAutoMovieMotionPose;
@@ -304,7 +304,7 @@ export namespace AutoMovieMotionContact {
 
   /** A round surface on another one. */
   export interface IRoll extends IAutoMovieMotionStart, IAutoMovieMotionJoin {
-    /** The way of `b` in the axes of `a`. `null`, weight, push or a joint moves it. */
+    /** The way of `b` in the axes of `a`. `null`, another statement or joint moves it. */
     readonly way: IAutoMovieMotionWay | null;
 
     /** How long it rolls. `null`, to the end of the staging. */

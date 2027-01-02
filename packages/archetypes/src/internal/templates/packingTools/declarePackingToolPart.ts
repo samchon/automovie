@@ -13,10 +13,12 @@ import type {
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 import { AutoMovieArchetypeFormMorph } from "../../../primitives/media/AutoMovieArchetypeFormMorph";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypePackingTools } from "../../../templates/props/tool/AutoMovieArchetypePackingTools";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
@@ -36,6 +38,25 @@ export function declarePackingToolPart(
     ...((raw.colors as Readonly<Record<string, string>> | undefined) ?? {}),
   };
   const get = (key: string): M => (raw[key] as M | undefined) ?? row[key] ?? 0;
+  const opt = (key: string): M | undefined => raw[key] as M | undefined;
+  const rawBuild = raw.build as Readonly<Record<string, unknown>> | undefined;
+  const teeth = raw.teeth as number | undefined;
+  const fixed: Record<string, number> = {};
+  const extraUnits: Record<string, "" | "m"> = {};
+  const limits: Record<string, ReturnType<typeof AutoMovieArchetypeDraw.limitCount<string>> | ReturnType<typeof AutoMovieArchetypeDraw.limitPositive<string>>> = {};
+  if (teeth !== undefined) {
+    extraUnits.teeth = "";
+    fixed.teeth = teeth;
+    limits.teeth = AutoMovieArchetypeDraw.limitCount(1, "Cutter blade has at least one tooth.");
+  }
+  if (rawBuild !== undefined) {
+    for (const [k, v] of Object.entries(rawBuild)) {
+      if (typeof v === "number") {
+        extraUnits[`build_${k}`] = "";
+        fixed[`build_${k}`] = v;
+      }
+    }
+  }
   const same =
     Object.keys(row).every((key) => key === "mass" || raw[key] === undefined) &&
     raw.build === undefined &&
@@ -59,11 +80,20 @@ export function declarePackingToolPart(
   const channels: AutoMovieArchetypeCoupling.IChannel[] = [];
   const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
 
-  const boxFixed = (name: string, w: M, h: M, d: M, at: readonly [M, M, M], m: ReturnType<typeof matter>): void => {
+  const boxFixed = (
+    name: string,
+    w: M,
+    h: M,
+    d: M,
+    at: readonly [M, M, M],
+    m: ReturnType<typeof matter>,
+    drawing?: IAutoMoviePartLeaf["drawing"],
+  ): void => {
     ports[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, []), accepts: "support" };
     const leaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
       element: { ...m, shape: { type: "box", width: w, height: h, depth: d } },
       ports: { base: { frame: identity, accepts: "both" } },
+      ...(drawing === undefined ? {} : { drawing }),
     });
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(
@@ -83,6 +113,11 @@ export function declarePackingToolPart(
     const bladeLength = get("bladeLength");
     const bladeWidth = get("bladeWidth");
     const bladeThickness = get("bladeThickness");
+    const cornerCut = opt("cornerCut");
+    const channelHeight = opt("channelHeight");
+    const slitWidth = opt("slitWidth");
+    if (typeof channelHeight === "number") fixed.channelHeight = channelHeight;
+    if (typeof slitWidth === "number") fixed.slitWidth = slitWidth;
     boxFixed(
       "body",
       bodyWidth,
@@ -90,6 +125,7 @@ export function declarePackingToolPart(
       bodyLength,
       [0, AutoMovieArchetypeMeasure.product([0.5, bodyThickness]), AutoMovieArchetypeMeasure.product([0.5, bodyLength])],
       matter("plastic", colors.body, 1050),
+      cornerCut === undefined ? undefined : AutoMovieArchetypeFinish.eased({ edge: cornerCut }),
     );
     const bladeLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
       element: {
@@ -170,6 +206,13 @@ export function declarePackingToolPart(
     const rollWidth = get("rollWidth");
     const rollerDiameter = get("rollerDiameter");
     const rollerDrop = get("rollerDrop");
+    const leadLength: M = opt("leadLength") ?? row.leadLength ?? 0.04;
+    const tapeThickness = opt("tapeThickness");
+    const cutterDepth: M = opt("cutterDepth") ?? row.cutterDepth ?? 0.012;
+    const cutterThickness: M = opt("cutterThickness") ?? row.cutterThickness ?? 0.006;
+    const axleDiameter = opt("axleDiameter");
+    const pinDiameter = opt("pinDiameter");
+    if (typeof tapeThickness === "number") fixed.tapeThickness = tapeThickness;
     boxFixed(
       "handle",
       handleWidth,
@@ -189,14 +232,56 @@ export function declarePackingToolPart(
     boxFixed(
       "cutter",
       rollWidth,
-      0.006,
-      0.012,
+      cutterThickness,
+      cutterDepth,
       [0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), AutoMovieArchetypeMeasure.product([-1, handleDepth])],
       matter("steel", colors.steel, 7850),
     );
+    if (axleDiameter !== undefined) {
+      const axleLeaf = AutoMovieArchetypeTurned.solid({
+        matter: { material: "steel", color: colors.steel, weight: { type: "drawing" } },
+        stations: [
+          { y: AutoMovieArchetypeMeasure.product([-0.5, rollWidth]), radius: AutoMovieArchetypeMeasure.product([0.5, axleDiameter]) },
+          { y: AutoMovieArchetypeMeasure.product([0.5, rollWidth]), radius: AutoMovieArchetypeMeasure.product([0.5, axleDiameter]) },
+        ],
+      });
+      ports.axleMount = {
+        frame: AutoMovieArchetypeLocalFrame.turns(
+          [0, AutoMovieArchetypeMeasure.product([0.5, rollDiameter]), AutoMovieArchetypeMeasure.product([-1, rollDiameter])],
+          [{ axis: "z", degrees: 90 }],
+        ),
+        accepts: "support",
+      };
+      uses.axle = AutoMovieArchetypePart.use(axleLeaf);
+      joins.axle = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("root", "axleMount"),
+        AutoMovieArchetypePart.ref("axle", "base"),
+      );
+    }
+    if (pinDiameter !== undefined) {
+      const pinLeaf = AutoMovieArchetypeTurned.solid({
+        matter: { material: "steel", color: colors.steel, weight: { type: "drawing" } },
+        stations: [
+          { y: AutoMovieArchetypeMeasure.product([-0.5, rollWidth]), radius: AutoMovieArchetypeMeasure.product([0.5, pinDiameter]) },
+          { y: AutoMovieArchetypeMeasure.product([0.5, rollWidth]), radius: AutoMovieArchetypeMeasure.product([0.5, pinDiameter]) },
+        ],
+      });
+      ports.pinMount = {
+        frame: AutoMovieArchetypeLocalFrame.turns(
+          [0, AutoMovieArchetypeMeasure.difference(rollDiameter, rollerDrop), AutoMovieArchetypeMeasure.product([-0.5, rollDiameter])],
+          [{ axis: "z", degrees: 90 }],
+        ),
+        accepts: "support",
+      };
+      uses.pin = AutoMovieArchetypePart.use(pinLeaf);
+      joins.pin = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("root", "pinMount"),
+        AutoMovieArchetypePart.ref("pin", "base"),
+      );
+    }
     const axleFrame = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "z", degrees: 90 }]);
     const unwindSpec = AutoMovieArchetypeCoupling.unwind(
-      { id: "unwoundLoss", leader: "tapeRoll", follower: "unwound" },
+      { id: "unwoundLoss", leader: "unwound", follower: "thinned" },
       {
         full: AutoMovieArchetypeMeasure.product([0.5, rollDiameter]),
         core: AutoMovieArchetypeMeasure.product([0.5, coreDiameter]),
@@ -204,7 +289,7 @@ export function declarePackingToolPart(
         unit: "share",
       },
     );
-    // Tape roll thins from full rollDiameter down to coreDiameter as unwound goes 0 -> 1.
+    // Tape roll thins from full rollDiameter down to coreDiameter as thinned goes 0 -> unwindSpec.most.
     const rollLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeFormMorph.part({
       part: {
         element: {
@@ -213,12 +298,12 @@ export function declarePackingToolPart(
         },
         ports: { base: { frame: axleFrame, accepts: "both" } },
       },
-      control: "unwound",
+      control: "thinned",
       follows: { solid: true, ports: true, mass: "kept" },
       rows: [
         { at: 0 },
         {
-          at: 1,
+          at: unwindSpec.most,
           shape: { type: "box", width: rollWidth, height: coreDiameter, depth: coreDiameter },
         },
       ],
@@ -261,7 +346,7 @@ export function declarePackingToolPart(
       AutoMovieArchetypeCoupling.channel({
         id: "unwound",
         unit: "share",
-        range: { least: 0, most: unwindSpec.most },
+        range: { least: 0, most: 1 },
         rest: 0,
       }),
     );
@@ -276,6 +361,7 @@ export function declarePackingToolPart(
     controls.roller = { joint: "roller" };
     controls.tapeRoll = { joint: "tapeRoll" };
     controls.unwound = { channel: "unwound" };
+    controls.thinned = AutoMovieArchetypePart.ref("roll", "thinned");
     sites.grip = AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), 0], [0, 0, -1], [0, 1, 0]),
       length: handleLength,
@@ -288,7 +374,7 @@ export function declarePackingToolPart(
     sites.tapeLead = AutoMovieArchetypeContact.face({
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([-1, handleDepth])], [0, 0, 1], [0, 1, 0]),
       width: rollWidth,
-      depth: 0.04,
+      depth: leadLength,
     });
   }
   const root = AutoMovieArchetypePart.frame(ports, sites);
@@ -305,7 +391,9 @@ export function declarePackingToolPart(
     ...(kg === undefined ? {} : { totalKg: kg }),
     draw: AutoMovieArchetypeDraw.draw({
       family: "packingTool",
-      units,
+      units: { ...units, ...extraUnits },
+      ...(Object.keys(fixed).length > 0 ? { fixed } : {}),
+      ...(Object.keys(limits).length > 0 ? { limits } : {}),
       choices: { kind: { value: kind, options: { boxCutter: {}, packingTapeDispenser: {} } } },
     }),
   });

@@ -185,7 +185,6 @@ describe("A statement on a pose", (): void => {
     frames: wish(shade, tip),
     offset: wish({ type: "offset", from: shade, by: place(0.2, -0.1, 0.3, degrees(0, 40, 10)) }, tip),
     between: wish(WORLD, { type: "between", members: [{ frame: shade, weight: 1 }, { frame: tip, weight: 2 }] }),
-    mass: wish(tip, { type: "mass", bodies: ["lamp"] }),
     aimed: wish(WORLD, { type: "aimed", from: shade, axis: Z, toward: tip, upright: { axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 1, z: 0 } } }),
     distance: wishFor({ type: "distance", from: shade, to: tip }),
     along: wishFor({ type: "distance", from: shade, to: tip, along: { x: 0.6, y: 0, z: 0.8 } }),
@@ -744,14 +743,23 @@ describe("A statement on a pose", (): void => {
     assert.deepEqual([answer.value.rows, answer.warnings ?? []], [[], []]);
   });
 
-  test("an assumed mass places its frame at the centre of the solid and reports its source", (): void => {
-    const stated: stateBodies.IStated = mixed(wish(WORLD, { type: "mass", bodies: ["ball"] }));
-    const answer = ask(stated);
-    const measured = acceptStaged(answer);
-    assert.deepEqual(answer.warnings?.map(({ kind, segments }) => [kind, segments]), [["missing", ["links", 0, "mass"]]]);
-    near(valueOf(measured, "x"), 1.4, 1e-12);
-    near(valueOf(measured, "y"), 1.1, 1e-12);
-    near(valueOf(measured, "z"), 0.5, 1e-12);
+  test("a mass frame declaration is rejected as unsupported during staging reading", (): void => {
+    const read = readStaged({
+      type: "staging",
+      id: "mass-frame-rejected",
+      end: at("last"),
+      gravity: { x: 0, y: -9.80665, z: 0 },
+      clearance: null,
+      tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+      bodies: [{ id: "ball", rig: BALL, start: { in: WORLD, place: place(1.4, 1.1, 0.5) } }],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "last", at: { type: "second", second: 1 } },
+        wish(WORLD, { type: "mass", bodies: ["ball"] }),
+      ],
+    });
+    assert.equal(read.success, false);
+    if (!read.success) assert.ok(read.errors.some((e) => e.kind === "unsupported"));
   });
 
   test("bounds that cross on their way count as the least one", (): void => {

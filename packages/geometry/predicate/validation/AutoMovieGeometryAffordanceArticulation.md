@@ -1,59 +1,49 @@
 # src/validation/AutoMovieGeometryAffordanceArticulation.ts#AutoMovieGeometryAffordanceArticulation.kinds
 
-[Public definition](../../src/validation/AutoMovieGeometryAffordanceArticulation.ts).
-
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the list of the joint kinds whose travel moves parts, [ARTICULATION_KINDS](../../src/internal/affordance-admission/ARTICULATION_KINDS.ts).
-
-The function takes no input and returns the names as data. The interface declares them only as a type, which cannot be listed while a program runs. The list stands beside `surfaceCarrier`, which reads the joints of these kinds, and no other source repeats it. It holds every kind that `AutoMovieModelJointKind` declares and names no model or object. How a joint moves stays with Kinematics.
+`AutoMovieGeometryAffordanceArticulation.kinds` returns a fresh copy of `ARTICULATION_KINDS` from `src/internal/affordance-admission/ARTICULATION_KINDS.ts`, covering every articulated joint kind the model schema admits. The declaration list is shared across models rather than tuned to one part, and no physical property is computed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The function copies the short constant list and does nothing else.
-- Shape construction: Inapplicable to names.
-- Spatial queries: Inapplicable to names.
-- Coupling: Inapplicable to a constant.
-- Numerical decisions: Inapplicable to names.
-- Approximation: Inapplicable to an exact list. Its element type is `AutoMovieModelJointKind`, so a name outside the declared kinds does not compile.
+- Requested properties: Only the admitted articulation-kind list is returned; no other property is demanded.
+- Shape construction: No shape is constructed; the result is a shallow copy of the constant kinds.
+- Spatial queries: No spatial query is performed.
+- Coupling: The single constant table is the one owner for kind membership.
+- Numerical decisions: No numeric decision is made.
+- Approximation: Exact string membership is returned without approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Every call returns a new array, so a caller's change reaches neither the constant nor another caller. Nothing is prepared or kept.
-
-The [aliasing case](../../src/validation/AutoMovieGeometryAffordanceArticulation.test.ts) has not run on this revision.
+The constant is reused as a module read-only value and copied per call so callers cannot mutate the owner. No hidden cache or geometry preparation exists.
 
 - satisfied: true
 
 # src/validation/AutoMovieGeometryAffordanceArticulation.ts#AutoMovieGeometryAffordanceArticulation.surfaceCarrier
 
-[Public definition](../../src/validation/AutoMovieGeometryAffordanceArticulation.ts).
-
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the rule that finds the rigid part of a model that carries an articulated surface, in [surfaceCarrier.ts](../../src/internal/affordance-admission/surfaceCarrier.ts). It reads only the declared joints and parts, so a door, a drawer and a lid take the same path. Render calls it in `packages/render/src/internal/surface-graphics/prepare.ts` to find the part that a surface graphic moves with.
+`AutoMovieGeometryAffordanceArticulation.surfaceCarrier` forwards the surface, affordances and parts to `src/internal/affordance-admission/surfaceCarrier.ts#surfaceCarrier`, returning the one undeformed rigid part that an articulated surface rides when its articulation and carrier are unambiguous. It applies the same rule to every model surface and performs no volume, mass or inertia calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The function returns the one carrier. It computes no pose and copies no part.
-- Shape construction: Inapplicable to a search by name.
-- Spatial queries: Inapplicable to a search by name.
-- Coupling: The joint is found first, and it limits the part that is accepted.
-- Numerical decisions: Inapplicable to names.
-- Approximation: Inapplicable. Names are compared exactly. The answer is undefined for a missing or repeated joint or part, a part that the joint does not drive, several driven parts without a `materialPart`, and a part that a bone, a skin or morph targets move.
-
-One request scans the joints once and the parts at most once, and each scan stops at a second match. The cases for unique, ambiguous and deformable carriers have not run on this revision.
+- Requested properties: Only carrier selection and its identity are needed; no shape or physical property is computed.
+- Shape construction: No shape is constructed; the helper inspects declaration metadata and part records.
+- Spatial queries: No spatial query is performed beyond identity matching of affordance references.
+- Coupling: Carrier choice is coupled to the articulation's driven part and the declared `materialPart` so all consumers choose the same part.
+- Numerical decisions: No numeric decision is made.
+- Approximation: No approximation is used; ambiguous or missing carries return `undefined`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The function keeps nothing, so an edited joint or part is read as it stands at the call. Render asks once per surface graphic while it prepares, not for each drawn frame, so an index over the parts would not be read again.
+The operation reads the caller's affordance and part arrays directly without allocating a cache or mutating them; repeated calls with equal inputs give the same carrier.
 
 - satisfied: true

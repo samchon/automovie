@@ -362,15 +362,48 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     assert.equal(triBudget.left, 100_000);
     assert.ok(Math.abs((2 - triSettled.state.places[4]!) - trueDrop) < 1e-12);
 
-    // N >= 3 discrete 2-pin catenary must report status.exact = false so settleLoose settles discrete polygon equilibrium.
+    // N >= 3 inextensible 2-pin catenary is solved directly to exact discrete polygon equilibrium.
     const rest4: number[] = [0, 0, 0, 0.25, 0.3, 0, 0.5, 0.6, 0, 0.75, 0.3, 0, 1.0, 0, 0];
     const { one: multiOne, laid: multiLaid } = makeCordCase([0, 4], rest4);
-    const multiStatus: { exact: boolean } = { exact: true };
-    solveCatenaryRest(multiOne, multiLaid, multiStatus);
-    assert.equal(multiStatus.exact, false, "N >= 3 continuum catenary must remain warm start, never exactDiscrete");
+    const multiStatus: { exact: boolean } = { exact: false };
+    const multiSolved = solveCatenaryRest(multiOne, multiLaid, multiStatus);
+    assert.equal(multiStatus.exact, true, "N >= 3 inextensible cord achieves certified discrete polygon equilibrium");
+    for (let i: number = 0; i < 4; ++i) {
+      const rx: number = rest4[3 * (i + 1)]! - rest4[3 * i]!;
+      const ry: number = rest4[3 * (i + 1) + 1]! - rest4[3 * i + 1]!;
+      const rz: number = rest4[3 * (i + 1) + 2]! - rest4[3 * i + 2]!;
+      const expectedLen: number = Math.hypot(rx, ry, rz);
+      const dx: number = multiSolved.places[3 * (i + 1)]! - multiSolved.places[3 * i]!;
+      const dy: number = multiSolved.places[3 * (i + 1) + 1]! - multiSolved.places[3 * i + 1]!;
+      const dz: number = multiSolved.places[3 * (i + 1) + 2]! - multiSolved.places[3 * i + 2]!;
+      assert.ok(Math.abs(Math.hypot(dx, dy, dz) - expectedLen) < 1e-9, `segment ${i} length mismatch`);
+    }
     const multiBudget: { left: number } = { left: 100_000 };
-    settleLoose(multiOne, multiBudget);
-    assert.ok(multiBudget.left < 100_000, "settleLoose must step to settle N >= 3 discrete equilibrium");
+    const multiSettled = settleLoose(multiOne, multiBudget);
+    assert.equal(multiSettled.rests, true);
+    assert.equal(multiBudget.left, 100_000, "exact discrete polygon equilibrium needs zero time steps");
+
+    // Extensible 2-pin cord must report status.exact = false so settleLoose steps to elastic equilibrium.
+    const stretchOne = prepareLoose(createFindingReport("solveCatenaryRest-stretch"), {
+      ...multiOne.props,
+      bodies: multiOne.props.bodies.map((b) => ({
+        ...b,
+        rig: {
+          ...b.rig,
+          rig: {
+            ...b.rig.rig,
+            loose: b.rig.rig.loose!.map((part) => (part.type === "cord" ? { ...part, stretch: 500 } : part)),
+          },
+        },
+      })),
+    });
+    const stretchLaid = createState(stretchOne, layStart(stretchOne, 0), 0, stretchOne.rest);
+    const stretchStatus: { exact: boolean } = { exact: true };
+    solveCatenaryRest(stretchOne, stretchLaid, stretchStatus);
+    assert.equal(stretchStatus.exact, false, "extensible cord must remain warm start, not exact inextensible equilibrium");
+    const stretchBudget: { left: number } = { left: 100_000 };
+    settleLoose(stretchOne, stretchBudget);
+    assert.ok(stretchBudget.left < 100_000, "settleLoose must step to settle extensible cord equilibrium");
   });
 
   test("counts exp/log work across ratios both sides of 3, unequal-height pins, and overflow fallback vs matched old seed/bracketing control", (): void => {

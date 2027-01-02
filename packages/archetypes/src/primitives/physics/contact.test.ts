@@ -178,8 +178,8 @@ test("contact symbolic binding keeps site geometry, holds, dimensions and faults
     assert.ok(grip.surface?.type === "line");
     assert.equal(grip.surface.radius, 0.015);
     const gripX = grip.surface.points.map(({ x }) => x);
-    assert.ok(Math.abs(gripX[0]! - 0.1 + 0.12) <= 1e-12);
-    assert.ok(Math.abs(gripX[1]! - 0.1 - 0.12) <= 1e-12);
+    assert.ok(Math.abs(gripX[0]! + 0.12) <= 1e-12);
+    assert.ok(Math.abs(gripX[1]! - 0.12) <= 1e-12);
     assert.deepEqual(grip.holds, { turnX: { type: "open" } });
     const mouth = find("mouth");
     assert.deepEqual(mouth.frame.translation, { x: 0, y: 0.2, z: 0 });

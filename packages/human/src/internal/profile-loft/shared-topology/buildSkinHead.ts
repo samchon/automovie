@@ -667,9 +667,61 @@ export function buildSkinHead(
       seamVertices.add(holeLoop[k]!);
     }
 
+    // Keep the exterior cheek apron (rows 27..28 below the orbit) and the medial bridge
+    // column (col 28 / 36 between the eye rim and nasal sidewall) strictly monotonic so
+    // seating the orbital rim never folds adjacent head rows over each other.
+    const setHeadAndMirror = (v: number, x: number, y: number, z: number): void => {
+      builder.setPositionXYZ(v, x, y, z);
+      if (symmetricEyes) {
+        const mv: number = builder.getMirror(v);
+        if (mv >= 0) builder.setPositionXYZ(mv, -x, y, z);
+      }
+    };
+    const eyeCStart: number = isRight ? 37 : 11;
+    const eyeCEnd: number = isRight ? 53 : 27;
+    for (let c: number = eyeCStart; c <= eyeCEnd; ++c) {
+      const v26: number = headGrid[26 * HEAD_COLS + c]!;
+      const v27: number = headGrid[27 * HEAD_COLS + c]!;
+      const v28: number = headGrid[28 * HEAD_COLS + c]!;
+      const v29: number = headGrid[29 * HEAD_COLS + c]!;
+      if (v26 < 0 || v27 < 0 || v28 < 0 || v29 < 0) continue;
+      const p26: AutoMovieVector3Tuple = builder.getPosition(v26);
+      const p29: AutoMovieVector3Tuple = builder.getPosition(v29);
+      setHeadAndMirror(
+        v27,
+        p26[0] + (p29[0] - p26[0]) / 3,
+        p26[1] + (p29[1] - p26[1]) / 3,
+        p26[2] + (p29[2] - p26[2]) / 3,
+      );
+      setHeadAndMirror(
+        v28,
+        p26[0] + (2 * (p29[0] - p26[0])) / 3,
+        p26[1] + (2 * (p29[1] - p26[1])) / 3,
+        p26[2] + (2 * (p29[2] - p26[2])) / 3,
+      );
+    }
+    const rimCol: number = isRight ? 37 : 27;
+    const bridgeCol: number = isRight ? 36 : 28;
+    const noseCol: number = isRight ? 35 : 29;
+    for (let r: number = 29; r <= 37; ++r) {
+      const vRim: number = headGrid[r * HEAD_COLS + rimCol]!;
+      const vMid: number = headGrid[r * HEAD_COLS + bridgeCol]!;
+      const vNose: number = headGrid[r * HEAD_COLS + noseCol]!;
+      if (vRim < 0 || vMid < 0 || vNose < 0) continue;
+      const pRim: AutoMovieVector3Tuple = builder.getPosition(vRim);
+      const pNose: AutoMovieVector3Tuple = builder.getPosition(vNose);
+      setHeadAndMirror(
+        vMid,
+        0.5 * (pRim[0] + pNose[0]),
+        0.5 * (pRim[1] + pNose[1]),
+        0.5 * (pRim[2] + pNose[2]),
+      );
+    }
+
     // Preserve EVERY exposed anatomical eyelid column (12..0 with zero skipped columns!):
     // outer skirt (12..7) -> upper fold wall (6) -> supratarsal crease sulcus (5) -> pretarsal (4,3) -> front margin (2) -> back margin (0)!
     const lidSteps: readonly number[] = [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+    const lidSuffix: string = isRight ? ".right" : "";
     let prevLoop: number[] = holeLoop;
     for (let s: number = 0; s < lidSteps.length; ++s) {
       const colF: number = Math.min(lidsC - 1, lidSteps[s]!);
@@ -696,6 +748,10 @@ export function buildSkinHead(
         if (s === 0) seamVertices.add(nextLoop[k]!);
       }
       builder.stitchLoops(prevLoop, nextLoop);
+      if (colF === 12) builder.recordBoundary(`lid.skirt${lidSuffix}`, nextLoop);
+      else if (colF === 5) builder.recordBoundary(`lid.crease${lidSuffix}`, nextLoop);
+      else if (colF === 2) builder.recordBoundary(`lid.front${lidSuffix}`, nextLoop);
+      else if (colF === 0) builder.recordBoundary(`lid.back${lidSuffix}`, nextLoop);
       prevLoop = nextLoop;
     }
 
@@ -885,6 +941,8 @@ export function buildSkinHead(
       }
       prevLoop = nextLoop;
     }
+    builder.recordPath("lip.upper", prevLoop.slice(0, half + 1));
+    builder.recordPath("lip.lower", [prevLoop[0]!, ...prevLoop.slice(half).reverse()]);
 
     // Roof columns 3..5 and floor columns 9..7 describe the parted walls.
     // Start each side wall at the cutter pole, then follow its last section
@@ -908,6 +966,10 @@ export function buildSkinHead(
       }
       pairRingMirror(nextLoop);
       builder.stitchLoops(prevLoop, nextLoop);
+      if (column === 3) {
+        builder.recordPath("slit.upper", nextLoop.slice(0, half + 1));
+        builder.recordPath("slit.lower", [nextLoop[0]!, ...nextLoop.slice(half).reverse()]);
+      }
       prevLoop = nextLoop;
     }
 
@@ -962,33 +1024,44 @@ export function buildSkinHead(
     const holePts: AutoMovieVector3Tuple[] = holeLoop.map((v) => builder.getPosition(v));
     const throat: number = Math.min(nR - 1, openingRow + 3);
     const colMap: Float64Array = alignSkinRing(nostrilSketch, throat, holePts, mirrorX);
+    const endPos: AutoMovieVector3Tuple = nostrilSketch.end
+      ? [mirrorX ? -nostrilSketch.end[0] : nostrilSketch.end[0], nostrilSketch.end[1], nostrilSketch.end[2]]
+      : skinStationCentre(nostrilSketch, nR - 1, mirrorX);
 
+    // Keep the recessed nostril sleeve strictly inside the projected ala opening so
+    // the wider base-head cutter cannot pierce the outer nasal wing wall.
+    const holeCenter: AutoMovieVector3Tuple = [0, 0, 0];
+    for (const p of holePts) {
+      holeCenter[0] += p[0] / m;
+      holeCenter[1] += p[1] / m;
+      holeCenter[2] += p[2] / m;
+    }
+    const nostrilSuffix: string = isRight ? ".right" : "";
     let prevLoop: number[] = holeLoop;
     for (let i: number = 0; i <= 4; ++i) {
       const rf: number = i === 0 ? openingRow : throat + (nR - 1 - throat) * (i / 4);
       const nextLoop: number[] = new Array<number>(m);
+      const inwardFrac: number = (i + 1) / 6;
+      const shrink: number = 1 - 0.14 * (i + 1);
       for (let k: number = 0; k < m; ++k) {
+        const hp = holePts[k]!;
+        const axX: number = holeCenter[0] + inwardFrac * (endPos[0] - holeCenter[0]);
+        const axY: number = holeCenter[1] + inwardFrac * (endPos[1] - holeCenter[1]);
+        const axZ: number = holeCenter[2] + inwardFrac * (endPos[2] - holeCenter[2]);
+        const coneX: number = axX + shrink * (hp[0] - holeCenter[0]);
+        const coneY: number = axY + shrink * (hp[1] - holeCenter[1]);
+        const coneZ: number = axZ + shrink * (hp[2] - holeCenter[2]);
         sampleSketchInto(nostrilSketch, rf, colMap[k]!, mirrorX, ptBuf, 0);
-        let x: number = ptBuf[0]!;
-        let y: number = ptBuf[1]!;
-        let z: number = ptBuf[2]!;
-        if (i === 0) {
-          const hp = holePts[k]!;
-          // The opening straddles the outside of the ala. Round the rim
-          // towards the first section that lies inside the nasal passage.
-          sampleSketchInto(nostrilSketch, throat, colMap[k]!, mirrorX, ptBuf, 0);
-          x = 0.5 * hp[0] + 0.125 * x + 0.375 * ptBuf[0]!;
-          y = 0.5 * hp[1] + 0.125 * y + 0.375 * ptBuf[1]!;
-          z = 0.5 * hp[2] + 0.125 * z + 0.375 * ptBuf[2]!;
-        }
+        const wSketch: number = i === 0 ? 0 : 0.35 * (i / 4);
+        const x: number = coneX + wSketch * (ptBuf[0]! - coneX);
+        const y: number = coneY + wSketch * (ptBuf[1]! - coneY);
+        const z: number = coneZ + wSketch * (ptBuf[2]! - coneZ);
         nextLoop[k] = builder.addVertexXYZ(x, y, z, nostrilOwner, rf, k / m);
       }
       builder.stitchLoops(prevLoop, nextLoop);
+      if (i === 0) builder.recordBoundary(`nostril${nostrilSuffix}`, nextLoop);
       prevLoop = nextLoop;
     }
-    const endPos: AutoMovieVector3Tuple = nostrilSketch.end
-      ? [mirrorX ? -nostrilSketch.end[0] : nostrilSketch.end[0], nostrilSketch.end[1], nostrilSketch.end[2]]
-      : skinStationCentre(nostrilSketch, nR - 1, mirrorX);
     const apex: number = builder.addVertex({
       pos: endPos,
       owner: nostrilOwner,
@@ -1030,6 +1103,7 @@ export function buildSkinHead(
     const earCols: Float64Array = alignSkinRing(earSketch, rootRow, holePts, mirrorEar);
 
     // Declared widths.ear (~7 mm) shapes the 2-ring preauricular/postauricular root transition.
+    const earSuffix: string = isRight ? ".right" : "";
     const earSteps: number = 12;
     const rootBlend0: number = Math.min(0.6, Math.max(0.35, 1 - widths.ear * 0.065));
     let prevLoop: number[] = holeLoop;
@@ -1058,6 +1132,7 @@ export function buildSkinHead(
         if (s <= 1) seamVertices.add(nextLoop[k]!);
       }
       builder.stitchLoops(prevLoop, nextLoop);
+      if (s === 0) builder.recordBoundary(`ear${earSuffix}`, nextLoop);
       prevLoop = nextLoop;
     }
 
@@ -1099,6 +1174,7 @@ export function buildSkinHead(
         nextLoop[k] = builder.addVertexXYZ(x, y, z, hollowOwner, rf, hollowCols[k]! / ehC);
       }
       builder.stitchLoops(prevLoop, nextLoop);
+      if (i === 0) builder.recordBoundary(`earHollow${earSuffix}`, nextLoop);
       prevLoop = nextLoop;
     }
     const canalCenter: AutoMovieVector3Tuple = hollowSketch.start

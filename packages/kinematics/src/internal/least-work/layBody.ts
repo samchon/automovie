@@ -112,7 +112,7 @@ export function layBody(
         still[index] = laid[0]!;
         return null;
       }
-      still[index] = readKnot(laid, life.start, "right").value[0]!;
+      still[index] = readKnot.scalarValue(laid, life.start, "right");
       return laid;
     },
   );

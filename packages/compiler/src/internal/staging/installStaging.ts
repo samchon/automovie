@@ -270,6 +270,12 @@ export function installStaging(
           }).value,
       });
     },
+    (item) => {
+      (database.store.trustedPlain ??= new WeakSet()).add(item);
+    },
+    (item) => {
+      database.store.immutable.add(item);
+    },
   );
   const motionName = "stagingCompilation.motionResult";
   const recorded = recordCompilation(records, { compile });

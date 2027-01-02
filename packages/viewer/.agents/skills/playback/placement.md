@@ -1,5 +1,7 @@
 # Present completed frames
 
+Request the animation at the chosen second, including on a first seek into a hold. Preserve the sampled target frame and attachment until the authored release. Never advance a simulation from an earlier frame or interpolate across a missing target. Surface the finding and follow [failure recovery](lifecycle.md#failure-recovery).
+
 ## Inspector playhead
 
 - Preserve the playhead's playing or paused state on a seek.

@@ -465,13 +465,14 @@ describe("Places of a body with six equal chains", (): void => {
     assert.deepEqual(place.by, { type: "limit", body: "ground", part: "top", field: "surface", limit: { value: 0, unit: "m" } });
   });
 
-  test("waits for the reach of chains: a rest place that hangs does not lean with its carrier", (): void => {
+  test("waits for the reach of chains: a hanging flag does not invoke gravity plumb placement", (): void => {
     const lean: IAutoMovieRigidTransform["rotation"] = { x: Math.sin(radians(5)), y: 0, z: 0, w: Math.cos(radians(5)) };
     const root: Root = () => ({ position: { x: 0, y: 0.5, z: 0 }, rotation: lean });
     const hanging: IAutoMovieRig = { ...SIX_LEGGED_RIG, ends: (SIX_LEGGED_RIG.ends ?? []).map((end) => ({ ...end, hangs: true })) };
     const place = (declared: IAutoMovieRig): number | undefined =>
       only(ask({ relations: [{ id: "stand", a: WORLD, b: tip(0), from: 0.5, to: 1 }], end: 1, root, declared })).values[2];
-    near(place(hanging), 0.9, 1e-9);
-    near(place(SIX_LEGGED_RIG), 0.9 * Math.cos(radians(10)) - 0.4 * Math.sin(radians(10)), 1e-9);
+    const expected = 0.9 * Math.cos(radians(10)) - 0.4 * Math.sin(radians(10));
+    near(place(hanging), expected, 1e-9);
+    near(place(SIX_LEGGED_RIG), expected, 1e-9);
   });
 });

@@ -5,12 +5,19 @@ import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArche
 import { AutoMovieArchetypeBin } from "./AutoMovieArchetypeBin";
 
 test("Wheeled bin with lid, grips and service pockets composes a reusable assembly with public capabilities", () => {
-  const assembly = AutoMovieArchetypeBin.part();
-  assert.equal(assembly.type, "assembly");
-  assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "lid", "face", "mouth", "grip", "wheel-left", "wheel-right", "pocket-left", "pocket-right"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["lid", "face", "mouth", "grip", "wheel-left", "wheel-right", "pocket-left", "pocket-right"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+  const wheelie = AutoMovieArchetypeBin.part();
+  assert.equal(wheelie.type, "assembly");
+  assert.ok(wheelie.uses[wheelie.base], "base use exists");
+  for (const port of ["base", "face", "mouth", "grip"] as const) assert.ok(wheelie.ports?.[port], "missing wheelie port " + port);
+  for (const site of ["face", "mouth", "grip"] as const) assert.ok(wheelie.sites?.[site], "missing wheelie site " + site);
+  for (const control of ["lid", "wheel-left", "wheel-right"] as const) assert.ok(wheelie.controls?.[control], "missing wheelie control " + control);
+
+  const dumpster = AutoMovieArchetypeBin.part({ kind: "dumpster" });
+  assert.equal(dumpster.type, "assembly");
+  assert.ok(dumpster.uses[dumpster.base], "dumpster base use exists");
+  for (const port of ["base", "face", "mouth", "pocket-left", "pocket-right"] as const) assert.ok(dumpster.ports?.[port], "missing dumpster port " + port);
+  for (const site of ["face", "mouth", "pocket-left", "pocket-right"] as const) assert.ok(dumpster.sites?.[site], "missing dumpster site " + site);
+  for (const control of ["lid"] as const) assert.ok(dumpster.controls?.[control], "missing dumpster control " + control);
 });
 
 test("Wheeled bin with lid, grips and service pockets preserves symbolic measures, faulty values and mirrored uses", () => {

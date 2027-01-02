@@ -397,11 +397,16 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
           0, 0, 0, 0,
         );
       }
+      const coeffValues: Float64Array = Float64Array.from(placeCoeffs);
+      let coeffReads: number = 0;
       const placeCurve: IAutoMovieStagedCurve = {
         kind: "place",
         width: 3,
         times,
-        coefficients: Float64Array.from(placeCoeffs),
+        get coefficients(): Float64Array {
+          ++coeffReads;
+          return coeffValues;
+        },
       };
       const attCurve: IAutoMovieStagedCurve = curve("attitude", [0, 0, 0, 1]);
       let placeReads: number = 0;
@@ -465,16 +470,18 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       const state = createState(one, { places: empty, speeds: empty, rigids, turns: empty }, 0, one.rest);
       const span = prepareSpan(one, 0, FRAME, state);
       placeReads = 0;
+      coeffReads = 0;
       const frame = rideFrame(one, span, state, 0, FRAME, { left: 1e9 });
-      return { frame, placeReads };
+      return { frame, placeReads, coeffReads };
     };
 
-    // Measure fixed rideFrame setup reads once on a 2-piece ride (1 interior knot, 5 way.read calls),
-    // then verify exact 2*N + 1 = 17 and 33 way.read calls for N=8 and 2N=16 pieces independently of setup.
+    // Measure fixed rideFrame setup reads once on a 2-piece ride (1 interior knot = 2 sided knot checks,
+    // 3*N cutWay reads, and 2*N + 1 = 5 bearRide way.read calls), then verify exact 2*N + 1 = 17 and 33
+    // bearRide reads for N=8 and 2N=16 pieces while keepPose fetches move.place a constant number of times.
     const baseline2 = runRide(2, -0.914);
     assert.ok(baseline2.frame !== null && baseline2.frame.steps.length === 2);
-    const setupPlaceReads: number = baseline2.placeReads - 5;
-    assert.equal(setupPlaceReads, 7, `expected 7 fixed rideFrame setup reads, got ${setupPlaceReads}`);
+    const setupCoeffReads: number = baseline2.coeffReads - 2 * (2 - 1) - 3 * 2 - 5;
+    assert.equal(setupCoeffReads, 7, `expected 7 fixed rideFrame setup coeff reads, got ${setupCoeffReads}`);
     const wayReadCounts: number[] = [];
     for (const pieces of [8, 16]) {
       const cold = runRide(pieces, -0.914);
@@ -483,12 +490,13 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       const undone = runRide(pieces, -0.914);
       assert.ok(cold.frame !== null && repeated.frame !== null && edited.frame !== null && undone.frame !== null);
       assert.equal(cold.frame.steps.length, pieces);
-      const wayReads: number = cold.placeReads - setupPlaceReads;
+      assert.equal(cold.placeReads, baseline2.placeReads, `keepPose must cache move.place independently of pieces=${pieces}`);
+      const wayReads: number = cold.coeffReads - setupCoeffReads - 2 * (pieces - 1) - 3 * pieces;
       const expectedWayReads: number = 2 * pieces + 1;
       assert.equal(
         wayReads,
         expectedWayReads,
-        `bearRide pieces=${pieces}: wayReads=${wayReads} (total=${cold.placeReads}, setup=${setupPlaceReads}), expected exact ${expectedWayReads}`,
+        `bearRide pieces=${pieces}: wayReads=${wayReads} (coeffReads=${cold.coeffReads}, setup=${setupCoeffReads}), expected exact ${expectedWayReads}`,
       );
       wayReadCounts.push(wayReads);
       // Independent analytical parity for constant-acceleration ride.

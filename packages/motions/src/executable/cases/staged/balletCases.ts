@@ -58,7 +58,7 @@ function bent(name: string, stance: IStance, sinks: number, opens: number, also:
   const way = stanceWay.into({ ...stance, pose: { hips: {}, ...placed(LOW) } });
   return setCase(`dance-ballet-${name}`, {
     positions: [...way.positions, { name: "sink", arrives: 0.4, hips: {}, ...placed(LOW) }, { name: "straighten", arrives: 1.3, hips: limbs.legs({ y: sinks }), ...placed(OPEN) }, { name: "straight", arrives: 1.3, hips: {}, ...placed(LOW) }, { name: "stood", arrives: 0.3, hips: {}, ...placed(LOW) }],
-    contacts: [...way.contacts, ...way.on(null)], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
+    contacts: [...way.contacts, ...way.on(null)], balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: null }],
     also: [
       bodySeen.moved("hips", "set/sink", "set/straighten", { least: limbs.leg(sinks - 0.053), most: limbs.leg(sinks + 0.053) }, AXES.up), bodySeen.moved("hips", "set/sink", "set/stood", { most: limbs.leg(0.032) }),
       ...SIDES.flatMap((side) => {
@@ -83,7 +83,7 @@ function rises(): IStagedCase {
       { name: "lowered", arrives: 0.8, hips: {}, ...placed(LOW) }, { name: "stood", arrives: 0.3, hips: {}, ...placed(LOW) },
     ],
     contacts: [...way.contacts, ...way.on("rise"), ...SIDES.map((side) => stanceWay.stays(`${side}ToePads`, { from: "rise", to: null, sets: null }))],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
+    balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: null }],
     also: SIDES.flatMap((side) => [
       bodySeen.past(`${side}Heel`, `${side}ToePads`, AXES.up, ["set/balance", "set/lower"], { least: limbs.leg(0.065) }), bodySeen.past(`${side}Palm`, "crown", AXES.up, ["set/balance", "set/lower"], { least: 0 }), bodySeen.past(`${side}Heel`, GROUND_TOP, AXES.up, "set/stood", { most: limbs.leg(0.01) }),
     ]),

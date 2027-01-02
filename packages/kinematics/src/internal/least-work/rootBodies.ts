@@ -33,12 +33,19 @@ export function rootBodies(
   const waits: number[] = [];
   for (const number of stated) {
     const { statement, frames } = staging.statements[number]!;
-    if (statement.type !== "base" || statement.root === undefined) continue;
+    if (statement.type !== "base") continue;
+    const hasRoot: boolean = statement.root !== undefined || statement.phasePose?.writesRoot === true;
+    const hasSupport: boolean = statement.phasePose?.support !== undefined;
+    if (!hasRoot && !hasSupport) continue;
     // Where the body begins and what carries it is the same for each of its bases.
     if (waits.length === 0)
       waits.push(...frameBodies(staging, staging.bodies[body]!.start?.in ?? null), ...holderOf(body));
-    if (statement.root.in !== undefined)
+    if (statement.root?.in !== undefined)
       waits.push(...frameBodies(staging, frames[0]!));
+    if (hasSupport) {
+      const supportIdx: number = statement.root?.in !== undefined ? 1 : 0;
+      waits.push(...frameBodies(staging, frames[supportIdx]!));
+    }
   }
   const found: Set<number> = new Set();
   for (

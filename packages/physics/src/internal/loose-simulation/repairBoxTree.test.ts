@@ -139,11 +139,11 @@ test.each([32, 64])("parting neighbours of %i boxes are divided again where they
   for (let i = 0; i < size; i += 2) [edited[i], edited[size + i]] = [edited[size + i]!, edited[i]!];
   const boxes = row(edited);
   refitBoxTree(tree, boxes);
-  const degraded = visit(tree, boxes);
+  const degraded = visit(tree, boxes, size);
   const shape = [Array.from(tree.nexts), Array.from(tree.firsts), Array.from(tree.counts)];
   assert.ok(repairBoxTree(tree, boxes) > 0);
-  const repaired = visit(tree, boxes);
-  const rebuilt = visit(buildBoxTree(boxes), boxes);
+  const repaired = visit(tree, boxes, size);
+  const rebuilt = visit(buildBoxTree(boxes), boxes, size);
   // The answer and its order stay, and the search costs what it costs in a new tree.
   assert.deepEqual(repaired.found, degraded.found);
   assert.deepEqual(repaired.found, rebuilt.found);
@@ -162,7 +162,7 @@ test.each([32, 64])("clusters of %i boxes that traded one quarter trade it back 
   for (let k = 0; k < half; ++k) [edited[half + k], edited[size + k]] = [edited[size + k]!, edited[half + k]!];
   const boxes = row(edited);
   refitBoxTree(tree, boxes);
-  const degraded = visit(tree, boxes);
+  const degraded = visit(tree, boxes, size);
   const shape = [Array.from(tree.nexts), Array.from(tree.firsts), Array.from(tree.counts)];
   const before = Array.from(tree.order);
   let operations = 0;
@@ -179,11 +179,11 @@ test.each([32, 64])("clusters of %i boxes that traded one quarter trade it back 
     ...before.slice(half, size), ...before.slice(size + half),
   ]);
   assert.deepEqual([Array.from(tree.nexts), Array.from(tree.firsts), Array.from(tree.counts)], shape);
-  const repaired = visit(tree, boxes);
+  const repaired = visit(tree, boxes, size);
   const rebuilt = buildBoxTree(boxes);
   assert.deepEqual(repaired.found, degraded.found);
   assert.ok(repaired.operations < degraded.operations, `${repaired.operations} of ${degraded.operations}`);
-  assert.equal(repaired.operations, visit(rebuilt, boxes).operations);
+  assert.equal(repaired.operations, visit(rebuilt, boxes, size).operations);
   // Every node box is what a fit of the traded tree gives.
   const nodes = tree.nodes.slice();
   refitBoxTree(tree, boxes);

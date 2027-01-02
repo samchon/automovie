@@ -314,8 +314,13 @@ export function declareBarHospitalityPart(
     const panelY: Measure = AutoMovieArchetypeMeasure.sum([under, AutoMovieArchetypeMeasure.product([0.5, head])]);
     const pipeR: Measure = AutoMovieArchetypeMeasure.product([build.spoutRadius, basketHeight]);
     const pipeL: Measure = AutoMovieArchetypeMeasure.product([build.spoutLength, basketHeight]);
-    const pipeY: Measure = AutoMovieArchetypeMeasure.difference(seatY, AutoMovieArchetypeMeasure.product([1 - build.spoutLength, basketHeight]));
+    const pipeY: Measure = AutoMovieArchetypeMeasure.difference(
+      seatY,
+      AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, build.spoutLength), basketHeight]),
+    );
     const beside: Measure = AutoMovieArchetypeMeasure.product([build.spoutPlace, groupR]);
+    const neckFromZ: Measure = AutoMovieArchetypeMeasure.product([build.portafilterNeck.from, groupR]);
+    const neckR: Measure = AutoMovieArchetypeMeasure.product([build.portafilterNeck.thick, handleR]);
 
     const housingMatter = matterOf("steel", allocated, palette.body, HOLLOW.housing);
     const darkMatter = matterOf("steel", allocated, palette.dark, HOLLOW.tray);
@@ -351,18 +356,21 @@ export function declareBarHospitalityPart(
         depth: trayDepth,
       }),
       sites: {
-        cupTop: site(
-          [0, AutoMovieArchetypeMeasure.product([0.5, trayHeight]), 0],
-          [0, 1, 0],
-          [1, 0, 0],
-          { type: "rectangle", width: trayW, depth: trayDepth },
-          "steel",
-        ),
+        cupTop: {
+          ...site(
+            [0, AutoMovieArchetypeMeasure.product([0.5, trayHeight]), 0],
+            [0, 1, 0],
+            [1, 0, 0],
+            { type: "rectangle", width: trayW, depth: trayDepth },
+            "steel",
+          ),
+          height: build.cupRoom,
+        },
       },
     };
     const slotCorner = (x: 1 | -1, y: 1 | -1) => ({
-      x: AutoMovieArchetypeMeasure.product([0.5 * x, trayW]),
-      y: AutoMovieArchetypeMeasure.product([0.5 * y, trayDepth]),
+      x: AutoMovieArchetypeMeasure.product([0.5, x, trayW]),
+      y: AutoMovieArchetypeMeasure.product([0.5, y, trayDepth]),
     });
     const slotHole = (share: number) =>
       ([
@@ -371,8 +379,11 @@ export function declareBarHospitalityPart(
         [1, 1],
         [-1, 1],
       ] as const).map(([x, y]) => ({
-        x: AutoMovieArchetypeMeasure.product([share + 0.5 * x * build.slotWidth, trayW]),
-        y: AutoMovieArchetypeMeasure.product([0.5 * y * build.slotLength, trayDepth]),
+        x: AutoMovieArchetypeMeasure.product([
+          AutoMovieArchetypeMeasure.sum([share, AutoMovieArchetypeMeasure.product([0.5, x, build.slotWidth])]),
+          trayW,
+        ]),
+        y: AutoMovieArchetypeMeasure.product([0.5, y, build.slotLength, trayDepth]),
       }));
     const trayGrid: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
       element: {
@@ -411,6 +422,10 @@ export function declareBarHospitalityPart(
         accepts: "support",
         frame: { type: "facing", xyz: [0, AutoMovieArchetypeMeasure.product([-0.5, deep]), near], out: [0, 0, 1], along: [1, 0, 0] },
       },
+      neckMount: {
+        accepts: "support",
+        frame: { type: "facing", xyz: [0, AutoMovieArchetypeMeasure.product([-0.5, deep]), neckFromZ], out: [0, 0, 1], along: [1, 0, 0] },
+      },
       spoutBarMount: {
         accepts: "support",
         frame: {
@@ -440,8 +455,16 @@ export function declareBarHospitalityPart(
         { y: 0, radius: AutoMovieArchetypeMeasure.product([build.basketFoot.wide, groupR]) },
         { y: deep, radius: cupR },
       ],
-      wall: AutoMovieArchetypeMeasure.product([build.cupOuter - build.cupInner, groupR]),
+      wall: AutoMovieArchetypeMeasure.product([
+        AutoMovieArchetypeMeasure.difference(build.cupOuter, build.cupInner),
+        groupR,
+      ]),
       floor: AutoMovieArchetypeMeasure.product([build.basketFoot.high, deep]),
+    });
+    const pfNeckLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeBar.straight({
+      matter: filterMatter,
+      length: AutoMovieArchetypeMeasure.difference(near, neckFromZ),
+      radius: neckR,
     });
     const toHandleStation = ([share, wide]: readonly [number, number]): AutoMovieArchetypeTurned.IStation => ({
       y: AutoMovieArchetypeMeasure.product([share, held]),
@@ -454,13 +477,16 @@ export function declareBarHospitalityPart(
         stations: [toHandleStation(h0), toHandleStation(h1), ...hRest.map(toHandleStation)],
       }),
       sites: {
-        portafilterGrip: site(
-          [0, AutoMovieArchetypeMeasure.product([0.5, held]), 0],
-          [0, 1, 0],
-          [0, 0, 1],
-          { type: "span", length: held, radius: handleR },
-          "plastic",
-        ),
+        portafilterGrip: {
+          ...site(
+            [0, AutoMovieArchetypeMeasure.product([0.5, held]), 0],
+            [0, 1, 0],
+            [0, 0, 1],
+            { type: "span", length: held, radius: handleR },
+            "plastic",
+          ),
+          ...(build.gripRoom === undefined ? {} : { height: build.gripRoom }),
+        },
       },
     };
     const spoutBarLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeBar.straight({
@@ -527,12 +553,14 @@ export function declareBarHospitalityPart(
       uses: {
         pfRig: AutoMovieArchetypePart.use(pfRig),
         basket: AutoMovieArchetypePart.use(basketLeaf),
+        neck: AutoMovieArchetypePart.use(pfNeckLeaf),
         handle: AutoMovieArchetypePart.use(pfHandleLeaf),
         spoutBar: AutoMovieArchetypePart.use(spoutBarLeaf),
         ...(coffeeAsm === undefined ? {} : { coffee: AutoMovieArchetypePart.use(coffeeAsm) }),
       },
       joins: {
         basket: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pfRig", "basketMount"), AutoMovieArchetypePart.ref("basket", "base")),
+        neck: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pfRig", "neckMount"), AutoMovieArchetypePart.ref("neck", "base")),
         handle: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pfRig", "handleMount"), AutoMovieArchetypePart.ref("handle", "base")),
         spoutBar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("pfRig", "spoutBarMount"), AutoMovieArchetypePart.ref("spoutBar", "base")),
         ...(coffeeAsm === undefined
@@ -671,7 +699,7 @@ export function declareBarHospitalityPart(
   const topY: Measure = AutoMovieArchetypeMeasure.sum([height, shoulder]);
   const rimY: Measure = AutoMovieArchetypeMeasure.sum([topY, neckHeight]);
   const waist: Measure = AutoMovieArchetypeMeasure.sum([
-    AutoMovieArchetypeMeasure.product([1 - build.shoulderTurn, tinR]),
+    AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, build.shoulderTurn), tinR]),
     AutoMovieArchetypeMeasure.product([build.shoulderTurn, neckR]),
   ]);
   const authored: boolean =

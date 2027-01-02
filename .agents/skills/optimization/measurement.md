@@ -7,6 +7,7 @@ Run no benchmark, profile or wall-clock timing on the development host unless th
 During [research](../development/workflow.md#research), derive counts from source and existing evidence. Collect new counts, measurements and authorized profiles in the [verification round](../development/workflow.md#rounds), after implementation, consumer migration and test authoring.
 
 - Count operations in advance unless deleting work, moving it earlier or using an exact closed form. Always count before adding a store or table or lowering precision.
+- Begin with a cold request through an existing caller. Separate setup, first compilation, preparation, sampling and explicit checks. Compare omitted work with its observably necessary counterpart. Treat a suspected bottleneck as a hypothesis until measured.
 - Trace calls through helpers to readers, including fast or rarely used paths. Cover startup, single lookups, early returns, failures and undo. Record any gaps.
 - Count calls, visits, allocations and distinct inputs at existing boundaries, including inside solvers. Distinguish work used by a reader from unused or discarded work.
 - Compare savings with setup, maintenance, fallback and release costs in like units for each access pattern. Count peak live entries, including obsolete entries awaiting removal.

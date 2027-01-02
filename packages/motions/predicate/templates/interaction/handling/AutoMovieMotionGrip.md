@@ -2,12 +2,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`closes` writes no statement. It returns the public input `AutoMovieMotionClosing.IGrasp`, and the caller hands that to `AutoMovieMotionClosing.close`.
+`closes` delegates to `grip.closes` in `src/internal/handling/grip.ts`, returning an authored `AutoMovieMotionClosing.IGrasp` declaration with public digit joint references (`bodyOf.joint`), opening bends (`bends`), optional `parts`, and either `stands` bends (when `closed` is stated) or per-segment contact closing `members`. The `FINGERS` table in `src/internal/whole-body/FINGERS.ts` stores dimensionless joint angles in degrees chosen within joint ranges for hands of any size; `spread` and each digit's `later` delay are named once via `sharedNumber`, and `depth` and `on` pass unchanged to `AutoMovieMotionClosing.close` with zero local arithmetic, clearance checking or physics.
 
-The named open shape selects authored bends for the listed digits. For each digit the result has two members, the middle and the last segment, with the joints that may move each of them. Rig names come from the body. Delay, depth and spread are authored and named once.
-
-A stated closed shape replaces the members by its authored bends. How far a digit has to bend until it touches is not known here. The compiler closes each member onto the solid.
-
-In `src/templates/interaction/handling/AutoMovieMotionGrip.test.ts`, "every digit of the %s hand comes to it by the joints between its bones" fails if a segment names a wrong joint. "a selected grip leaves other digits available on the %s hand" fails if a digit that is not listed gets a bend. "presses in, counts as closed and opens as the author states" fails if depth, spread or the opening is changed. "stands closed in the asked shape and looks for no touch, but for the digits that hold something else" fails if a stated shape keeps members that look for a touch.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

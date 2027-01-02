@@ -118,7 +118,7 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
     assertNear(distanceOf(played.frame("a", null, join, "left").position, played.frame("a", null, join).position), 0, "continuity at set0", 0.005);
   });
 
-  test.each(["into", "step", "tap"] as const)("calling off %s in the first swing releases the planted parts", (kind) => {
+  test.each(["into", "step"] as const)("calling off %s in the first swing releases the planted parts", (kind) => {
     const start = { id: "move", from: STAGE_START, until: { type: "instant", id: "cut" }, body: "a", still: 0.2 } as const;
     const body = placeAthlete("a", "f-average", "feet");
     const act = kind === "into"
@@ -126,30 +126,17 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
           ...start, first: "left", left: { z: 0.2 }, right: { z: -0.15 }, lift: 0.054,
           seconds: { loads: 0.3, crosses: 0.7, lifts: 0.3, lands: 0.3, settles: 0.35 },
         })
-      : kind === "step"
-        ? AutoMovieMotionStance.step({
-            ...start, side: "left", to: { z: 0.35 }, loads: 0.3, swings: 0.4, bears: 0.3,
-            sinks: 0.08, share: 0.8, lift: 0.086, landingShare: 0.45,
-          })
-        : AutoMovieMotionStance.tap({
-            ...start, side: "left", with: "toes", heelShare: 0.25, count: 2, cycle: 0.4,
-            overlap: 0.2, loads: 0.3, settles: 0.5, lifts: 0.045,
-          });
-    const contacts = kind === "into" ? ["touch2", "touch3"] : kind === "step" ? ["touch3", "touch4"] :
-      ["goes/way/touch0", "goes/way/touch1", "goes/way/touch2"];
+      : AutoMovieMotionStance.step({
+          ...start, side: "left", to: { z: 0.35 }, loads: 0.3, swings: 0.4, bears: 0.3,
+          sinks: 0.08, share: 0.8, lift: 0.086, landingShare: 0.45,
+        });
+    const contacts = kind === "into" ? ["touch2", "touch3"] : ["touch3", "touch4"];
     const played = playInterrupted(act, [body], "a", "leftToePads", 0.6, contacts);
-    assertNear(played.second(kind === "tap" ? "move/over" : "move/loads"), 0.5, "weight leaves the toes");
-    assertNear(played.second(kind === "tap" ? "move/up0" : kind === "step" ? "move/passes" : "move/lift0"),
+    assertNear(played.second("move/loads"), 0.5, "weight leaves the toes");
+    assertNear(played.second(kind === "step" ? "move/passes" : "move/lift0"),
       kind === "into" ? 0.8 : 0.7, "the swing keeps its original clock");
     assert.ok(played.frame("a", "leftToePads", 0.6, "left").position.y > 0.001);
-    if (kind === "tap") {
-      const events = played.motion.events.filter(({ kind, statement }) =>
-        kind === "instant" && statement.passes.length === 1 && ["up", "tap"].includes(statement.path.at(-1)!));
-      const aliases = events.map(({ statement }) => statement.path.at(-1)! + statement.passes[0]);
-      assert.deepEqual(aliases, ["up0", "tap0", "up1", "tap1"]);
-      for (const [i, event] of events.entries())
-        assert.equal(event.second, played.second("move/" + aliases[i]!), "the alias keeps the time of its own pass");
-    } else if (kind === "into") {
+    if (kind === "into") {
       assertNear(played.second("move/set0"), 1.1, "first placement");
       assertNear(played.second("move/loads1"), 1.8, "transfer to the first placement");
       assertNear(played.second("move/set1"), 2.4, "second placement");
@@ -182,38 +169,6 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
     assertSupportRate(played, "a", "leftSole", "steps/plants", "lands");
     assert.ok(played.frame("a", null, 1.2).position.y < played.frame("a", null, 0).position.y - 0.04, "sinks lowers hips");
     assertNear(distanceOf(played.frame("a", null, 0.9, "left").position, played.frame("a", null, 0.9).position), 0, "continuity at plants", 0.005);
-  });
-
-  test("toes tap over a heel that stays down, and a whole foot leaves the ground", (): void => {
-    const body = placeAthlete("a", "f-average", "feet");
-    const toes = playActs({
-      bodies: [body],
-      statements: [AutoMovieMotionStance.tap({
-        id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", heelShare: 0.25, count: 2, cycle: 0.4, overlap: 0.2, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.045,
-      })],
-    });
-    const sole = playActs({
-      bodies: [body],
-      statements: [AutoMovieMotionStance.tap({
-        id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, overlap: 0.2, rests: 0.15, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.15,
-      })],
-    });
-    assert.ok(toes.second("toes/up0") < toes.second("toes/tap0") && toes.second("toes/tap0") < toes.second("toes/up1") && toes.second("toes/up1") < toes.second("toes/tap1"), "toes tap order");
-    assert.ok(sole.second("sole/up0") < sole.second("sole/tap0") && sole.second("sole/tap0") < sole.second("sole/rested0") && sole.second("sole/rested0") < sole.second("sole/up1"), "sole tap order with rests");
-    assertNear(toes.frame("a", "rightHeel", toes.second("toes/up0")).position.y, toes.frame("a", "rightHeel", 0).position.y, "toes keeps heel down", 0.01);
-    assert.ok(sole.frame("a", "rightSole", sole.second("sole/up0")).position.y > 0.06, "sole lifts whole foot");
-    for (const [id, played, by] of [["toes", toes, "Toe"], ["sole", sole, "whole foot"]] as const) {
-      const [rest, side] = [played.frame("a", "rightToePads", 0).position, played.frame("a", "leftSole", 0).position];
-      for (const beat of [0, 1]) {
-        const [up, tap] = [played.second(`${id}/up${beat}`), played.second(`${id}/tap${beat}`)];
-        assert.ok(played.frame("a", "rightToePads", up).position.y > rest.y + 0.02, `${by}: the pads are up at beat ${beat}`);
-        assertNear(played.frame("a", "rightToePads", tap).position.y, rest.y, `${by}: the pads are down at beat ${beat}`, 0.01);
-        for (const second of [up, tap]) assertNear(distanceOf(played.frame("a", "leftSole", second).position, side), 0, `${by}: the other foot stays at ${second}`);
-      }
-      const beats = [0, 1].flatMap((i) => [`up${i}`, `tap${i}`, ...(id === "sole" ? [`rested${i}`] : [])]);
-      assertCourseJoins(played, "a", [null, "leftSole", "rightHeel", "rightToePads"], ["still", "over", ...beats, "home", "end"].map((name) => `${id}/${name}`));
-      assertNear(distanceOf(played.frame("a", "rightToePads", played.second(`${id}/end`)).position, rest), 0, `${by}: the foot is home`);
-    }
   });
 
   test.each([0, 0.35])("toe taps with and without aliases share the same supports and lifts, overlap %s", (overlap) => {

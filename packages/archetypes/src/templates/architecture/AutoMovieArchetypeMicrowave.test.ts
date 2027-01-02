@@ -8,9 +8,9 @@ test("Microwave cabinet with hinged-door contacts, cavity and keypad sites compo
   const assembly = AutoMovieArchetypeMicrowave.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "door", "doorGrip", "inside", "top", "mouth"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["door", "doorGrip", "inside", "top", "key0", "key1", "key2", "key3", "key4", "key5", "key6", "key7", "key8", "key9"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+  for (const port of ["base", "inside", "top", "doorGrip"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  for (const site of ["inside", "top", "doorGrip"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  for (const control of ["door", "key-1-1", "key-1-2", "key-1-3"] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
 });
 
 test("Microwave cabinet with hinged-door contacts, cavity and keypad sites preserves symbolic measures, faulty values and mirrored uses", () => {

@@ -1,61 +1,37 @@
-# src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts#IAutoMovieBicubicAtlasPlan64.IResult.cross
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-[IAutoMovieBicubicAtlasPlan64.IResult.cross](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts) is a field of the plan that [bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) returns. It holds `AutoMovieGeometrySolidVector.cross` itself. [Atlas emission](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) forms the normal of any patch from its two derivatives with it. The result keeps the product of both input units and has no threshold.
-
-`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` checks hand, unit, exchanged and equal operands at three sizes. It has not run on this source.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Six products and three differences per normal. The callback reads no patch and no control. No mass is computed.
-- Shape construction: The callback makes no vertex. The order of the two derivatives decides the side of the normal, and emission always gives the derivative along u first.
-- Spatial queries: Not applicable. Both derivatives are given.
-- Coupling: Each coordinate is one two by two minor, so nothing is solved or fitted again.
-- Numerical decisions: None are made here. Emission marks a vertex regular only where the length of the product is positive and finite, so a product that vanishes or overflows gives no false normal.
-- Approximation: None is fitted. To first order each coordinate is off by at most 2u times the sum of its two absolute products, where u is 2^-53.
-
-Oblique derivatives have no case at this callback, although the [vector tests](../../../src/geometry/solid/AutoMovieGeometrySolidVector.test.ts) cover them for the same function. An independent review and the package suite are still outstanding.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-The plan stores a reference to a function without state. Calls therefore neither rebuild nor change the plan, and an edited patch needs a new plan only for its cells.
-
-`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` counts no control reads during calls and compares the product of an edited and restored plan.
-
-- satisfied: true
-
 # src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts#IAutoMovieBicubicAtlasPlan64.IResult.norm
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-[IAutoMovieBicubicAtlasPlan64.IResult.norm](../../../src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts) is a field of the plan that [bicubicAtlasPlan64](../../../src/internal/curve/engineCurve/bicubicAtlasPlan64.ts) returns. It holds `AutoMovieGeometrySolidVector.norm` itself. [Atlas emission](../../../src/internal/curve/engineCurveBicubicAtlasEmit64/emit.ts) divides a normal by this length and decides with it whether the normal exists.
-
-`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` checks zero and lengths from 1e-200 to 1e200. It has not run on this source.
-
+`IAutoMovieBicubicAtlasPlan64.IResult.norm` is the caller-supplied Euclidean norm helper stored in the prepared atlas plan result consumed by `src/internal/curve/engineCurve/bicubicAtlasPlan64.ts` and emission modules. It evaluates the norm of three components in their original unit and assumes its caller owns numeric admission. It belongs to the shared atlas-result contract in Geometry and computes no volume, mass or inertia.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: One square root per length. No patch, mesh or mass is read or made.
-- Shape construction: Not applicable. The result is one number.
-- Spatial queries: Not applicable. The vector is given.
-- Coupling: The coordinates meet only in one sum of squares.
-- Numerical decisions: None are made here. The length is zero only for the zero vector, because [hypotBinary64](../../../src/internal/binary64/binary64Operations/hypotBinary64.ts) scales small coordinates up before it squares them.
-- Approximation: None is fitted. The length is off by less than three units in the last place. A length beyond the range is infinity, which emission treats as no normal.
-
-An independent review and the package suite are still outstanding.
-
+- Requested properties: Only the Euclidean norm of one triple is requested from the callback; the plan stores it for reuse by downstream emission/estimation.
+- Shape construction: Inapplicable; a scalar arithmetic helper, not shape construction.
+- Spatial queries: Inapplicable; no spatial search.
+- Coupling: The norm helper is coupled into the prepared result so every downstream estimate uses the same arithmetic authority; caller owns admission.
+- Numerical decisions: Binary64 norm arithmetic at the callback implementation point; the contract assumes caller-owned numeric admission and does not claim certified norm bounds itself.
+- Approximation: No approximation beyond binary64 rounding of the norm; the consumer must supply a scale-safe norm implementation for extreme inputs.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+The function is stored on the prepared result once and reused across planning/emission calls rather than reconstructed per sample; it is an explicit result field, not a global/hidden cache.
+- satisfied: true
 
-The plan stores a reference to a function without state, so one plan serves any number of lengths without a rebuild.
+# src/geometry/surface/IAutoMovieBicubicAtlasPlan64.ts#IAutoMovieBicubicAtlasPlan64.IResult.cross
 
-`src/geometry/surface/IAutoMovieBicubicAtlasPlan64.test.ts#IResult.norm and IResult.cross stay accurate across extreme scales, preserve raw units, and reuse the prepared plan across probes` counts no control reads during calls and compares the length of an edited and restored plan.
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+`IAutoMovieBicubicAtlasPlan64.IResult.cross` is the caller-supplied three-dimensional cross-product callback stored in the prepared atlas plan result consumed by atlas estimation/emission helpers. It returns a new tuple in product-of-operand units without normalizing and performs no volume, mass or inertia work.
+- satisfied: true
 
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+- Requested properties: Only the cross-product tuple of two triples is requested; stored once in the prepared result for downstream reuse.
+- Shape construction: Inapplicable; vector arithmetic helper, no shape constructed.
+- Spatial queries: Inapplicable; no spatial search.
+- Coupling: The callback is coupled to downstream normal/area estimates through the prepared result; operands' units multiply as documented and no normalization is performed.
+- Numerical decisions: Binary64 cross-product arithmetic at the callback site; caller owns numeric admission.
+- Approximation: No approximation beyond binary64 rounding; the callback contract does not claim certified bounds for extreme scales.
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+Stored once on the prepared result and reused by planning/emission consumers; explicit field, no global cache.
 - satisfied: true

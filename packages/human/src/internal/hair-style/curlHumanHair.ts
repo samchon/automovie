@@ -43,7 +43,7 @@ export function curlHumanHair(
     );
   const open: number = Math.max(
     1e-6,
-    Math.min(arcs[count - 1]! / 4, helix.pitch),
+    Math.min(helix.pitch, Math.max(arcs[count - 1]! / 4, helix.pitch / 4)),
   );
   for (let k: number = 1; k < count; ++k) {
     const [x, y, z]: number[] = [

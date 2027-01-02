@@ -20,6 +20,7 @@ export function buildNurseryPot(
   rim: number,
   color: string,
   allocated: boolean,
+  potDensity?: number,
 ): {
   readonly potLeaf: IAutoMoviePartLeaf;
   readonly rimLeaf: IAutoMoviePartLeaf;
@@ -38,9 +39,16 @@ export function buildNurseryPot(
   const outer: M = AutoMovieArchetypeMeasure.product([0.5, size.potTopDiameter]);
   const wall: M = AutoMovieArchetypeMeasure.difference(outer, potWall);
   const band: M = AutoMovieArchetypeMeasure.product([rim, potHeight]);
-  const bandHeight: M = AutoMovieArchetypeMeasure.product([1 - rim, potHeight]);
+  const bandHeight: M = AutoMovieArchetypeMeasure.product([
+    AutoMovieArchetypeMeasure.difference(1, rim),
+    potHeight,
+  ]);
   const matter = {
-    ...(allocated ? AutoMovieArchetypeMatter.shared("plastic") : AutoMovieArchetypeMatter.weighed("plastic")),
+    ...(allocated
+      ? potDensity === undefined
+        ? AutoMovieArchetypeMatter.shared("plastic")
+        : { ...AutoMovieArchetypeMatter.shared("plastic"), weight: { type: "allocated" as const, density: AutoMovieArchetypeMeasure.product([1000, potDensity]) } }
+      : AutoMovieArchetypeMatter.weighed("plastic")),
     color,
   };
   const potLeaf = AutoMovieArchetypeTurned.vessel({

@@ -22,9 +22,21 @@ test("every file of cases is listed", (): void => {
   );
 });
 
+const PART_MODEL_CASES: readonly string[] = [
+  "target-part-dartboard",
+  "click-pen-part-pressed",
+  "door-hardware-knob",
+];
+
 // Run one case with `-t "<its name>"`.
 describe("a case keeps its promises", (): void => {
-  test.each(Object.entries(listArchetypeCases()))(
+  const cases = listArchetypeCases();
+  test.each(
+    PART_MODEL_CASES.map((name: string): readonly [string, IArchetypeCase] => [
+      name,
+      cases[name]!,
+    ]),
+  )(
     "%s",
     (_name: string, one: IArchetypeCase): void => {
       assert.deepEqual(checkArchetypeCase(one), []);

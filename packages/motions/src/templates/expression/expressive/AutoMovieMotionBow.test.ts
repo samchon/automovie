@@ -22,14 +22,17 @@ test("a bow keeps both feet, leans the trunk by its degrees and keeps the weight
   const leans = way.statements.find(({ id }) => id === "leans");
   assert.ok(leans?.type === "goal" && leans.aim.type === "measure" && leans.aim.measure.type === "angle" && leans.aim.measure.a.type === "offset");
   // A goal beside the beats names the moments of the course that states them.
-  assert.deepEqual(leans.when, { type: "interval", from: at("@Passage/low"), to: at("@Passage/left") });
+  assert.deepEqual(leans.when, { type: "interval", from: at("@Passage/low"), to: at("@Passage/left"), atCoincidence: "moment" });
   assert.deepEqual(leans.aim.measure.a.by.rotation.turns, [{ axis: "x", degrees: 35 }]);
   assert.deepEqual(leans.aim.within, { least: 0, most: 3 });
 
-  // The weight, and not the hips, is asked to stay, so the hips go back as far as that takes.
+  // No mass or support balance statements are emitted; hips hold their standing frame while the trunk leans.
   const weights = way.statements.flatMap((one) =>
     one.type === "goal" && one.when.type === "moment" && one.aim.type === "frame" && one.aim.frame.type === "mass" ? [one.when.at] : []);
-  assert.deepEqual(weights, [at("@Passage/low"), at("@Passage/left")]);
+  assert.deepEqual(weights, []);
+  const hipsAtBow = way.statements.flatMap((one) =>
+    one.type === "goal" && one.when.type === "moment" && one.aim.type === "frame" && one.aim.frame.type === "body" && one.aim.frame.frame === undefined ? [one.when.at] : []);
+  assert.deepEqual(hipsAtBow, [at("@Passage/low"), at("@Passage/left"), at("@Passage/risen")]);
 });
 
 test("a bow measures all four supports and the trunk from the declared stand", (): void => {

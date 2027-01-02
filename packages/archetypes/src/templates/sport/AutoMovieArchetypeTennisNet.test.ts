@@ -61,10 +61,10 @@ test("attaches measured mesh as limp left and right sheets pinned to cords, post
     const yields = requireArchetypeFixture(fixture.compiler.model.product(
       { type: "reference", target: "part-model", id: "net" }, { type: "yields" },
     ));
-    assert.deepEqual(Object.keys(yields).sort(), ["net-left", "net-right"]);
+    assert.deepEqual(Object.keys(yields).sort(), ["net-left:net-left", "net-right:net-right"]);
     for (const [id, held] of [
-      ["net-left", ["hemCordLeft", "hemPostLeft", "hemStrap"]],
-      ["net-right", ["hemCordRight", "hemPostRight", "hemStrap"]],
+      ["net-left:net-left", ["hemCordLeft", "hemPostLeft", "hemStrap"]],
+      ["net-right:net-right", ["hemCordRight", "hemPostRight", "hemStrap"]],
     ] as const) {
       const give = yields[id];
       assert.ok(give?.type === "sheet", id);

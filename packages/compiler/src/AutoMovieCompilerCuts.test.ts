@@ -10,17 +10,44 @@ import { momentAt } from "./internal/test/trial/momentAt";
 
 const { id, rig, start } = createBarrierStaging().bodies[0]!;
 
-function fall(end: number): IAutoMovieStaging {
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+const restStart = { in: { type: "world" as const }, place: start!.place };
+
+function move(end: number): IAutoMovieStaging {
   return {
     type: "staging", id: "fall", end: atMoment("stop"),
     tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-    gravity: { x: 0, y: -8, z: 0 }, clearance: null,
-    bodies: [{ id, rig, start }],
-    statements: [momentAt("stop", end)],
+    gravity: { x: 0, y: 0, z: 0 }, clearance: null,
+    bodies: [{ id, rig, start: restStart }],
+    statements: [
+      momentAt("begin", 0),
+      momentAt("stop", end),
+      {
+        type: "base",
+        id: "lift",
+        body: id,
+        during: { type: "interval", from: atMoment("begin"), to: atMoment("stop") },
+        pace: { type: "keyed" },
+        keys: [],
+        root: {
+          keys: [
+            { at: atMoment("begin"), place: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } },
+            { at: atMoment("stop"), place: { position: { x: 0, y: 2 * end, z: 0 }, rotation: IDENTITY } },
+          ],
+        },
+      },
+    ],
   };
 }
 
-const next: IAutoMovieStaging = { ...fall(1), id: "next", bodies: [{ id, rig }] };
+const next: IAutoMovieStaging = {
+  type: "staging", id: "next", end: atMoment("stop"),
+  tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+  gravity: { x: 0, y: 0, z: 0 }, clearance: null,
+  bodies: [{ id, rig }],
+  statements: [momentAt("stop", 1)],
+};
 
 function continuation(session: AutoMovieCompiler, motion: IAutoMovieStagedMotion, second: number) {
   const request = { staging: next.id, continues: { motion, second } };
@@ -46,7 +73,7 @@ test.each([4, 8])("continuation cuts keep %i distinct range errors while sharing
   const live: string[] = [], cold: string[] = [];
   using session = open(live);
   using evicted = open(cold, 0);
-  assert.ok(session.replace([fall(1), next]).success);
+  assert.ok(session.replace([move(1), next]).success);
   assert.ok(evicted.add(structuredClone(next)).success);
   const source = session.staging.motion({ staging: "fall" });
   assert.ok(source.success);
@@ -80,7 +107,7 @@ test("continuation cuts restore the right finding and velocity after an end edit
     assert.ok(session.add(next).success);
     const history: ReturnType<typeof continuation>[] = [];
     for (const end of [0.5, 1, 0.5, 1]) {
-      const stage = fall(end);
+      const stage = move(end);
       assert.ok(session.replace([stage, next]).success);
       const source = session.staging.motion({ staging: stage.id });
       assert.ok(source.success);
@@ -101,12 +128,14 @@ test("continuation cuts restore the right finding and velocity after an end edit
       const requests = times.flatMap((second) => (["left", "right"] as const)
         .map((side) => ({ second, side, rates: true })));
       const samples = requests.map((at) => structuredClone(control.value.read(at)));
-      // The ball starts at 1 m with 6 m/s upward. A late join continues from the last state.
+      // Pure animator keyed lift over [0, end]: y(t) = 1 + 2 * end * (3u^2 - 2u^3), u = min(0.75, end) / end.
       const elapsed = Math.min(0.75, end);
+      const u = elapsed / end;
+      const expectedY = 1 + 2 * end * (3 * u * u - 2 * u * u * u);
       const body = samples[3]!.bodies[0]!;
       assert.ok(body.type === "present" && body.velocities);
-      assert.ok(Math.abs(body.frames[1]! - (1 + 6 * elapsed - 4 * elapsed * elapsed)) < 0.001);
-      assert.ok(Math.abs(body.velocities[1]! - (6 - 8 * elapsed)) < 0.001);
+      assert.ok(Math.abs(body.frames[1]! - expectedY) < 0.001, `y=${body.frames[1]} expected=${expectedY}`);
+      assert.ok(Math.abs(body.velocities[1]!) < 0.001, `vy=${body.velocities[1]}`);
       retained.push(() => assert.deepEqual(player.value.batch(requests), samples));
       for (const replay of retained) replay();
       assert.deepEqual(calls, []);

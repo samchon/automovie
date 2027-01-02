@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeLight {
   export type Dimension =
     | "length" | "diameter" | "headDiameter" | "headLength" | "height" | "shade" | "cord" | "wire" | "wall"
     | "mass" | "shadeMass" | "stem" | "base" | "overall" | "plate" | "post" | "spoke" | "spokes" | "wick"
-    | "sway" | "bail" | "fount" | "crown" | "tube" | "lift" | "swayDrop" | "swayRise";
+    | "sway" | "bail" | "fount" | "crown" | "tube" | "lift";
   /** Measurements in the enclosing draw, except for discrete counts and supplied kilograms. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "spokes" | "sway" | "mass">, PartMeasure>>> {

@@ -5,11 +5,13 @@ import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovi
 import type { AutoMovieArchetypeMoldedCrate } from "../../../../templates/props/AutoMovieArchetypeMoldedCrate";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IScenicContainerInputs } from "../container-geometry/IScenicContainerInputs";
 import { MOLDED_CRATE_BUILD } from "../container-geometry/MOLDED_CRATE_BUILD";
 import { MOLDED_CRATE_COLORS } from "../container-geometry/MOLDED_CRATE_COLORS";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
+import { boxPiece } from "../object-parts/boxPiece";
 import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
@@ -32,7 +34,7 @@ export function declareMoldedCratePart(
     hold: { ...MOLDED_CRATE_BUILD.hold, ...params.build?.hold },
   };
   const colors = { ...MOLDED_CRATE_COLORS, ...params.colors };
-  const { floor, wall, hold } = build;
+  const { floor, rail, wall, ribs, sideRibs, hold } = build;
   const matter: IObjectPart.Matter = "plastic";
   const isSpecimen = params.sizes === "specimen";
   const { size, kg } = ownSizes(published, params, [params.sizes, params.build, params.handHolds]);
@@ -44,6 +46,13 @@ export function declareMoldedCratePart(
     wall: scaled<string>(wall, AutoMovieArchetypeMeasure.least<string>([width, depth])),
     floor: scaled<string>(floor, height),
   };
+  const railHeight: Measure = scaled<string>(rail, height);
+  const railY: Measure = difference<string>(height, scaled<string>(0.5, railHeight));
+  const ribHeight: Measure = difference<string>(difference<string>(height, box.floor), railHeight);
+  const ribY: Measure = sum<string>(box.floor, scaled<string>(0.5, ribHeight));
+  const ribThick: Measure = scaled<string>(0.25, box.wall);
+  const frontZ: Measure = scaled<string>(0.5, difference<string>(depth, ribThick));
+  const sideX: Measure = scaled<string>(0.5, difference<string>(width, ribThick));
   const x: Measure = scaled<string>(0.5, difference<string>(width, box.wall));
   const y: Measure = difference<string>(height, hold.sill);
   const z: Measure = difference<string>(scaled<string>(0.5, depth), hold.fromEnd);
@@ -60,9 +69,123 @@ export function declareMoldedCratePart(
       { ...piece, color: colors.crate },
     ]),
   );
+  const railPieces: Record<string, IObjectPart.IPiece> = {
+    railFront: boxPiece([width, railHeight, box.wall], {
+      matter,
+      color: colors.crate,
+      drawn: true,
+      at: [0, railY, scaled<string>(0.5, difference<string>(depth, box.wall))],
+    }),
+    railBack: boxPiece([width, railHeight, box.wall], {
+      matter,
+      color: colors.crate,
+      drawn: true,
+      at: [0, railY, scaled<string>(-0.5, difference<string>(depth, box.wall))],
+    }),
+  };
   const crate = declareObjectPart({
     kg,
-    pieces: dressPieces(tinted, PROP_DETAILS.moldedCrate),
+    counts: {
+      ribs: { count: ribs, least: 0, reason: "Crate front and back rib count is a whole number." },
+      sideRibs: { count: sideRibs, least: 0, reason: "Crate side rib count is a whole number." },
+    },
+    groups: [
+      {
+        index: "rib",
+        first: 1,
+        count: { name: "ribs", value: ribs, least: 0, reason: "Crate front and back rib count is a whole number." },
+        each: {
+          pieces: {
+            "frontRib{rib}": boxPiece([ribThick, ribHeight, ribThick], {
+              matter,
+              color: colors.crate,
+              drawn: true,
+              at: [
+                AutoMovieArchetypeMeasure.product([
+                  AutoMovieArchetypeMeasure.difference(
+                    AutoMovieArchetypeMeasure.ratio(
+                      AutoMovieArchetypeMeasure.quantity("{rib}"),
+                      AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.quantity("{rib.count}"), 1]),
+                    ),
+                    0.5,
+                  ),
+                  width,
+                ]),
+                ribY,
+                frontZ,
+              ],
+            }),
+            "backRib{rib}": boxPiece([ribThick, ribHeight, ribThick], {
+              matter,
+              color: colors.crate,
+              drawn: true,
+              at: [
+                AutoMovieArchetypeMeasure.product([
+                  AutoMovieArchetypeMeasure.difference(
+                    AutoMovieArchetypeMeasure.ratio(
+                      AutoMovieArchetypeMeasure.quantity("{rib}"),
+                      AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.quantity("{rib.count}"), 1]),
+                    ),
+                    0.5,
+                  ),
+                  width,
+                ]),
+                ribY,
+                scaled<string>(-1, frontZ),
+              ],
+            }),
+          },
+        },
+      },
+      {
+        index: "sideRib",
+        first: 1,
+        count: { name: "sideRibs", value: sideRibs, least: 0, reason: "Crate side rib count is a whole number." },
+        each: {
+          pieces: {
+            "leftRib{sideRib}": boxPiece([ribThick, ribHeight, ribThick], {
+              matter,
+              color: colors.crate,
+              drawn: true,
+              at: [
+                sideX,
+                ribY,
+                AutoMovieArchetypeMeasure.product([
+                  AutoMovieArchetypeMeasure.difference(
+                    AutoMovieArchetypeMeasure.ratio(
+                      AutoMovieArchetypeMeasure.quantity("{sideRib}"),
+                      AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.quantity("{sideRib.count}"), 1]),
+                    ),
+                    0.5,
+                  ),
+                  depth,
+                ]),
+              ],
+            }),
+            "rightRib{sideRib}": boxPiece([ribThick, ribHeight, ribThick], {
+              matter,
+              color: colors.crate,
+              drawn: true,
+              at: [
+                scaled<string>(-1, sideX),
+                ribY,
+                AutoMovieArchetypeMeasure.product([
+                  AutoMovieArchetypeMeasure.difference(
+                    AutoMovieArchetypeMeasure.ratio(
+                      AutoMovieArchetypeMeasure.quantity("{sideRib}"),
+                      AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.quantity("{sideRib.count}"), 1]),
+                    ),
+                    0.5,
+                  ),
+                  depth,
+                ]),
+              ],
+            }),
+          },
+        },
+      },
+    ],
+    pieces: dressPieces({ ...tinted, ...railPieces }, PROP_DETAILS.moldedCrate),
     sites: {
       ...boxSites(box, matter),
       ...(params.handHolds !== false
@@ -94,8 +217,8 @@ export function declareMoldedCratePart(
             reason: "The hand holds open the side walls above the floor.",
           },
           {
-            terms: { depth: 1 },
-            minimum: 2 * (hold.fromEnd + 0.5 * (hold.breadth ?? 2 * hold.fromEnd)),
+            terms: { depth: 0.5 - 1.5 * wall },
+            minimum: hold.fromEnd + 0.5 * (hold.breadth ?? 2 * hold.fromEnd),
             reason: "Two hands fit side by side under a side rim.",
           },
         ]

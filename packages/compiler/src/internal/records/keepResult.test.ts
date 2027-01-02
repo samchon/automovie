@@ -408,15 +408,44 @@ describe("A result that another process kept", (): void => {
     };
     const sum = (n: number, mass: number) => n * (mass + 1000) + n * (n - 1) / 2;
     accept(await run(count, 24.5), "rebuilt", sum(count, 24.5));
-    const writes = vi.spyOn(DataView.prototype, "setFloat64");
+    const subarray = Uint8Array.prototype.subarray;
+    let answers: number = 0;
+    let paths: number = 0;
+    const spy = vi.spyOn(Uint8Array.prototype, "subarray").mockImplementation(function (
+      this: Uint8Array,
+      begin?: number,
+      end?: number,
+    ): Uint8Array<ArrayBuffer> {
+      const slice: Uint8Array = subarray.call(this, begin, end);
+      if (begin === 0 && end !== undefined && end > 0 && end < this.length) {
+        try {
+          const decoded: unknown = AutoMovieGeometryPlainContentOperations.decodePlainContent(slice);
+          if (decoded === 24.5) {
+            ++paths;
+          } else if (
+            decoded !== null &&
+            typeof decoded === "object" &&
+            !Array.isArray(decoded) &&
+            "success" in decoded &&
+            "value" in decoded &&
+            typeof (decoded as { readonly value?: unknown }).value === "number" &&
+            (decoded as { readonly value: number }).value >= 1024.5 &&
+            (decoded as { readonly value: number }).value <= 1024.5 + count
+          ) {
+            ++answers;
+          }
+        } catch {
+          // Non-framed slices (for example raw binary payloads) are ignored.
+        }
+      }
+      return slice as Uint8Array<ArrayBuffer>;
+    });
     try {
       accept(await run(count + 1, 24.5), "rebuilt", sum(count + 1, 24.5));
-      const answers = writes.mock.calls.filter(([, value]) => value >= 1024.5 && value <= 1024.5 + count).length;
       // Once for the restored path and once for the new row's own read.
-      const paths = writes.mock.calls.filter(([at, value]) => at === 1 && value === 24.5).length;
       assert.deepEqual({ answers, paths }, { answers: 1, paths: 2 });
     } finally {
-      writes.mockRestore();
+      spy.mockRestore();
     }
     accept(await run(count + 1, 24.5), "restored", sum(count + 1, 24.5));
     accept(await run(count + 1, 30), "rebuilt", sum(count + 1, 30));

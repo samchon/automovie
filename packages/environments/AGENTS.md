@@ -1,6 +1,6 @@
 # Environments
 
-Use `@automovie/environments` to declare ground, buildings, rooms, passages and routes around caller-supplied objects. Leave [layout, fit and routing](.agents/skills/place-design/principle.md#what-belongs-here) to the compiler and engines.
+AutoMovie is an animator. Use `@automovie/environments` to declare [addressable targets and supports](.agents/skills/place-design/occurrences.md#placement-and-instancing) for motion through ground, buildings, rooms, passages and routes. Leave [layout, fit and routing](.agents/skills/place-design/principle.md#what-belongs-here) to the compiler and engines.
 
 Compose places through [public builders](.agents/skills/place-design/files.md). [Request missing spatial laws](.agents/skills/place-design/capabilities.md) from their owners and never [solve them locally](.agents/skills/place-design/principle.md#recognize-a-hidden-calculation).
 

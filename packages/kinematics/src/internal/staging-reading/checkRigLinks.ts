@@ -12,20 +12,18 @@ import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
 import { checkRigContents } from "./checkRigContents";
 import { checkRigForms } from "./checkRigForms";
-import { checkRigMass } from "./checkRigMass";
 import { refuseMaterial } from "./refuseMaterial";
 
-/** Test the masses, the contents, the solids and the flow of all links. */
+/** Test the contents, the solids and the flow of all links without mass/inertia physics checks. */
 export function checkRigLinks(
   layout: AutoMovieGeometryRigReadingOperations.IRigLayout,
   report: AutoMovieGeometryRigReadingOperations.IReadingReport,
 ): void {
   const { rig, names, links, places } = layout;
   rig.links.forEach((
-    { mass, contents, solids, drawn, flow, forms },
+    { contents, solids, drawn, flow, forms },
     link: number,
   ): void => {
-    if (mass) checkRigMass(report, ["links", link, "mass"], mass);
     contents?.forEach((room, index: number): void =>
       checkRigContents(layout, report, ["links", link, "contents", index], room),
     );

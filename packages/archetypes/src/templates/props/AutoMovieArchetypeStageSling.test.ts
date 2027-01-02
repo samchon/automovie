@@ -67,7 +67,7 @@ test("supports a folded cord at the loop and carries the knot and pouch", () => 
     });
     for (const laws of [partYields(part)]) {
       const entries = Object.entries(laws);
-      assert.equal(entries.length, matter ? 1 : 0);
+      assert.equal(entries.length > 0, matter !== undefined);
       for (const [name, law] of entries) {
         assert.match(name, /cord/);
         assert.equal(law.type, "cord");

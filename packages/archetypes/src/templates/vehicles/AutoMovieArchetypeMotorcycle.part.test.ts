@@ -21,7 +21,7 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
 test("Motorcycle declares steering fork, spoked rolling wheels, pegs and mass", () => {
   const product = read(AutoMovieArchetypeMotorcycle.part());
   for (const id of ["steering", "frontSpin", "rearSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   for (const id of ["seat", "leftGrip", "rightGrip", "leftFootrest", "rightFootrest", "leftFlank", "rightFlank"]) {
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);

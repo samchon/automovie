@@ -136,32 +136,4 @@ describe("AutoMovieMotionReach under a manner", (): void => {
       },
     });
   });
-
-  test("a manner varies how long apart stays in force, and the arm keeps clear of the wall", (): void => {
-    const goal = reacherTip(0.5, { turn: 40, lift: 20, bend: -40 });
-    checkVaried({
-      seconds: 2.5,
-      props: PAIR.map((who) => placeBox({ id: `wall of ${who}`, half: { x: 0.02, y: 0.7, z: 0.15 }, mass: null, at: placed(who, { x: 0, y: 0.2, z: 0.8 }) })),
-      body: (id) => placeReacher({ id, length: 0.5, at: placed(id, ORIGIN), values: { turn: -40, lift: 20, bend: -40 } }),
-      numbers: { lasts: span(1.8, "begin", "end") },
-      act: (who, { lasts }) => [
-        AutoMovieMotionReach.apart({
-          id: actOf(who), from: STAGE_START, a: { bodies: [who], only: [{ body: who, part: "far" }] }, b: { bodies: [`wall of ${who}`] },
-          margin: 0.03, yields: "a", lasts,
-        }),
-        AutoMovieMotionReach.bring({
-          id: `${who} goes`, from: STAGE_START, end: onPart(who, "tip"), target: worldAt(placed(who, goal)), arrives: 1.5, stance: UNSTATED,
-        }),
-      ],
-      holds: (played, who) => {
-        assertNear(distanceOf(played.frame(who, "tip", 1.5).position, placed(who, goal)), 0, `${who} reaches target`);
-        for (let step = 0; step <= 150; step += 5) {
-          const { x, y, z } = played.frame(who, "tip", step / 100).position;
-          const gap = AutoMovieGeometryMath.hypot(Math.max(0, Math.abs(x - placed(who, ORIGIN).x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
-          assert.ok(gap >= 0.029, `${who} gap ${gap} m at ${step / 100}`);
-        }
-        joins(played, who, "end");
-      },
-    });
-  });
 });

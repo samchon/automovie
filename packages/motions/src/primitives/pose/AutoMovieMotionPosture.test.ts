@@ -237,3 +237,63 @@ test("an unbound joint leaves the next coupling and its outer relation available
     return tie.terms.map((term: typeof tie.terms[number]): string => term.coordinate.joint);
   }), [["missing"], ["motor", "lift"]]);
 });
+
+test("phase declares a pure phasePose group with cuttable way and omits unstated optional fields", (): void => {
+  const beat = {
+    weight: 1,
+    advance: 1,
+    keys: [
+      { name: "mid", phase: 0.5, root: { progress: 0.5 } },
+      { name: "done", phase: 1, root: { progress: 1 } },
+    ],
+  } as const;
+  const minimal: IAutoMovieStagingGroup = AutoMovieMotionPosture.phase({
+    id: "step",
+    from,
+    until,
+    body: "walker",
+    duration: 1.2,
+    repeat: { count: 2, cycle: [beat] },
+  });
+  const way: IAutoMovieStagingGroup = limited(minimal);
+  assert.deepEqual(way.statements, []);
+  assert.deepEqual(minimal.phasePose, {
+    body: "walker",
+    from: "begin",
+    end: "end",
+    into: "way",
+    duration: 1.2,
+    repeat: { count: 2, cycle: [beat] },
+  });
+  assert.equal("support" in minimal.phasePose!, false);
+  assert.equal("travel" in minimal.phasePose!, false);
+  assert.equal("chains" in minimal.phasePose!, false);
+  assert.equal("settle" in minimal.phasePose!, false);
+
+  const support = { type: "body" as const, body: "deck", frame: "top" };
+  const chains = [{ upper: "thigh", bend: "shank", end: "foot", pole: { x: 0, y: 0, z: 1 }, sites: ["sole"] as const }] as const;
+  const settle = { weight: 0.25, advance: 0, keys: [{ name: "settled", phase: 1 }] } as const;
+  const full: IAutoMovieStagingGroup = AutoMovieMotionPosture.phase({
+    id: "deckStep",
+    from,
+    body: "walker",
+    support,
+    duration: 2.0,
+    travel: 1.5,
+    chains,
+    repeat: { count: 3, cycle: [beat] },
+    settle,
+  });
+  assert.deepEqual(full.phasePose, {
+    body: "walker",
+    from: "begin",
+    end: "end",
+    into: "way",
+    support,
+    duration: 2.0,
+    travel: 1.5,
+    chains,
+    repeat: { count: 3, cycle: [beat] },
+    settle,
+  });
+});

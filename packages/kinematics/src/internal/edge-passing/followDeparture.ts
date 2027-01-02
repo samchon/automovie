@@ -38,7 +38,7 @@ export function followDeparture(
       second,
       Float64Array.from(
         curves,
-        (curve) => readKnot(curve, second, "right").value[0]!,
+        (curve) => readKnot.scalarValue(curve, second, "right"),
       ),
     );
     if (offsets) known.set(second, offsets);
@@ -72,7 +72,7 @@ export function followDeparture(
         const actual = read(second);
         if (!actual) return null;
         if (result.every((curve, index) =>
-          Math.abs(readKnot(curve, second, "right").value[0]! - actual[index]!) <= near[index]!)) continue;
+          Math.abs(readKnot.scalarValue(curve, second, "right") - actual[index]!) <= near[index]!)) continue;
         if (to - from <= tolerance.time || middle <= from || middle >= to)
           return null;
         more.push(middle);

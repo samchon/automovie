@@ -49,8 +49,10 @@ test("sizes the braced frame and weighs each member of both suspensions", () => 
     assertNear(leftGrip.radius, 0.016, "leftGrip radius");
     for (const side of ["leftRing/", "rightRing/"])
       for (const [member, kg] of [["strap", 0.18], ["cable", 0.36], ["ring", 0.42]] as const) {
-        const entry = Object.entries(product.masses!).find(([id]) => id.includes(side + member));
-        assertNear(entry![1], kg, side + member);
+        const mass = Object.entries(product.masses!)
+          .filter(([id]) => id.includes(side + member))
+          .reduce((sum, [, value]) => sum + value, 0);
+        assertNear(mass, kg, side + member);
       }
   } finally {
     compiler.close();

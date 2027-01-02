@@ -35,7 +35,7 @@ export function followSum(
   const stop = times.at(-1)!;
   const terminal = curves.some((curve) => curve.terminal && curveEnd(curve) === stop)
     ? Float64Array.of(curves.reduce((sum, curve, i) =>
-        sum + factors[i]! * readKnot(curve, stop, "right").value[0]!, constant))
+        sum + factors[i]! * readKnot.scalarValue(curve, stop, "right"), constant))
     : undefined;
   return { kind: "scalar", width: 1, times, coefficients, ...(terminal && { terminal }) };
 }

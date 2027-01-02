@@ -151,8 +151,8 @@ export function declareDeskBoomMicPart(params: AutoMovieArchetypeDeskBoomMic.IPa
 
   addPiece("headTilt", "shockRing", PLASTIC, { type: "torus", radius: ringRadius, tube: AutoMovieArchetypeMeasure.product([b.ring.tube, micDiameter]) }, AutoMovieArchetypeLocalFrame.facing(mic, [0, 0, 1], [1, 0, 0]), w(1200));
   for (const [name, cx, cy] of CORDS) {
-    const mid = AutoMovieArchetypeMeasure.product([0.5 * (b.ring.radius + 0.5), micDiameter]);
-    const cordLen = AutoMovieArchetypeMeasure.product([b.ring.radius - 0.5, micDiameter]);
+    const mid = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([b.ring.radius, 0.5]), micDiameter]);
+    const cordLen = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(b.ring.radius, 0.5), micDiameter]);
     const cordR = AutoMovieArchetypeMeasure.product([b.ring.cord, micDiameter]);
     addPiece(
       "headTilt",
@@ -176,7 +176,7 @@ export function declareDeskBoomMicPart(params: AutoMovieArchetypeDeskBoomMic.IPa
   addSite("body", "deskClamp", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([0.5, clampDepth])], [0, -1, 0], [1, 0, 0]), width: clampWidth, depth: clampDepth, material: "steel" }));
   addSite("lowerPitch", "armGrip", AutoMovieArchetypeContact.grip({
     frame: AutoMovieArchetypeLocalFrame.facing(
-      [0, AutoMovieArchetypeMeasure.sum([shoulder[1], AutoMovieArchetypeMeasure.product([0.5 * b.lowerSpring.from, lowerRise])]), AutoMovieArchetypeMeasure.sum([shoulder[2], AutoMovieArchetypeMeasure.product([0.5 * b.lowerSpring.from, lowerReach])])],
+      [0, AutoMovieArchetypeMeasure.sum([shoulder[1], AutoMovieArchetypeMeasure.product([0.5, b.lowerSpring.from, lowerRise])]), AutoMovieArchetypeMeasure.sum([shoulder[2], AutoMovieArchetypeMeasure.product([0.5, b.lowerSpring.from, lowerReach])])],
       [1, 0, 0],
       [0, lowerRise, lowerReach],
     ),

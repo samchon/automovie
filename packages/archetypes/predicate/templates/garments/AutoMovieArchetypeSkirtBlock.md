@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeSkirtBlock.block` forwards its arguments to `src/internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirt.ts#declareSkirt`. The public call in `src/internal/templates/garment-drafts/declareSkirtDraft.ts#declareSkirtDraft` uses this operation directly. The skirt draft forwards each quarter and hip drop to the skirt panels. The block retains waist ports, optional zip and attachment choices and scopes names only for a supplied id. The garment compiler checks the section expressions and Physics evaluates the drape.
+`AutoMovieArchetypeSkirtBlock.block` delegates to `src/internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirt.ts#declareSkirt`, the shared two-layer declaration helper paired with `AutoMovieArchetypeSkirt.block`, whose `src/internal/templates/garments/AutoMovieArchetypeSkirt/garment-pattern/slantedBagPoints.ts#slantedBagPoints` helper now declares mirrored pocket-bag points via symbolic `shift` expressions with no local coordinate negation or scaling. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. `@automovie/compiler` evaluates symbolic expressions and garment cuts; `@automovie/geometry` evaluates shapes, placement and fit; `@automovie/kinematics` evaluates closure controls; `@automovie/physics` evaluates declared fabric and contact metadata; Motions retains animation timing and paths.
 
 - satisfied: true

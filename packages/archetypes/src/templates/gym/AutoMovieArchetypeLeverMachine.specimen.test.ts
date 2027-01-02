@@ -7,6 +7,8 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
 
 test("The rear guide rods and cable carry a split stack behind the back pad", () => {
@@ -97,16 +99,27 @@ test("The rear guide rods and cable carry a split stack behind the back pad", ()
       reader.stands("rightSeatGrip", [-0.31, 0.65, -0.27]);
     });
     assert.equal(product.lines!.length, 1);
-    for (const [name, start, end] of [
-      ["cableStack", [0, 1.04, -1.1], [0, 1.86, -1.1]],
-    ] as const) {
-      const cable = product.lines!.find(({ id }) => id.includes(name));
-      assert.ok(cable && cable.from.type === "part" && cable.to.type === "part");
-      assert.equal(cable.radius, 0.004);
-      const a = cable.from.at;
-      const b = cable.to.at;
-      assertTriple([a.x, a.y, a.z], start, name + " start");
-      assertTriple([b.x, b.y, b.z], end, name + " end");
+    const compiled = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypePart.model("lever-check", AutoMovieArchetypePart.use(part))),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(compiled, { tables: ["span"], sites: [] }),
+    );
+    try {
+      for (const [name, start, end] of [
+        ["cableStack", [0, 1.04, -1.1], [0, 1.86, -1.1]],
+      ] as const) {
+        const cable = product.lines!.find(({ id }) => id.includes(name));
+        assert.ok(cable && cable.from.type === "part" && cable.to.type === "part");
+        assert.equal(cable.radius, 0.004);
+        const { span } = requireArchetypeFixture(
+          reader.read({ type: "span", line: cable.id, state: {} }),
+        );
+        assertTriple([span.from.x, span.from.y, span.from.z], start, name + " start");
+        assertTriple([span.to.x, span.to.y, span.to.z], end, name + " end");
+      }
+    } finally {
+      reader.close();
     }
     readPartPieces(part, (_, points) => {
       // Each sheet has four bevel levels. The gaps keep adjacent sheets distinct.

@@ -3,6 +3,7 @@ import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieStagingCycle } from "../cycle/IAutoMovieStagingCycle";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingBindings } from "./IAutoMovieStagingBindings";
+import type { IAutoMovieStagingPhasePose } from "./IAutoMovieStagingPhasePose";
 import type { IAutoMovieStagingRun } from "./IAutoMovieStagingRun";
 import type { IAutoMovieStagingTracks } from "./IAutoMovieStagingTracks";
 
@@ -56,6 +57,9 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
 
   /** Couplings appended after the explicit statements. Absent, no couplings are added. */
   readonly bindings?: IAutoMovieStagingBindings;
+
+  /** Declarative phase-timed pose recipe lowered before curve laying. Absent, none. */
+  readonly phasePose?: IAutoMovieStagingPhasePose;
 
   /**
    * Moment at which the group is called off, such as the first touch that stops a

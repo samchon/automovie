@@ -13,10 +13,6 @@ export function markWalk() {
         walkCount(props.rounds === 0 ? "poseCheck" : "poseSearch", ids);
       }`,
     }],
-    [engine + "mass-movement/prepareReserveReader.ts", {
-      sites: ["let asked = askAt(second, side);", "const asked = askAt(second, side);"],
-      before: 'walkCount("reserveProbe", Array.from(bodies, body => staging.bodies[body].id));',
-    }],
     [engine + "clearance-measuring/measureClearances.ts", {
       sites: ["known.push(pair);"],
       before: 'walkCount("pairProof", [staging.bodies[pair.a.body].id, staging.bodies[pair.b.body].id]);',

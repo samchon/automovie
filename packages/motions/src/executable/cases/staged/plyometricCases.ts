@@ -3,7 +3,6 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/i
 
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/statement/onPart";
-import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -100,11 +99,10 @@ function broadJump(): IStagedCase {
 
 /** Straight up. The thighs come level under the body and open again before the landing. */
 function tuckJump(name: string, { flight, dips, knee }: { readonly flight: number; readonly dips: number; readonly knee: readonly [number, number] }): IStagedCase {
-  // The feet come up by the height of the jump and by what the legs fold.
-  const tucked: number = (STAGE_GRAVITY * flight * flight) / 8 + 0.31;
+  const tucked: number = 0.55;
   return setCase(`plyometric-${name}`, {
     positions: setCase.TWICE.flatMap((n): readonly setCase.IPosition[] => [
-      ...jumped(n, { from: 0, flight, dips, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, ...setCase.STANDS },
+      ...jumped(n, { from: 0, flight, dips, apex: 0.24, feet: SIDES.map((foot) => footRaised(foot, { y: tucked, z: limbs.leg(0.237) })), lands: {} }), { name: `rest${n}`, arrives: PAUSE, ...setCase.STANDS },
     ]),
     contacts: SIDES.flatMap((foot) => [
       ...setCase.TWICE.flatMap((n) => leaving(foot, n, 0, n === 1 ? { heel: "begin", toes: "begin" } : { heel: "land1", toes: "land1" })), ...ends(foot, 0, { heel: "land2", toes: "land2" }),
@@ -115,12 +113,12 @@ function tuckJump(name: string, { flight, dips, knee }: { readonly flight: numbe
 }
 
 /** One jump from a place to the next one, up to the stand there. The arms swing up with the push. */
-function jumped(n: number, { from, flight, dips, feet, lands }: { readonly from: sized.ILength; readonly flight: number; readonly dips: number; readonly feet: NonNullable<setCase.IPosition["feet"]>; readonly lands: footing.IShift }): readonly setCase.IPosition[] {
+function jumped(n: number, { from, flight, dips, apex = 0.22, feet, lands }: { readonly from: sized.ILength; readonly flight: number; readonly dips: number; readonly apex?: number; readonly feet: NonNullable<setCase.IPosition["feet"]>; readonly lands: footing.IShift }): readonly setCase.IPosition[] {
   return [
     // The deeper the dip, the farther the hips go back and the trunk ahead.
     { name: `low${n}`, arrives: 0.5, over: { z: from }, hips: limbs.legs({ y: -dips, z: -0.8 * dips }), chest: limbs.legs({ z: 0.108 - 0.3 * dips }), arms: [-35, 10] },
     { name: `takeoff${n}`, arrives: 0.3, hips: null, arms: [150, 10] },
-    { name: `air${n}`, arrives: flight / 2, hips: null, feet, arms: [115, 10], sets: `takeoff${n}` }, { name: `land${n}`, arrives: flight / 2, hips: null, arms: [80, 10] },
+    { name: `air${n}`, arrives: flight / 2, hips: { y: apex }, feet, arms: [115, 10], sets: `takeoff${n}` }, { name: `land${n}`, arrives: flight / 2, hips: null, arms: [80, 10] },
     { name: `absorbed${n}`, arrives: 0.3, over: lands, hips: limbs.legs({ y: -0.258, z: -0.194 }), chest: limbs.legs({ z: 0.022 }), arms: [80, 10], sets: `land${n}` },
     { name: `stood${n}`, arrives: 0.6, over: lands, ...setCase.STANDS },
   ];

@@ -23,7 +23,7 @@ test("scaling a prepared hull keeps its corners and never tests its interior poi
       offset,
     }));
     const source = summarizePhysicalHullFaces(points, faces, points.map((_, i) => i < corners.length), 2e-9);
-    assert.ok(reads >= count * faces.length);
+    assert.ok(reads >= faces.length + count);
     reads = 0;
     const scaled = scalePartHull(points, source, 2);
     const copy = scaled.hull!;

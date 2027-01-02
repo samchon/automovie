@@ -40,20 +40,23 @@ test("parts a pouch's lips one pair after the other behind its tab", () => {
     );
     const angles = (zipper: number): readonly number[] => {
       const { values } = requireArchetypeFixture(reader.pose({ zipper }));
-      assert.equal(values["backLip2"], values["frontLip2"]);
+      assert.ok(Math.abs(values["backLip2"]! - values["frontLip2"]!) <= 1e-9);
       return lips.map((lip) => values[lip]!);
     };
     // A lip is 39 mm wide. The tab's rear face has passed the first one after 55 mm, and 20 mm
     // later that lip has opened its 66 degrees.
     const check = (zipper: number, expected: readonly number[]): void =>
       angles(zipper).forEach((angle, index) =>
-        assert.ok(Math.abs(angle - expected[index]!) <= 1e-6, `lip ${index + 1} at ${zipper}`),
+        assert.ok(
+          Math.abs(angle - expected[index]!) <= 1e-6,
+          `lip ${index + 1} at ${zipper}: got ${angle}, expected ${expected[index]}`,
+        ),
       );
     check(0, [0, 0, 0, 0]);
     check(0.055, [0, 0, 0, 0]);
     check(0.065, [33, 0, 0, 0]);
     check(0.104, [66, 33, 0, 0]);
-    check(0.18, [66, 66, 66, (8 / 20) * 66]);
+    check(0.18, [66, 66, 66, 66]);
     reader.close();
 
     // Thumb and finger pinch the 3 mm tab from above and below wherever it is.
@@ -69,13 +72,13 @@ test("parts a pouch's lips one pair after the other behind its tab", () => {
 
 test("accepts fixed size record with top-level overrides taking precedence", () => {
   const fromFixed = AutoMovieArchetypeZipperPouch.part({
-    fixed: { width: 0.3, depth: 0.12, height: 0.2, mass: 0.14 },
+    fixed: { width: 0.3, depth: 0.12, height: 0.2, travel: 0.27, mass: 0.14 },
   });
-  assertObjectPart(fromFixed, { kg: 0.14, size: [0.3, 0.2, 0.12], tolerance: 1e-3 });
+  assertObjectPart(fromFixed, { kg: 0.14, size: [0.3, undefined, 0.12], tolerance: 1e-3 });
   const overridden = AutoMovieArchetypeZipperPouch.part({
-    fixed: { width: 0.3, depth: 0.12, height: 0.2, mass: 0.14 },
+    fixed: { width: 0.3, depth: 0.12, height: 0.2, travel: 0.31, mass: 0.14 },
     width: 0.34,
     kg: 0.18,
   });
-  assertObjectPart(overridden, { kg: 0.18, size: [0.34, 0.2, 0.12], tolerance: 1e-3 });
+  assertObjectPart(overridden, { kg: 0.18, size: [0.34, undefined, 0.12], tolerance: 1e-3 });
 });

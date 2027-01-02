@@ -194,7 +194,7 @@ test.each(["left", "right"] as const)("the loaded %s transfer only changes the l
     });
     const release = findStatement(group, "way/named0At0", "goal");
     assert(release.aim.type === "frame");
-    assert.deepEqual(release.aim.frame, { type: "mass", bodies: ["walker"] });
+    assert.deepEqual(release.aim.frame, onPart("walker"));
     assert.deepEqual(release.aim.in, facing(bearing));
     assert.deepEqual(release.when, { type: "moment", at: at("off1") });
     const arrival = findStatement(group, "way/rootAt2", "goal");
@@ -218,7 +218,6 @@ test.each(["left", "right"] as const)("the loaded %s transfer only changes the l
       { ...to, shared: "@Passage/mark0" },
     ]);
     assert.deepEqual(arrival.aim.in.members.map(({ weight }) => numberOf(weight)), [1 - leans, leans]);
-    assert.deepEqual(findStatement(group, "way/balance1", "goal").when, { type: "interval", from: at("land1"), to: null });
     assert.deepEqual(findStatement(group, "way/touch2", "relation").during, { type: "interval", from: at("land1"), to: null });
     const withoutWeights = { ...arrival, aim: { ...arrival.aim, in: { ...arrival.aim.in, members: arrival.aim.in.members.map(({ frame }) => ({ frame })) } } };
     return group.statements.map((one) => one.type === "group" && one.id === "way"

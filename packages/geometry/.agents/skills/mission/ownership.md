@@ -8,7 +8,7 @@ Assign work by responsibility. If existing code belongs elsewhere, flag it for m
 | --- | --- |
 | Math | Binary64 arithmetic, exact predicates, certified numerics, root isolation, linear systems, linear and quadratic programming, reproducible draws and general samplers |
 | Shapes | Curves, lofts, constructive solid geometry, mesh winding, skinning, garment cuts, surface binding and static pattern wrapping |
-| Models and spaces | Model runtime, part and space assembly, joint ranges, mass properties, static layouts, static support loads and model dependency planning |
+| Models and spaces | Model runtime, part and space assembly, joint ranges, attachment frames, static layouts and model dependency planning |
 | Queries | Static spatial queries and closed-form steady stream profiles |
 | Records | Headless codecs, digests, text ordering and retained capture record readers needed below `@automovie/render` |
 
@@ -17,8 +17,8 @@ Assign work by responsibility. If existing code belongs elsewhere, flag it for m
 | Package | Responsibilities |
 | --- | --- |
 | `@automovie/human` | Anatomical modeling |
-| `@automovie/kinematics` | Rig construction, pose solving, scheduling and balance over compiled motion |
-| `@automovie/physics` | Clearance over time, contact mechanics, physical durations, coupled dynamics and simulation |
+| `@automovie/kinematics` | Rig construction, pose curves, scheduling and target alignment |
+| `@automovie/physics` | Independent clearance measurements on supplied paths when requested |
 | `@automovie/render` | Scene drawing, GPU pass planning and irradiance probe shading |
 | `@automovie/film` | Film compilation, camera placement, take admission and broadcast loudness targets |
 | `@automovie/compiler` | SDK query planning, sessions and cross-request stores |

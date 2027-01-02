@@ -23,8 +23,9 @@ const SIDES: readonly (readonly number[])[] = [
 export function prismForms(
   prism: readonly IAutoMovieVector3[],
   known?: { readonly cell: IModelForm | null; readonly flat: boolean },
+  moments: boolean = true,
 ): IModelForm[] {
-  const cell: IModelForm | null = known ? known.cell : convexCell(prism);
+  const cell: IModelForm | null = known ? known.cell : convexCell(prism, moments);
   if (cell === null) return [];
   const flat: boolean = known ? known.flat : flatSided(cell, prism, SIDES);
   return flat
@@ -32,6 +33,7 @@ export function prismForms(
     : PRISM_TETRAHEDRA.flatMap((corners): IModelForm[] => {
         const part: IModelForm | null = convexCell(
           corners.map((k) => prism[k]!),
+          moments,
         );
         return part === null ? [] : [part];
       });

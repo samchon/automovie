@@ -119,8 +119,8 @@ test("Bow crossbow trigger face slides toward the finger with a fixed grip", () 
       const grip = site("bow", "grip");
       for (const trigger of [0, 0.006, 0.012]) {
         const face = site("bow", "triggerFace", { trigger });
-        assertTriple(face.out, [0, -1, 0], `${spanning} trigger face`, 1e-9);
-        assertTriple(face.at, [0, -0.06 + trigger, 0.2125], `${spanning} trigger at ${trigger}`, 1e-9);
+        assertTriple(face.out, [0, 0, 1], `${spanning} trigger face`, 1e-9);
+        assertTriple(face.at, [0, -0.045 + trigger, 0.2185], `${spanning} trigger at ${trigger}`, 1e-9);
         assert.deepEqual(site("bow", "grip", { trigger }), grip);
       }
     });

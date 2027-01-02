@@ -14,6 +14,7 @@ export const READ_FIELDS: Readonly<Record<IAutoMovieResolvedStatement["statement
     "during",
     "keys",
     "root",
+    "phasePose",
     "pace",
     "symmetry",
     "ramp",

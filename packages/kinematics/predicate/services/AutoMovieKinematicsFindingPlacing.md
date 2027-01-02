@@ -1,26 +1,52 @@
-# src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.distinct
+# src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.read
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Deduplicates staging findings while preserving first-seen order (`src/internal/finding-placing/distinctFindings.ts`). General across all finding producers, severities, kinds, and paths with no motion- or rig-specific branches. Delegates full-object tie-break digests to `AutoMovieGeometryPlainContentOperations.digestPlainContent` and runs zero solves.
+`read` delegates to `findingsOf` (`src/internal/finding-placing/findingsOf.ts`), returning `warnings` or `errors + warnings` from a staging result. It is a generic result-to-finding adapter with no action/rig logic and no mass, gravity, equilibrium or simulation calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Short-circuits `findings.length <= 1` by identity without allocating a `Map`, and computes full `digestPlainContent` only when two non-identical finding objects collide on `(producer, severity, kind, segments, reason)` (`placeKey`); unique findings incur zero digest calls.
-- Direct calculation: reviewed and applied. Single linear pass over `findings` using a `Map<string, StagedFinding | Set<string>>` and injective length-prefixed `placeKey`.
-- Solving: reviewed and not applicable. Pure deduplication with no solver or simulation.
-- Decomposition: reviewed and applied. Two-tier key check separates cheap scalar/segment identity (`placeKey`) from deep value/expected/fix comparison (`digestPlainContent`).
-- Bounds: reviewed and not applicable. Single O(n) pass bounded by `findings.length`.
-- Simplification: reviewed and applied. Fast-paths `findings.length <= 1`, checks object reference equality (`prior === finding`) before hashing, and upgrades a `Map` slot to a `Set<string>` only on `placeKey` collision.
-- Approximation: reviewed and not applicable. Exact structural deduplication.
+- Demand: It inspects only the result fields; no body/span or physics work.
+- Direct calculation: It directly copies the error/warning arrays or returns the frozen empty list.
+- Solving: No coordinate/target solve or simulation.
+- Decomposition: It separates errors from warnings deterministically by result shape.
+- Bounds: No numeric bound is computed or changed.
+- Simplification: Returns the shared frozen `NONE` for warning-free success and copies arrays without extra formatting.
+- Approximation: No numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless per call with no module-level cache or `WeakMap`; preserves exact declared/first-seen finding order and returns `length <= 1` arrays unchanged by identity.
+`read` is stateless and returns exactly the findings already produced by the owning operation; it stores nothing and does not duplicate preparation.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.distinct
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`distinct` delegates to `distinctFindings` (`src/internal/finding-placing/distinctFindings.ts`), deduplicating findings by producer/severity/kind/segments/reason and digesting tied locations. It is a generic finding utility with no animation physics or body-specific logic.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: `length <= 1` returns directly; otherwise one pass over findings, with digesting only for colliding place keys.
+- Direct calculation: Keys are built directly from field lengths/content; full digest comparison is invoked only when place keys tie.
+- Solving: No solve or simulation.
+- Decomposition: Findings are grouped by injective `placeKey`, then compared by `digestPlainContent` within groups.
+- Bounds: Exact equality of key and digest decides duplicates; no tolerance is involved.
+- Simplification: Hash-key bucketing avoids quadratic pairwise digesting, and shared frozen/single elem returns avoid allocation.
+- Approximation: Digest comparison is exact within the geometry plain-content implementation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`distinct` keeps its local result map inside one call and retains no cache; identical inputs yield the same ordered unique list.
 
 - satisfied: true
 
@@ -28,25 +54,25 @@ Stateless per call with no module-level cache or `WeakMap`; preserves exact decl
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Rewrites resolved statement indices (`["statements", number, ...]`) in a service result's errors and warnings back to declaration paths inside nested groups, cycles, and choices (`src/internal/finding-placing/locateFindings.ts`). General across all services and statement types with zero solves.
+`locate` delegates to `locateFindings` (`src/internal/finding-placing/locateFindings.ts`), rewriting statement-relative finding segments to declaration paths with `locateStatement`. It is a generic finding-location utility independent of motion dynamics and performs no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. `src/internal/finding-placing/locateFindings.ts` returns `answer` unchanged by identity when `answer.success && !answer.warnings?.length`, leaves non-statement findings (`segments[0] !== "statements"`) unchanged by identity with zero `locateStatement` calls, and skips `warnings` mapping when `answer.warnings === undefined`.
-- Direct calculation: reviewed and applied. Maps each error and warning directly through `locateStatement`.
-- Solving: reviewed and not applicable. No solver or simulation runs.
-- Decomposition: reviewed and applied. Delegates declaration path lookup to `locateStatement`.
-- Bounds: reviewed and not applicable. Linear in finding count times statement-tree depth.
-- Simplification: reviewed and applied. Fast-paths warningless success by identity and caches `locateStatement(staging.statements, statement.address)` per resolved statement in a lazy call-local `paths` `Map`.
-- Approximation: reviewed and not applicable. Exact path mapping.
+- Demand: Successful results without warnings return immediately; only statement findings are mapped, and no excluded work occurs.
+- Direct calculation: Each statement finding path is resolved directly by `locateStatement` from the given resolved statement list.
+- Solving: No solve or simulation.
+- Decomposition: Mapping is per finding; resolved statement paths are cached in a local `paths` map for repeated findings.
+- Bounds: Non-statement findings and unknown statements are passed through unchanged; no numeric tolerance is involved.
+- Simplification: The per-call `paths` cache avoids repeating `findDeclaration` for the same statement.
+- Approximation: Exact path remapping; no numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `locateStatement` with call-local memoization (`paths`) and identity fast paths for clean results and non-statement findings, with no global cache or `WeakMap`, requiring zero preparation and zero playback solves.
+`locate` builds only local maps per call and returns a new result preserving value/warnings/errors; it retains no state and reuses the shared `locateStatement` implementation.
 
 - satisfied: true
 
@@ -54,51 +80,25 @@ Reuses `locateStatement` with call-local memoization (`paths`) and identity fast
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Resolves a `IAutoMovieStagingAddress` (path through groups, cycles, and choices) to its declaration segment array inside `staging.statements` (`src/internal/finding-placing/locateStatement.ts`, `findDeclaration.ts`). General across all statement kinds and cycle passes with zero solves.
+`locateStatement` delegates to `findDeclaration(statements, address).at` (`src/internal/finding-placing/locateStatement.ts`), turning a resolved statement address into its declaration path. It is a generic address resolver and performs no animation physics or dynamics work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Walks only the path segments in `address.path` without inspecting unrelated subtrees.
-- Direct calculation: reviewed and applied. Direct wrapper returning `findDeclaration(statements, address).at`.
-- Solving: reviewed and not applicable. Pure AST address lookup.
-- Decomposition: reviewed and applied. Delegates declaration search to `findDeclaration`.
-- Bounds: reviewed and not applicable. Bounded by `address.path.length` and sibling counts at each nesting level.
-- Simplification: reviewed and applied. Single-line delegation to `findDeclaration`. Adding a separate prepared address index on public `locateStatement` was reviewed and rejected because `locateFindings` (`AutoMovieKinematicsFindingPlacing.locate`) already memoizes `locateStatement` per resolved statement in a call-local `paths` `Map`, and monorepo callers invoke `locateStatement` only on sparse diagnostic or decision-boundary paths.
-- Approximation: reviewed and not applicable. Exact path lookup.
+- Demand: One address lookup over the declarations; no body/span/physics work.
+- Direct calculation: `findDeclaration` returns the declaration path directly.
+- Solving: No solve or simulation.
+- Decomposition: Address path/passes are matched against declaration nodes in one traversal.
+- Bounds: Missing declarations have no resolved path; no tolerance is involved.
+- Simplification: Reuses `findDeclaration` rather than duplicating address traversal.
+- Approximation: Exact structural address match.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless lookup delegating directly to `findDeclaration` (shared with `locateFindings` and `declaredCycle`) with no global cache or `WeakMap`, requiring zero preparation and zero playback solves.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsFindingPlacing.ts#AutoMovieKinematicsFindingPlacing.read
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Collects all errors (when `!answer.success`) and warnings from any `IAutoMovieStagingResult` in order (`src/internal/finding-placing/findingsOf.ts`). General across every kinematics service result, with zero solves.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Returns shared frozen `NONE` immediately on clean warningless success (`answer.success && !answer.warnings?.length`) and reads only `answer.errors` (when failed) and `answer.warnings`.
-- Direct calculation: reviewed and applied. Single spread concatenation in O(errors + warnings).
-- Solving: reviewed and not applicable. Pure projection helper.
-- Decomposition: reviewed and applied. Single shared helper used across kinematics services.
-- Bounds: reviewed and not applicable. Bounded by finding count.
-- Simplification: reviewed and applied. `src/internal/finding-placing/findingsOf.ts` returns shared frozen `NONE` on clean warningless success without allocating transient arrays.
-- Approximation: reviewed and not applicable. Exact collection helper.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless helper with shared frozen `NONE` fast path and no global cache or `WeakMap`, shared by internal and public callers, requiring zero preparation and zero playback solves.
+`locateStatement` is stateless; callers that map many findings reuse their own path cache (`locateFindings`) rather than preparing declarations repeatedly.
 
 - satisfied: true
 
@@ -106,24 +106,24 @@ Stateless helper with shared frozen `NONE` fast path and no global cache or `Wea
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Constructs a normalized compiler-domain staging finding (`domain: "compiler"`, default `severity: "error"`, default `producer: "AutoMovieKinematicsFindingPlacing.write"`) from caller-supplied fields (`src/internal/finding-placing/stagingFinding.ts`, updated to remove prior hardcoded compiler producer coupling). General across all finding kinds and staging paths, with zero solves.
+`write` delegates to `stagingFinding` (`src/internal/finding-placing/stagingFinding.ts`), filling default compiler-domain fields around a caller-provided finding. It is a generic finding constructor with no action or rig specialization and no mass, gravity, equilibrium or simulation calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Performs zero extra work beyond constructing one finding record.
-- Direct calculation: reviewed and applied. Single O(1) object literal with spread.
-- Solving: reviewed and not applicable. Pure record constructor.
-- Decomposition: reviewed and applied. Centralizes default finding metadata in one Kinematics-owned factory (`producer: "AutoMovieKinematicsFindingPlacing.write"`).
-- Bounds: reviewed and not applicable. Constant time.
-- Simplification: reviewed and applied. Direct O(1) object literal construction.
-- Approximation: reviewed and not applicable. Exact record construction.
+- Demand: One object spread and array literals only; no body/span work.
+- Direct calculation: Returns the object directly with compiler defaults and supplied fields.
+- Solving: No solve or simulation.
+- Decomposition: No decomposition needed.
+- Bounds: No numeric bound or tolerance is evaluated or changed.
+- Simplification: The caller's supplied fields override defaults in a single literal.
+- Approximation: No numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless factory with no global cache or `WeakMap` shared across Kinematics finding producers, requiring zero preparation and zero playback solves.
+`write` is stateless and returns a plain relative finding object; it retains no cache or shared mutable defaults.
 
 - satisfied: true

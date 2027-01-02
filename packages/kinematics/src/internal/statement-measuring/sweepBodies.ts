@@ -2,14 +2,12 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPose,
   IAutoMovieRigMass,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { landingLinks } from "../frame-reading/landingLinks";
-import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
@@ -31,13 +29,13 @@ import { visitSolidLinks } from "./visitSolidLinks";
  * @param asks Optional statement asks to traverse directly without allocating intermediate frame arrays.
  */
 export function sweepBodies(
-  { bodies, relations }: Pick<IFrameScene, "bodies" | "relations">,
+  { bodies }: Pick<IFrameScene, "bodies" | "relations">,
   pose: IAutoMovieResolvedPose,
   frames: readonly IAutoMovieResolvedFrame[],
   solids: AutoMovieKinematicsStatementMeasuring.ISolids | null,
   velocities: boolean,
   derivativeBodies: ReadonlySet<number> | null,
-  knownMasses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>,
+  _knownMasses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>,
   plan?: readonly (IMeasuringGround.ISweepBody | undefined)[],
   asks?: ReadonlyMap<number, readonly StatementAsk[]>,
 ): ISweptBodies {
@@ -70,9 +68,6 @@ export function sweepBodies(
         frame.rule.type === "base"
       )
         return;
-      if (frame.rule.type === "mass")
-        for (const body of massGroup(relations, frame.bodies))
-          wantsMassFlag![body] = 1;
       for (const [body, link] of landingLinks(frame, bodies)) add(body, link);
       for (let i: number = 0; i < frame.of.length; ++i) visit(frame.of[i]!);
     };
@@ -142,25 +137,16 @@ export function sweepBodies(
     }
     const wantsDerivatives: boolean = derivativeBodies?.has(one.body) === true;
     const rig = bodies[one.body]!.rig;
-    const precomputed: readonly IAutoMovieRigMass[] | undefined =
-      wantsMass ? knownMasses?.get(one.body) : undefined;
-    const sweep = (
-      mass: boolean,
-    ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> => sweepTree(
-      {
-        rig,
-        pose: one,
-        ...(mass && precomputed !== undefined ? { masses: precomputed } : {}),
-        want: {
-          links: asked,
-          ...(wantsDerivatives ? { derivatives: asked } : {}),
-          mass,
-          velocities: velocities && !wantsDerivatives && one.velocity !== null && one.rates !== null,
-        },
+    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = sweepTree({
+      rig,
+      pose: one,
+      want: {
+        links: asked,
+        ...(wantsDerivatives ? { derivatives: asked } : {}),
+        mass: false,
+        velocities: velocities && !wantsDerivatives && one.velocity !== null && one.rates !== null,
       },
-    );
-    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = (wantsMass ? sweep(true).value : null) ??
-      sweep(false).value;
+    }).value;
     if (swept === null) continue;
     links[one.body] = swept;
     if (wantsDerivatives && swept.derivatives !== null) {

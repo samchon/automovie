@@ -44,6 +44,11 @@ export function declarePhonePart(
   const side: Measure = scaled<string>(0.5, width);
   const corner: Measure = scaled<string>(build.corner, width);
   const stroke: Measure = scaled<string>(sideButton.travel, thickness);
+  const keyStemDepth: Measure = scaled<string>(sideButton.depth, thickness);
+  const keyLength: Measure = scaled<string>(sideButton.length, height);
+  const keyBreadth: Measure = scaled<string>(sideButton.breadth, thickness);
+  const keyAtY: Measure = scaled<string>(sideButton.at, height);
+  const keyRoom: Measure = scaled<string>(sideButton.room, stroke);
   const slab = (
     z: Measure,
     depth: Measure,
@@ -85,7 +90,29 @@ export function declarePhonePart(
       ),
       receiver: boxPiece(
         [scaled<string>(earpiece.width, width), scaled<string>(earpiece.height, height), RELIEF],
-        { matter: "plastic", drawn: true, at: [0, receiver[1], sum<string>(face, scaled<never>(1.5, RELIEF))] },
+        {
+          matter: "plastic",
+          drawn: true,
+          at: [0, receiver[1], sum<string>(face, scaled<never>(1.5, RELIEF))],
+          slab: {
+            along: "z",
+            corner: scaled<string>(earpiece.corner, scaled<string>(earpiece.height, height)),
+            round: scaled<string>(RIM, RELIEF),
+          },
+        },
+      ),
+      microphoneSlot: boxPiece(
+        [scaled<string>(microphone.width, width), RELIEF, scaled<string>(microphone.depth, thickness)],
+        {
+          matter: "plastic",
+          drawn: true,
+          at: [0, scaled<never>(0.5, RELIEF), 0],
+          slab: {
+            along: "y",
+            corner: scaled<string>(microphone.corner, scaled<string>(microphone.depth, thickness)),
+            round: scaled<string>(RIM, RELIEF),
+          },
+        },
       ),
       lensGlass: rodPiece(scaled<string>(scaled<never>(scaled<never>(0.5, lens.diameter), lens.glass), width), RELIEF, {
         matter: "glass",
@@ -93,18 +120,39 @@ export function declarePhonePart(
         at: [lensAt[0], lensAt[1], sum<string>(lensAt[2], scaled<never>(-0.5, RELIEF))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
-      sideKey: boxPiece(
+      sideKeyBezel: boxPiece(
         [
-          stroke,
-          scaled<string>(sideButton.length, height),
-          scaled<string>(sideButton.breadth, thickness),
+          RELIEF,
+          scaled<string>(sideButton.opening, keyLength),
+          scaled<string>(sideButton.plate, keyBreadth),
         ],
+        {
+          matter: "aluminium",
+          drawn: true,
+          at: [difference<string>(side, scaled<never>(0.5, RELIEF)), keyAtY, 0],
+        },
+      ),
+      sideKeyStem: boxPiece(
+        [keyStemDepth, keyLength, keyBreadth],
+        {
+          matter: "aluminium",
+          drawn: true,
+          on: "sideButton",
+          at: [
+            difference<string>(side, scaled<string>(0.5, keyStemDepth)),
+            keyAtY,
+            0,
+          ],
+        },
+      ),
+      sideKey: boxPiece(
+        [stroke, keyLength, keyBreadth],
         {
           matter: "aluminium",
           on: "sideButton",
           at: [
             sum<string>(side, scaled<string>(0.5, stroke)),
-            scaled<string>(sideButton.at, height),
+            keyAtY,
             0,
           ],
         },
@@ -114,7 +162,7 @@ export function declarePhonePart(
       sideButton: {
         type: "slide",
         range: [0, stroke],
-        at: [sum<string>(side, stroke), scaled<string>(sideButton.at, height), 0],
+        at: [sum<string>(side, stroke), keyAtY, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_X_ROLL,
       },
     },
@@ -171,13 +219,14 @@ export function declarePhonePart(
         },
       },
       sideButtonPush: {
-        at: [sum<string>(side, stroke), scaled<string>(sideButton.at, height), 0],
+        at: [sum<string>(side, stroke), keyAtY, 0],
         turn: BAR_LAYS["y+x"].site,
         surface: {
           type: "rectangle",
-          width: scaled<string>(sideButton.length, height),
-          depth: scaled<string>(sideButton.breadth, thickness),
+          width: keyLength,
+          depth: keyBreadth,
         },
+        height: keyRoom,
         matter: "aluminium",
         on: "sideButton",
       },

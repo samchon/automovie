@@ -12,6 +12,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeSketch } from "../../../primitives/shapes/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBlanket } from "../../../templates/props/AutoMovieArchetypeBlanket";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -45,7 +46,7 @@ export function declareBlanketPart(
   const thickness: Measure = params.thickness ?? own.thickness;
   const arealMass: Measure = params.arealMass ?? own.arealMass;
   const fold = params.fold;
-  const { edge, flat, foldBand } = { ...stock, ...params.build };
+  const { edge, flat, foldBand, shoulder } = { ...stock, ...params.build };
   const halfWidth = AutoMovieArchetypeMeasure.product([0.5, width]);
   const halfLength = AutoMovieArchetypeMeasure.product([0.5, length]);
   const halfThickness = AutoMovieArchetypeMeasure.product([0.5, thickness]);
@@ -54,6 +55,29 @@ export function declareBlanketPart(
   const plainLength = AutoMovieArchetypeMeasure.difference(length, twinned);
   const held = AutoMovieArchetypeMeasure.product([edge, thickness]);
   const heldRadius = AutoMovieArchetypeMeasure.product([0.5, held]);
+  const shoulderInset = AutoMovieArchetypeMeasure.product([shoulder.inset, flat, thickness]);
+  const shoulderY = AutoMovieArchetypeMeasure.product([
+    AutoMovieArchetypeMeasure.difference(shoulder.height, 0.5),
+    thickness,
+  ]);
+  const shoulderHalfWidth = AutoMovieArchetypeMeasure.difference(halfWidth, shoulderInset);
+  const shoulderHalfLength = AutoMovieArchetypeMeasure.difference(halfLength, shoulderInset);
+  const topHalfWidth = AutoMovieArchetypeMeasure.product([0.5, plainWidth]);
+  const topHalfLength = AutoMovieArchetypeMeasure.product([0.5, plainLength]);
+  const rectOutline = (
+    hx: Measure,
+    hz: Measure,
+  ): AutoMovieArchetypeSketch.ISection["outline"] => [
+    { point: [AutoMovieArchetypeMeasure.product([-1, hx]), AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+    { point: [hx, AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+    { point: [hx, hz], corner: true },
+    { point: [AutoMovieArchetypeMeasure.product([-1, hx]), hz], corner: true },
+  ];
+  const bodyDrawing = AutoMovieArchetypeSketch.loft<string>([
+    AutoMovieArchetypeSketch.section<string>(AutoMovieArchetypeMeasure.product([-1, halfThickness]), rectOutline(halfWidth, halfLength)),
+    AutoMovieArchetypeSketch.section<string>(shoulderY, rectOutline(shoulderHalfWidth, shoulderHalfLength)),
+    AutoMovieArchetypeSketch.section<string>(halfThickness, rectOutline(topHalfWidth, topHalfLength)),
+  ]);
   const pinch = (x: 1 | 0 | -1, z: 1 | -1): Surface =>
     site(
       [
@@ -76,6 +100,7 @@ export function declareBlanketPart(
       width,
       height: thickness,
       depth: length,
+      drawing: bodyDrawing,
     }),
     ...(params.sheet === undefined
       ? {}

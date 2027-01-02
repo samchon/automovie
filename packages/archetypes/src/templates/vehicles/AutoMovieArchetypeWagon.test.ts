@@ -24,7 +24,7 @@ test("Wagon composes a four-wheeled bed, steerable front axle, drawbar and rolli
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["frontAxle", "drawbarPitch", "frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });

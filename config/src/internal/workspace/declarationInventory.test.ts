@@ -10,6 +10,7 @@ import { placeConsumers, placeLedger, placeSources } from "./placeLedger.ts";
 import { commonArchetypeCalls } from "./testSupport/commonArchetypeCalls.ts";
 import { initialCommonCalls } from "./testSupport/initialCommonCalls.ts";
 import { mountAndShirtCalls } from "./testSupport/mountAndShirtCalls.ts";
+import { standaloneArchetypeCalls } from "./testSupport/standaloneArchetypeCalls.ts";
 
 interface IIdentity {
   module: string;
@@ -402,20 +403,33 @@ test("the 43 omitted modules and 16 changed calls reconcile separately with publ
   assert.equal(new Set(mountAndShirtCalls.map((call) => call.owner)).size, 9);
   assert.equal(additions.size, 20);
   assert.equal(commonArchetypeCalls.length, 28);
-  assert.equal(publicFiles.filter((file) => !later.has(file)).length, 574);
-  assert.equal(publicFiles.length, 578);
-  assert.deepEqual(publicFiles.filter((file) => additions.has(file)).sort(), [...additions].sort());
+  const standalone = new Set<string>(standaloneArchetypeCalls.map((call) => call.module));
+  assert.equal(standalone.size, 2);
+  assert.equal(new Set(standaloneArchetypeCalls.map((call) => call.owner)).size, 2);
+  const allAdditions = new Set<string>([...additions, ...standalone]);
+  assert.equal(allAdditions.size, 22);
+  assert.equal(publicFiles.filter((file) => !later.has(file) && !standalone.has(file)).length, 574);
+  assert.equal(publicFiles.filter((file) => !standalone.has(file)).length, 578);
+  assert.equal(publicFiles.length, 580);
+  assert.deepEqual(publicFiles.filter((file) => allAdditions.has(file)).sort(), [...allAdditions].sort());
   for (const { module, exportName, owner, original } of commonArchetypeCalls) {
     assert.ok(!recorded.has(module), module);
     assert.deepEqual(names.get(module + "#" + exportName), ["archetypes"], module);
     assert.deepEqual(names.get(owner), ["archetypes"], owner);
     assert.deepEqual(names.get(original), ["archetypes"], original);
   }
-  const addedNames = [...names.keys()].filter((id) => additions.has(id.split("#")[0]!));
-  const expectedNames = new Set(commonArchetypeCalls.flatMap(({ module, exportName, owner }) =>
-    [module + "#" + exportName, owner]));
+  for (const { module, exportName, owner } of standaloneArchetypeCalls) {
+    assert.ok(!recorded.has(module), module);
+    assert.deepEqual(names.get(module + "#" + exportName), ["archetypes"], module);
+    assert.deepEqual(names.get(owner), ["archetypes"], owner);
+  }
+  const addedNames = [...names.keys()].filter((id) => allAdditions.has(id.split("#")[0]!));
+  const expectedNames = new Set([
+    ...commonArchetypeCalls.flatMap(({ module, exportName, owner }) => [module + "#" + exportName, owner]),
+    ...standaloneArchetypeCalls.flatMap(({ module, exportName, owner }) => [module + "#" + exportName, owner]),
+  ]);
   assert.deepEqual(addedNames.sort(), [...expectedNames].sort());
-  const modules = publicFiles.filter((file) => !additions.has(file));
+  const modules = publicFiles.filter((file) => !allAdditions.has(file));
   assert.equal(modules.length, 558);
   const absent = modules.filter((file) => !recorded.has(file));
   assert.equal(absent.length, 43);

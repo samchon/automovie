@@ -11,16 +11,26 @@ import type { ILoftSolid } from "./ILoftSolid";
 export function placeBeyondLoft(
   { bounds }: Pick<ILoftSolid, "bounds">,
 ): NonNullable<ILoftComposition.IPart["middle"]> {
-  const [low, high] = [bounds.subarray(0, 3), bounds.subarray(3, 6)];
-  const [x, y, z] = [high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!];
-  let far: number = 0;
-  for (let a: number = 0; a < 3; ++a) far = Math.max(far, Math.abs(low[a]!), Math.abs(high[a]!));
+  const lx: number = bounds[0]!;
+  const ly: number = bounds[1]!;
+  const lz: number = bounds[2]!;
+  const hx: number = bounds[3]!;
+  const hy: number = bounds[4]!;
+  const hz: number = bounds[5]!;
+  const x: number = hx - lx;
+  const y: number = hy - ly;
+  const z: number = hz - lz;
+  const far: number = Math.max(
+    Math.abs(lx), Math.abs(hx),
+    Math.abs(ly), Math.abs(hy),
+    Math.abs(lz), Math.abs(hz),
+  );
   // A flat or tiny body still leaves room for a step that its coordinates can hold.
   const span: number = Math.max(x, y, z, 16 * Number.EPSILON * far, Number.MIN_VALUE * 64);
   return {
-    x: high[0]! + span + 0.13 * (x + span),
-    y: low[1]! + 0.37 * (y + span),
-    z: low[2]! + 0.29 * (z + span),
+    x: hx + span + 0.13 * (x + span),
+    y: ly + 0.37 * (y + span),
+    z: lz + 0.29 * (z + span),
     turns: 0,
   };
 }

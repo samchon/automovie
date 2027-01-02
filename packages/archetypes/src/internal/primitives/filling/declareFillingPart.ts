@@ -11,9 +11,9 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 export function declareFillingPart(input: AutoMovieArchetypeFilling.IInput): IAutoMoviePartAssembly {
   const room: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
+      ...input.look,
       shape: input.room,
       weight: { type: "drawing" },
-      ...input.look,
     },
     ports: {
       base: {

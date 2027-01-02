@@ -2,24 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Orders kept-value statements (kept sites, directions, frames, and nested holds) by causal dependency and detects dependency conflicts and cycles (`src/internal/solve-order/orderValues.ts`), delegating strongly connected component condensation and cycle detection to `@automovie/geometry` (`AutoMovieGeometryDependency.prepare`). Contains no motion-, action-, character-, or rig-specific branches.
+`order` delegates to `orderValues` (`src/internal/solve-order/orderValues.ts`), which lists moments from which values are kept (`listKeptUses`), detects containment/rings with `AutoMovieGeometryDependency` and cuts rings at the last statement (`orderRings`). It is a generic moment-dependency ordering for kept frames/values, independent of rigs/actions, and performs no mass, gravity, equilibrium or simulation calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns zero steps immediately when a staging keeps no values.
-- Direct calculation: reviewed and applied. Resolves value ordering and conflict diagnosis directly from declared statement intervals and read/write dependencies with zero pose solving or simulation.
-- Solving: reviewed and not applicable. Zero iterative numerical solves or simulations run inside `order`.
-- Decomposition: reviewed and applied. Delegates graph condensation and topological sorting to `@automovie/geometry` `AutoMovieGeometryDependency.prepare`, separating independent holds and nested branches cleanly.
-- Bounds: reviewed and applied. Every cycle-breaking iteration strictly removes at least one latest conflicting edge/step, bounding iterations by the number of cycles/edges.
-- Simplification: reviewed and applied. `src/internal/solve-order/orderValues.ts` precomputes the `nested` containment map once before the `for (;;)` loop, builds statement-indexed `owners` maps instead of O(steps^2) `steps.map -> steps.flatMap`, uses `membersOfRing = new Set(witness)` instead of linear `ring.includes(need)`, pushes into `groups` in place, and skips re-grouping when `without.size === 0`.
-- Approximation: reviewed and not applicable. Exact dependency graph ordering and conflict reporting.
+- Demand: Only kept uses and their dependent statements are processed; if no kept values exist, the steps list is empty, and no excluded physics work runs.
+- Direct calculation: Dependency edges are built directly from statement read sets and moment seconds; topological order/rings come from `AutoMovieGeometryDependency.prepare`.
+- Solving: No coordinate is solved; ring opening picks the last statement number deterministically and records a `conflict` finding.
+- Decomposition: Kept uses are grouped by moment and statement; nested frames form dependency edges only where the inner value is contained by an outer kept value.
+- Bounds: Ring detection either yields a DAG plan or a witness; each ring cuts one statement and terminates, and no tolerance is altered.
+- Simplification: Reads-by-statement and nested use sets are indexed once; `orderRings` reuses the same needs array for ordering.
+- Approximation: Ordering is exact graph topology; no numeric interpolation or approximation occurs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `@automovie/geometry` `AutoMovieGeometryDependency.prepare` and precomputed `nested` containment per call with no global caches or `WeakMap`, requiring zero playback solves and preserving exact edit, restore, and fresh-call parity.
+`order` is stateless and builds all indexes from `props`; it keeps no cache. The returned ordered steps are a single reusable schedule for the caller's value pass, and rerunning on the same inputs yields the same order.
 
 - satisfied: true

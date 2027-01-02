@@ -11,8 +11,8 @@ Verify through public SDK requests without depending on motion or model librarie
 
 ## Motion plans
 
-- Trace a basic keyed motion from a cold public request through input construction and engine internals. Require zero mass solves, collision searches and dynamics simulations when the keys suffice and no check requires them. Count discarded inputs and empty passes even when the solver never runs.
-- Add a constraint that needs a physical response and verify that the affected interval receives it. Request an audit separately and compare curves, cut sides, events and ordered findings with a fresh session for the same request.
+- Trace cold requests for keyed, targeted, attached and unsupported motion through input construction and engines. Require zero mass, gravity and volume calculations, automatic collision searches and simulation starts. Count empty passes and discarded inputs.
+- Move an anchor during a hold and switch carriers at a cut. Compare curves, target poses, rates, cut sides, events and ordered findings with a fresh session. Require a finding for unsupported targets. Keep separate measurements independent of playback.
 - Check repeated preparation, local edits and undo. Seek forward, backward and out of order with zero new solves or audits during playback.
 - Report preparation cost separately from playback cost. Distinguish fewer operations from measured elapsed time savings.
 
