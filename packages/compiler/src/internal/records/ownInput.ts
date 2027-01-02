@@ -33,6 +33,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
   let bytes: number = 0;
   /** How many parts were met whose bytes do not count for the part that names them. */
   let elsewhere: number = 0;
+  /** How many parts were walked that are not small, matching `measureValue`'s flat invariant. */
+  let large: number = 0;
   let sawAccessor: boolean = false;
 
   function visit(item: unknown, declared = false): unknown {
@@ -80,27 +82,37 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     }
     const before: number = bytes;
     const outside: number = elsewhere;
+    const inner: number = large;
     const copy: unknown = plain || (!trial && store.immutable.has(item))
       ? ownDeclaration(item)
       : own(item);
+    const size: number = bytes - before;
+    const flat: boolean = large === inner && elsewhere === outside;
     // A query may answer with its input or with a part of it. That holds data alone already.
-    if (item === value || bytes - before > SMALL_PART || elsewhere !== outside)
-      if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
+    if (item === value || size > SMALL_PART || elsewhere !== outside) {
+      if (plain && flat && size > SMALL_PART && !trial) {
+        store.verifiedPlain.set(copy as object, size);
+        store.immutable.add(copy as object);
+      } else if (!store.verifiedPlain.has(copy as object)) {
+        store.verifiedPlain.set(copy as object, 0);
+      }
+      if (size > SMALL_PART || elsewhere !== outside) ++large;
+    }
     if (!plain && (ArrayBuffer.isView(item) || item instanceof ArrayBuffer)) {
       ++elsewhere;
       walked.set(item, copy);
     } else if (
       copy !== EMPTY_ARRAY &&
-      (bytes - before > SMALL_PART || copy !== item)
+      (size > SMALL_PART || copy !== item)
     )
       walked.set(item, copy);
     if (
-      bytes - before > LONG_LIST &&
+      size > LONG_LIST &&
       Array.isArray(copy) &&
       elsewhere === outside
     ) {
       ++elsewhere;
-      owners.set(copy, bytes - before);
+      owners.set(copy, size);
       bytes = before;
     }
     return copy;

@@ -233,33 +233,25 @@ export function playSteps(
   }
   // Group only complete independent stretches. A resumed or partial play
   // needs the original plan to select which stretches to visit.
-  const keyed: boolean = !isResumed && timed.demand === undefined && timed.begin === 0 &&
+  const keyedStructure: boolean =
+    timed.demand === undefined && timed.begin === 0 &&
     timed.cut === null && timed.staging.staging.clearance === null &&
     timed.staging.statements.every(({ statement }) =>
       statement.type === "instant" || (statement.type === "base" && statement.pace.type === "keyed")) &&
     timed.steps.every(({ after, runs, stretches }) => after.length === 0 && runs.length === 0 &&
       stretches.every(({ from, to }) => from === 0 && to === 1));
-  const fixed: boolean = keyed && timed.staging.bodies.every((body) => body.fixed);
-  const joinFixed: boolean = fixed && timed.steps.length > 1;
-  const canPlayBase: boolean =
-    keyed &&
-    laid.success &&
-    timed.requests.length === 0 &&
-    timed.open.length === 0 &&
-    !timed.touches?.length &&
-    !timed.struck?.size &&
-    timed.ways.length === 0 &&
-    timed.rates.length === 0 &&
-    timed.tracks.length === 0 &&
-    timed.curved.length === 0 &&
-    state.wanted.length === 0 &&
-    strikesAt(timed).size === 0 &&
-    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true;
-  const bases = canPlayBase ? baseSteps(timed, fixed) : null;
-  const baseOnly: boolean = bases?.complete === true;
-  const purePhasePose: boolean =
-    canPlayBase &&
-    timed.staging.staging.clearance === null &&
+  const keyed: boolean = !isResumed && keyedStructure;
+  const phasePoseStructure: boolean =
+    keyedStructure &&
+    (leg === null || (
+      leg.moment === 0 &&
+      movement.corrections.length === 0 &&
+      movement.raised.length === 0 &&
+      movement.added.statements.length === 0 &&
+      movement.moved.length === 0 &&
+      movement.runs.length === 0 &&
+      movement.masses.length === 0
+    )) &&
     timed.staging.statements.some(({ statement }) => statement.type === "base" && statement.phasePose !== undefined) &&
     timed.staging.statements.every(({ statement, sets }) =>
       sets.length === 0 && (
@@ -281,6 +273,26 @@ export function playSteps(
       !body.settles &&
       body.start?.in.type === "fixed",
     );
+  const fixed: boolean = keyed && timed.staging.bodies.every((body) => body.fixed);
+  const joinFixed: boolean = fixed && timed.steps.length > 1;
+  const canPlayKeyed: boolean =
+    (keyed || phasePoseStructure) &&
+    laid.success &&
+    timed.requests.length === 0 &&
+    timed.open.length === 0 &&
+    !timed.touches?.length &&
+    !timed.struck?.size &&
+    timed.ways.length === 0 &&
+    timed.rates.length === 0 &&
+    timed.tracks.length === 0 &&
+    timed.curved.length === 0 &&
+    state.wanted.length === 0 &&
+    strikesAt(timed).size === 0 &&
+    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true;
+  const canPlayBase: boolean = keyed && canPlayKeyed;
+  const bases = canPlayBase ? baseSteps(timed, fixed) : null;
+  const baseOnly: boolean = bases?.complete === true;
+  const purePhasePose: boolean = canPlayKeyed && phasePoseStructure;
   // Independent movers can share the laid curves but each keeps its own
   // correction rounds and duration key. Only inert neighbours join a mover.
   const actorStep: number = baseOnly && !bases?.distances && bases?.owners.size === 1 && timed.steps.length > 1

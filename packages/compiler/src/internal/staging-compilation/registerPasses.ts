@@ -503,6 +503,13 @@ export function registerPasses(
     settled: true,
     frozen: true,
     identity: ({ unit }) => unit,
+    // `reads` is a pure deterministic function of `props.staging` forwarded solely
+    // to skip recomputing `findReads`; omit it from the content key and input clone.
+    key: ({ unit, props }) => {
+      if (props.reads === undefined) return { unit, props };
+      const { reads: _reads, ...rest } = props;
+      return { unit, props: rest };
+    },
     compute: (context, { props }, before) => {
       let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
       const prior = before?.facts;

@@ -98,6 +98,7 @@ export function registerStaging(
     staging: IAutoMovieStaging,
   ) => readonly IAutoMovieStagingRidingSupport[] | undefined,
   markTrusted?: (item: object) => void,
+  markImmutable?: (item: object) => void,
 ): IQuestions & {
   /** Callbacks behind records whose keys already include a normalized demand. */
   readonly normalized: IQuestions;
@@ -411,7 +412,7 @@ export function registerStaging(
       if ("id" in request) {
         const found = findStaging(context, request, "staging.motion");
         if (!found.success) return found;
-        staging = readStaging(found.value, false);
+        staging = readStaging(found.value, false, markImmutable);
       } else staging = request.staging;
       // The demand trace reads contact occurrences. Request no measurements
       // during playback. buildReport supplies the actual times and limits.
