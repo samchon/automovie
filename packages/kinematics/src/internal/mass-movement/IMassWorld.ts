@@ -5,6 +5,9 @@ import type { ILevelFrame } from "./ILevelFrame";
 
 /** The frame and precision for a group's movement. */
 export interface IMassWorld {
+  /** Private level frame whose conversions have no external reader. */
+  readonly ownedFrame?: ILevelFrame;
+
   /** The pressure law needs closer samples than the mass record can distinguish. */
   readonly unresolvedPressure?: (second: number) => void;
 

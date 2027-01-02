@@ -5,6 +5,35 @@ import { watchHost } from "../test/watchHost";
 import type { ILevelRegion } from "./ILevelRegion";
 import { clampMassPlace } from "./clampMassPlace";
 
+test.each([1, 2])("wished clamps leave %i preferred footprints unread until a kept clamp", (count) => {
+  const square = (radius: number): ILevelRegion => ({
+    sides: [
+      { x: 1, z: 0, most: radius }, { x: 0, z: 1, most: radius },
+      { x: -1, z: 0, most: radius }, { x: 0, z: -1, most: radius },
+    ],
+    corners: [-radius, radius].flatMap((x) => [-radius, radius].map((z) => ({ x, z }))),
+  });
+  const whole = square(1);
+  const preferred = square(0.5);
+  const at = { x: 0.75, z: 0 };
+  const reads: number[] = [];
+  const regions = Array.from({ length: count }, (_, index) => ({
+    whole,
+    get habit() {
+      reads.push(index);
+      return index === count - 1 ? preferred : null;
+    },
+  }));
+  const near = 1 / 1024;
+  assert.deepEqual(clampMassPlace(at, regions, "wished", near), at);
+  assert.equal(reads.length, 0);
+  assert.deepEqual(clampMassPlace(at, regions, "kept", near), { x: 0.5, z: 0 });
+  assert.deepEqual([...new Set(reads)], regions.map((_, index) => index));
+  reads.length = 0;
+  assert.deepEqual(clampMassPlace({ x: 2, z: 0 }, regions, "wished", near), { x: 1, z: 0 });
+  assert.equal(reads.length, 0);
+});
+
 test.each([2, 4])("a place inside %i common supports needs just the first crossing", (count) => {
   const whole: ILevelRegion = {
     sides: [

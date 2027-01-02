@@ -29,7 +29,7 @@ export function clampMassPlace(
   const habit: boolean = rule !== "wished" &&
     regions.some(({ habit }) => habit);
   const sides: readonly ILevelSide[] = regions.flatMap(
-    ({ whole, habit: own }) => (habit && own ? own : whole).sides,
+    (region) => (habit ? region.habit ?? region.whole : region.whole).sides,
   );
   // A common corner rules out the separate-clamp fallback. An accepted place
   // then needs no other corner unless the rule shrinks the whole footprint.
@@ -48,12 +48,12 @@ export function clampMassPlace(
 
 function clampOne(
   place: ILevelPoint,
-  { whole, habit: own }: IKept,
+  region: IKept,
   rule: "wished" | "kept" | "inner",
   near: number,
 ): ILevelPoint {
-  const habit: boolean = rule !== "wished" && own !== null;
-  return clampRegion(place, habit ? own! : whole, rule, habit, near);
+  const own: ILevelRegion | null = rule === "wished" ? null : region.habit;
+  return clampRegion(place, own ?? region.whole, rule, own !== null, near);
 }
 
 function clampRegion(

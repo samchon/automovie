@@ -11,6 +11,7 @@ import type {
 
 import { BORNE } from "./BORNE";
 import type { IBearingQuestion } from "./IBearingQuestion";
+import type { ILevelRegion } from "./ILevelRegion";
 import type { ILevelSide } from "./ILevelSide";
 import type { ILoadAsk } from "./ILoadAsk";
 import type { IMassBurden } from "./IMassBurden";
@@ -1685,7 +1686,13 @@ export function leanMass(
   ): Region | null {
     const stretch: IMassStretch = stretches[index]!;
     const pushes: readonly IMassBurden[] = burdens(second, side, at);
-    const pressure = readPressure(stretch, second, side, at, pushes, frame);
+    // Static contacts can retain caller-owned points. Only fresh patch intersections
+    // can supply the origin that projection reads after a successful search.
+    let first: IAutoMovieVector3 | undefined;
+    const pressure: ReturnType<typeof readPressure> = readPressure(
+      stretch, second, side, at, pushes, frame,
+      world.ownedFrame === frame && !world.work ? (face) => { first ??= face.habit?.[0]; } : undefined,
+    );
     const outline = (habit: boolean, turning: IAutoMovieVector3) =>
       outlineMassRegion(
         stretch,
@@ -1709,9 +1716,22 @@ export function leanMass(
       turning = NONE;
       whole = outline(false, turning);
     }
-    return whole && {
+    if (!whole) return null;
+    if (!stretch.source.contacts.some(({ at: { habit } }) => habit))
+      return { whole, habit: null };
+    if (!first) return { whole, habit: outline(true, turning) };
+    type Preferred = ILevelRegion | null;
+    let preferred: Preferred | (() => Preferred) = outlineMassRegion<() => Preferred>(
+      stretch, second, side, at, NONE, turning, pushes, true, world, round, pressure,
+      (read, origin) => origin === first ? read : undefined,
+    );
+    if (typeof preferred !== "function") return { whole, habit: preferred };
+    return {
       whole,
-      habit: stretch.source.contacts.some(({ at: { habit } }) => habit) ? outline(true, turning) : null,
+      get habit(): Preferred {
+        if (typeof preferred === "function") preferred = preferred();
+        return preferred;
+      },
     };
   }
 

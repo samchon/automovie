@@ -20,12 +20,17 @@ import { prepareContactTransport } from "./prepareContactTransport";
 import { readContactAt } from "./readContactAt";
 import { readLinkFrame } from "./readLinkFrame";
 
-/** Give the contact at one second, or null when the sliding patches no longer intersect. */
+/**
+ * Give the contact at one second, or null when the sliding patches no longer intersect.
+ *
+ * @param placed Identify newly constructed preferred points before any later contact is read.
+ */
 export function placeContactAt(
   contact: IMovingContact,
   second: number,
   side: AutoMovieCompilerSide,
   missed?: (face: AutoMovieKinematicsMassSupport.IContact) => void,
+  placed?: (face: AutoMovieKinematicsMassSupport.IContact) => void,
 ): AutoMovieKinematicsMassSupport.IContact | null {
   const at: AutoMovieKinematicsMassSupport.IContact = readContactAt(
     contact,
@@ -59,7 +64,12 @@ export function placeContactAt(
           } }
         : own ? { ...other, at: AutoMovieGeometryRigidTransform.prepareCompose(own)(other.at) } : other;
     const area = outlineContactArea(bearer, face, tolerance, undefined, contact.patches.surfaces);
-    if (typeof area !== "string") return { ...at, ...area };
+    if (typeof area !== "string") {
+      const face: AutoMovieKinematicsMassSupport.IContact = { ...at, ...area };
+      // Only giveArea constructs preferred points, all in fresh world coordinates.
+      if (area.habit) placed?.(face);
+      return face;
+    }
     // A separated patch exerts no force. Retain its bearing face solely
     // to measure how far an externally moved centre has left the edge.
     if (missed && bearer.site?.surface.type === "patch") {
