@@ -40,8 +40,8 @@ const compositionCalls = ([
   ["gym-apparatus/gym-parts/barSleeves", "gym", "Sleeve", "part"],
   ["gym-apparatus/gym-parts/declareBarbellPart", "gym", "Sleeve", "part"],
   ["gym-apparatus/gym-parts/declareBarbellPart", "gym", "Sleeve", "bar"],
-  ["declareHandCart", "vehicles", "ShoppingTrolley", "part"],
-  ["declareHandCart", "vehicles", "Wheelbarrow", "part"],
+  ["hand-cart/declareHandCart", "vehicles", "ShoppingTrolley", "part"],
+  ["hand-cart/declareHandCart", "vehicles", "Wheelbarrow", "part"],
 ] as const).map(([file, domain, name, method]) => {
   const provider = "AutoMovieArchetype" + name;
   return {

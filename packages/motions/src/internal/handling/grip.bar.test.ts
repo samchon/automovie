@@ -193,13 +193,15 @@ describe("A bar in a hand", (): void => {
     });
 
     // The average woman, of whom the measured offsets are stated.
-    test.runIf(person === "f-average")("declares the axis 5 to 10 mm behind the middle knuckle", (): void => {
-      assert.ok(read !== undefined);
-      for (const side of ["left", "right"] as const) {
-        const behind = read.knuckle(side) - read.declaredAhead(side);
-        assert.ok(behind >= 0.005 && behind <= 0.01, `${side} ${behind}`);
-      }
-    });
+    if (person === "f-average") {
+      test("declares the axis 5 to 10 mm behind the middle knuckle", (): void => {
+        assert.ok(read !== undefined);
+        for (const side of ["left", "right"] as const) {
+          const behind = read.knuckle(side) - read.declaredAhead(side);
+          assert.ok(behind >= 0.005 && behind <= 0.01, `${side} ${behind}`);
+        }
+      });
+    }
 
     // Which axis holds a bar best is left to what is measured. The record is checked against geometry alone:
     // a bar moved along the palm changes its distance to any segment by no more than it moves.

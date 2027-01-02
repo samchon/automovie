@@ -12,6 +12,8 @@ const TAG_OBJECT: number = 7;
 
 const F64_SCRATCH: Float64Array = new Float64Array(1);
 const F64_BYTES: Uint8Array = new Uint8Array(F64_SCRATCH.buffer);
+let sharedBuffer: Uint8Array = new Uint8Array(8192);
+let bufferInUse: boolean = false;
 
 /**
  * Digest everything that a player reads of a motion in a single SHA-256 pass.
@@ -22,7 +24,9 @@ const F64_BYTES: Uint8Array = new Uint8Array(F64_SCRATCH.buffer);
  * enters by its own digest, leaving out where it was written.
  */
 export function digestStagedMotion(motion: IAutoMovieStagedMotion): string {
-  let buf: Uint8Array = new Uint8Array(4096);
+  const reentrant: boolean = bufferInUse;
+  bufferInUse = true;
+  let buf: Uint8Array = reentrant ? new Uint8Array(8192) : sharedBuffer;
   let len: number = 0;
 
   const reserve = (extra: number): void => {
@@ -33,6 +37,7 @@ export function digestStagedMotion(motion: IAutoMovieStagedMotion): string {
     const grown: Uint8Array = new Uint8Array(next);
     grown.set(buf.subarray(0, len), 0);
     buf = grown;
+    if (!reentrant) sharedBuffer = grown;
   };
 
   const writeByte = (b: number): void => {
@@ -171,40 +176,44 @@ export function digestStagedMotion(motion: IAutoMovieStagedMotion): string {
     writeObject(value as Record<string, unknown>, null, null, undefined);
   };
 
-  // Encode top-level motion excluding `digest`, substituting `body.rig.digest` for each body's `rig`.
-  const top = motion as unknown as Record<string, unknown>;
-  const topKeys: string[] = Object.keys(top);
-  topKeys.sort();
-  writeByte(TAG_OBJECT);
-  let topCount: number = 0;
-  for (let i: number = 0; i < topKeys.length; ++i) {
-    const k: string = topKeys[i]!;
-    if (k !== "digest" && top[k] !== undefined) ++topCount;
-  }
-  writeU32(topCount);
-  for (let i: number = 0; i < topKeys.length; ++i) {
-    const k: string = topKeys[i]!;
-    if (k === "digest") continue;
-    const v: unknown = top[k];
-    if (v === undefined) continue;
-    writeString(k);
-    if (k === "bodies") {
-      writeByte(TAG_ARRAY);
-      const bodies = motion.bodies;
-      writeU32(bodies.length);
-      for (let b: number = 0; b < bodies.length; ++b) {
-        const body = bodies[b]!;
-        writeObject(
-          body as unknown as Record<string, unknown>,
-          null,
-          "rig",
-          body.rig.digest,
-        );
-      }
-    } else {
-      writeValue(v);
+  try {
+    // Encode top-level motion excluding `digest`, substituting `body.rig.digest` for each body's `rig`.
+    const top = motion as unknown as Record<string, unknown>;
+    const topKeys: string[] = Object.keys(top);
+    topKeys.sort();
+    writeByte(TAG_OBJECT);
+    let topCount: number = 0;
+    for (let i: number = 0; i < topKeys.length; ++i) {
+      const k: string = topKeys[i]!;
+      if (k !== "digest" && top[k] !== undefined) ++topCount;
     }
-  }
+    writeU32(topCount);
+    for (let i: number = 0; i < topKeys.length; ++i) {
+      const k: string = topKeys[i]!;
+      if (k === "digest") continue;
+      const v: unknown = top[k];
+      if (v === undefined) continue;
+      writeString(k);
+      if (k === "bodies") {
+        writeByte(TAG_ARRAY);
+        const bodies = motion.bodies;
+        writeU32(bodies.length);
+        for (let b: number = 0; b < bodies.length; ++b) {
+          const body = bodies[b]!;
+          writeObject(
+            body as unknown as Record<string, unknown>,
+            null,
+            "rig",
+            body.rig.digest,
+          );
+        }
+      } else {
+        writeValue(v);
+      }
+    }
 
-  return AutoMovieGeometryPicture.digestAutoMovieBytes(buf.subarray(0, len));
+    return AutoMovieGeometryPicture.digestAutoMovieBytes(buf.subarray(0, len));
+  } finally {
+    if (!reentrant) bufferInUse = false;
+  }
 }

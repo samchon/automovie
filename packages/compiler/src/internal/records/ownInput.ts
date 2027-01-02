@@ -33,6 +33,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
   let bytes: number = 0;
   /** How many parts were met whose bytes do not count for the part that names them. */
   let elsewhere: number = 0;
+  /** How many mutable containers (Maps, buffers, views) were met in the current subtree. */
+  let mutable: number = 0;
   let sawAccessor: boolean = false;
 
   function visit(item: unknown, declared = false): unknown {
@@ -80,12 +82,22 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     }
     const before: number = bytes;
     const outside: number = elsewhere;
+    const innerMutable: number = mutable;
     const copy: unknown = plain || (!trial && store.immutable.has(item))
       ? ownDeclaration(item)
       : own(item);
     // A query may answer with its input or with a part of it. That holds data alone already.
-    if (item === value || bytes - before > SMALL_PART || elsewhere !== outside)
+    if (!trial && !plain && mutable === innerMutable && elsewhere === outside && Object.isFrozen(copy)) {
+      store.frozenVerified?.add(copy as object);
+      if (bytes - before > SMALL_PART) {
+        store.verifiedPlain.set(copy as object, bytes - before);
+        store.immutable.add(copy as object);
+      } else if (item === value) {
+        if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
+      }
+    } else if (item === value || bytes - before > SMALL_PART || elsewhere !== outside) {
       if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
+    }
     if (!plain && (ArrayBuffer.isView(item) || item instanceof ArrayBuffer)) {
       ++elsewhere;
       walked.set(item, copy);
@@ -129,6 +141,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
 
   function own(item: object): unknown {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      ++mutable;
       if (!trial && ArrayBuffer.isView(item) && store.ownedViews?.has(item)) {
         const buffer: ArrayBufferLike = item.buffer;
         const held = store.charges.get(buffer);
@@ -149,6 +162,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       return copy;
     }
     if (item instanceof Map) {
+      ++mutable;
       const copy: Map<unknown, unknown> = new Map();
       for (const key of [...item.keys()].sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys)) {
         trial?.debit("operations", 2);
@@ -184,6 +198,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
           }
           copy[i] = visit(part);
         }
+        if (!trial) Object.freeze(copy);
         objects.add(copy);
         return copy;
       }
@@ -236,6 +251,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
         copy = materializeArray(item, length);
       }
       const result: unknown[] = copy ?? item;
+      if (!trial && copy !== undefined) Object.freeze(result);
       objects.add(result);
       return result;
     }
@@ -259,6 +275,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
           setOwnProperty(copy, name, visit(part));
         }
       }
+      if (!trial) Object.freeze(copy);
       objects.add(copy);
       return copy;
     }
@@ -300,6 +317,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       }
     }
     const result: object = copy ?? item;
+    if (!trial && copy !== undefined) Object.freeze(result);
     objects.add(result);
     return result;
   }
