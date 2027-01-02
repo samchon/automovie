@@ -2,6 +2,8 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { IMovementSource } from "./IMovementSource";
+import { prepareContactInputs } from "./prepareContactInputs";
 import { preparePhaseContacts } from "./preparePhaseContacts";
 
 /**
@@ -13,9 +15,12 @@ import { preparePhaseContacts } from "./preparePhaseContacts";
  */
 export function readMassContacts(
   props: AutoMovieKinematicsContactReading.IProps,
+  lookup?: IMovementSource["lookup"],
 ): IAutoMovieStagingResult<
   readonly AutoMovieKinematicsMassMovement.IContact[],
   readonly AutoMovieKinematicsMassMovement.IContact[]
 > {
-  return preparePhaseContacts(props, undefined, true).readAt(props.second, props.side);
+  const inputs = prepareContactInputs(props);
+  if (lookup) inputs.lookup = lookup;
+  return preparePhaseContacts(props, undefined, true, inputs).readAt(props.second, props.side);
 }

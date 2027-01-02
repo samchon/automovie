@@ -64,6 +64,7 @@ import { stepBeside } from "./stepBeside";
  */
 export function prepareReserveReader(
   { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false, carriers }: IProps,
+  indexPieces?: () => ReturnType<typeof findPieces.prepare>,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
   const pull = AutoMovieGeometryVector3.length(gravity);
@@ -87,7 +88,7 @@ export function prepareReserveReader(
       { against },
     ) => against), passes?.along, passes?.least, passes?.most]),
   ];
-  const lookup = findPieces.prepare(pieces);
+  const lookup = indexPieces?.() ?? findPieces.prepare(pieces);
   const listedParts = listMovementParts(
     staging,
     pieces,

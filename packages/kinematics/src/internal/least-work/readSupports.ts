@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
@@ -24,6 +23,8 @@ import type { IReserveReader } from "../mass-movement/IReserveReader";
 import { declaredMasses } from "../mass-movement/declaredMasses";
 import { listCarriers } from "../mass-movement/listCarriers";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
+import { readMassContacts } from "../mass-movement/readMassContacts";
+import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { sameInput } from "../span-recalling/sameInput";
 import { spanOf } from "../staged-motion/spanOf";
@@ -156,6 +157,13 @@ export function readSupports(
   const indexed = new Map<readonly AutoMovieKinematicsBaseChecking.IForces[], Map<number, AutoMovieKinematicsBaseChecking.IForces[]>>();
   const paths = prepareRootPaths(props);
   const influences = { absent: false };
+  // Only the piece index survives a change of phase within this look.
+  let indexedPieces: { pieces: typeof props.pieces; lookup: ReturnType<typeof findPieces.prepare> } | undefined;
+  const lookupFor = (pieces: typeof props.pieces) => {
+    if (indexedPieces?.pieces !== pieces)
+      indexedPieces = { pieces, lookup: findPieces.prepare(pieces) };
+    return indexedPieces.lookup;
+  };
   function forcesFor(
     list: AutoMovieKinematicsBaseChecking.IProps["forces"],
     phase: number,
@@ -264,7 +272,7 @@ export function readSupports(
         kept?.whole ?? {
           ...testGroup(
             { ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null, paths,
-            touching.flatMap(({ onMass, moving }) => onMass ? moving : []), influences, work,
+            touching.flatMap(({ onMass, moving }) => onMass ? moving : []), influences, lookupFor, work,
           ),
           asked,
         },
@@ -549,19 +557,21 @@ function testGroup(
   pathsOfRoots: ReturnType<typeof prepareRootPaths>,
   carriers: readonly number[],
   influences: { absent: boolean },
+  lookupFor: typeof findPieces.prepare,
   work: IAutoMovieWorkObserver | undefined,
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
   const { id, rig } = staging.bodies[first]!;
-  const contacts = AutoMovieKinematicsContactReading.read({
+  const lookup = () => lookupFor(pieces);
+  const contacts = readMassContacts({
     staging,
     schedule,
     pieces,
     bodies,
     phase,
     ...(props.prepared && { weigh: props.prepared.weigh }),
-  });
+  }, lookup);
   if (
     contacts.success &&
     (contacts.value.length === 0 ||
@@ -606,7 +616,7 @@ function testGroup(
         moved: applied.length === 0 && bodies.every((body) =>
           staging.bodies[body]!.rig.links.every(({ count }) => count === 0),
         ),
-      })
+      }, lookup)
     : contacts;
   if (!reader.success)
     return tellFaults(asked, window, {
