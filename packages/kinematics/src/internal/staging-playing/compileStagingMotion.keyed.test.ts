@@ -162,24 +162,27 @@ test("a fixed world start carries alternating keyed swings without target, mass 
   assert.ok(constrained.plans > 0);
 });
 
-test.each(["world", "moving", "stationary"] as const)(
-  "a complete keyed root retains internal clearance and correction order beside a %s origin",
-  (origin) => {
+test.each((["world", "moving", "stationary"] as const).flatMap((origin) =>
+  [false, true].map((crossing) => ({ origin, crossing })),
+))(
+  "a complete keyed root retains internal clearance order beside a $origin origin with crossing=$crossing",
+  ({ origin, crossing }) => {
     const place = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
-    const row = createRowRig("arm", ["hinge"], { speed: 3 });
+    const row = createRowRig("arm", ["hinge"], crossing ? {} : { speed: 3 });
+    // Centres on x stay a metre apart. Off the axis the hinge sweeps one ball through the other.
+    const centre = (i: number) => crossing ? { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } : place(i);
     const arm: IAutoMovieRig = {
       ...row,
       materials: [{ id: "steel" }],
       links: row.links.map((link, i) => ({
         ...link,
-        solids: [{ kind: "sphere", id: "ball" + i, material: "steel", radius: 0.1, transform: place(i) }],
+        solids: [{ kind: "sphere", id: "ball" + i, material: "steel", radius: 0.1, transform: centre(i) }],
       })),
-      // The centres remain one metre apart throughout rotation about x.
-      relations: [{ type: "apart", id: "reach", a: ["root"], b: ["hingeLink"], gap: 0.9, tolerance: 0.001 }],
+      relations: [{ type: "apart", id: "reach", a: ["root"], b: ["hingeLink"], gap: crossing ? 0.1 : 0.9, tolerance: 0.001 }],
     };
     const base = (body: string) => baseOf(body + "Keys", body, spanOf(atMoment("begin"), atMoment("end")),
       ["begin", "end"].map((id, i) => ({
-        at: atMoment(id), values: [{ of: "hinge", axis: "turn", value: 8 * i, rate: 3 }],
+        at: atMoment(id), values: [{ of: "hinge", axis: "turn", value: crossing ? 80 * i - 40 : 8 * i, rate: crossing ? 40 : 3 }],
       })),
       { root: { keys: ["begin", "end"].map((id, i) => ({ at: atMoment(id), place: place(i) })) } },
     );
@@ -199,16 +202,27 @@ test.each(["world", "moving", "stationary"] as const)(
         ...(origin === "moving" ? [base("other")] : []),
       ],
     };
-    function play(allow: boolean) {
+    function play(allow: boolean, metered = false) {
       using plans = vi.spyOn(prepareStepInputs, "forPlay");
       const core = bindPasses();
       const order: unknown[] = [];
+      let mass = 0;
+      let poses = 0;
       const answer = compileStagingMotion({
         staging, demand: { report: true }, continues: null,
         rig: () => assert.fail("Inline rigs only."),
         passes: {
           ...core,
           canPlayBase: () => allow,
+          ...(metered && {
+            debit: (resource: string, count?: number) => { order.push(["debit", resource, count]); },
+            reserve: (bytes: number) => {
+              order.push(["reserve", bytes]);
+              return () => { order.push(["release", bytes]); };
+            },
+          }),
+          moveMass: (...args) => { ++mass; return core.moveMass(...args); },
+          solvePose: (...args) => { ++poses; return core.solvePose(...args); },
           checkBase: (unit, props) => {
             order.push(["check", unit, props.schedule.seconds]);
             return core.checkBase(unit, props);
@@ -224,15 +238,25 @@ test.each(["world", "moving", "stationary"] as const)(
       const { measured, played } = value.reportBasis;
       assert.ok(measured.some(({ clearance }) => clearance.answer === "below"));
       return {
-        plans: plans.mock.calls.length, order, motion: value.motion, findings: value.findings, warnings: answer.warnings,
-        errors: answer.success ? [] : answer.errors, held: played.held, rounds: played.rounds,
-        corrections: played.movement.corrections,
+        plans: plans.mock.calls.length,
+        result: {
+          order, mass, poses, measured, motion: value.motion, findings: value.findings, warnings: answer.warnings,
+          outside: played.movement.outside, masses: played.movement.masses,
+          errors: answer.success ? [] : answer.errors, held: played.held, rounds: played.rounds,
+          corrections: played.movement.corrections,
+        },
       };
     }
     const ordinary = play(false);
     const direct = play(true);
     assert.ok(ordinary.plans > 0);
-    assert.equal(ordinary.motion.interval.end, 8 / 3);
-    assert.deepEqual(direct, ordinary);
+    assert.equal(ordinary.result.motion.interval.end, crossing ? 2 : 8 / 3);
+    if (crossing) assert.equal(ordinary.result.corrections.length, 1);
+    assert.equal(ordinary.result.mass, 0);
+    assert.equal(ordinary.result.poses, 0);
+    assert.deepEqual(ordinary.result.masses, []);
+    assert.deepEqual(direct.result, ordinary.result);
+    assert.equal(direct.plans, 0);
+    assert.deepEqual(play(true, true), play(false, true));
   },
 );

@@ -262,7 +262,7 @@ export function playSteps(
   const baseOnly: boolean = bases?.complete === true;
   // Independent movers can share the laid curves but each keeps its own
   // correction rounds and duration key. Only inert neighbours join a mover.
-  const actorStep: number = baseOnly && bases?.owners.size === 1 && timed.steps.length > 1
+  const actorStep: number = baseOnly && !bases?.distances && bases?.owners.size === 1 && timed.steps.length > 1
     ? bases.owners.values().next().value!
     : -1;
   const isJoined: boolean = joinFixed || actorStep >= 0;
@@ -503,6 +503,20 @@ export function playSteps(
         answer,
         before,
       );
+    const avoid = (step: number, lifted: IMovement): ILedAround =>
+      madeOr<ILedAround>(
+        step,
+        leadAround(
+          timed,
+          lifted,
+          step,
+          [],
+          looked?.look.staging === timed.staging
+            ? looked.look.distances
+            : null,
+        ),
+        { movement: lifted, distances: null },
+      );
     for (let { step } = from; step < timed.steps.length; ++step) {
       if (done.has(step) || !readNeeded().has(step)) continue;
       if (timed.steps[step]!.stretches.length === 0) {
@@ -542,22 +556,26 @@ export function playSteps(
       }
       let way: ILedStep | IRetimed;
       if (baseOnly || bases?.owners.has(step)) {
-        // The laid curves already give every prescribed movement. Keep the
-        // ordinary correction and timing checks on that same first round.
+        // Only a nonfixed rest can open a root for mass. All roots in a
+        // distance plan are prescribed or fixed and no target can hear a mass.
+        const near = bases?.distances ? avoid(step, movement) : null;
+        const around = near?.movement ?? movement;
         way = {
           type: "led",
           led: { timed, movement, targets: [], plans: [], assumed: [] },
           settled: { next: null, rounds: [] },
           lifted: movement,
-          around: movement,
-          distances: null,
-          moved: {
-            ...holdFindings(timed),
-            movement,
-            held: [],
-            outside: movement.outside,
-            isMoved: false,
-          },
+          around,
+          distances: near?.distances ?? null,
+          moved: around.corrections !== movement.corrections
+            ? moveRound(timed, movement, around, step, [], "/0")
+            : {
+              ...holdFindings(timed),
+              movement,
+              held: [],
+              outside: movement.outside,
+              isMoved: false,
+            },
         };
       } else {
         plan ??= prepareStepInputs.forPlay(timed);
@@ -658,19 +676,7 @@ export function playSteps(
                   }),
                   led.movement,
                 );
-          const { movement: around, distances }: ILedAround = madeOr<ILedAround>(
-            step,
-            leadAround(
-              timed,
-              lifted,
-              step,
-              [],
-              looked?.look.staging === timed.staging
-                ? looked.look.distances
-                : null,
-            ),
-            { movement: lifted, distances: null },
-          );
+          const { movement: around, distances }: ILedAround = avoid(step, lifted);
           return {
             type: "led",
             led,
@@ -864,7 +870,7 @@ export function playSteps(
  * @reference [MovieSceneCompiledDataManager](https://github.com/EpicGames/UnrealEngine/blob/5.8/Engine/Source/Runtime/MovieScene/Private/Compilation/MovieSceneCompiledDataManager.cpp)
  *   Keep ordered evaluation groups separate where work must finish before the next group.
  */
-function baseSteps(timed: ITimed, fixed: boolean): { complete: boolean; owners: Set<number> } | null {
+function baseSteps(timed: ITimed, fixed: boolean): { complete: boolean; owners: Set<number>; distances: boolean } | null {
   const { staging: { bodies, statements }, steps, schedule: { seconds } } = timed;
   for (const body of bodies) {
     if (body.from !== 0 || body.to !== 1 || body.pickup !== undefined || body.simulates?.length ||
@@ -889,10 +895,14 @@ function baseSteps(timed: ITimed, fixed: boolean): { complete: boolean; owners: 
       seconds[moments[first + root.keys.length - 1]!] === seconds[1] ? "keyed" : "partial");
   }
   const owners = new Set<number>();
-  if (fixed) return { complete: true, owners };
+  if (fixed) return { complete: true, owners, distances: false };
   // A rig's own distance rules need the original step order for avoidance
   // and timing checks, even when keys cover the entire movement.
-  if (steps.length !== bodies.length || needsSolids(timed.staging, "measure")) return null;
+  if (steps.length !== bodies.length) return null;
+  const distances = needsSolids(timed.staging, "measure");
+  if (distances && (timed.passes.debit || timed.passes.reserve ||
+      timed.rolling.layers.length || timed.rolling.led.length ||
+      statements.some(({ sets }) => sets.length > 0))) return null;
   for (const { body, holder, depth, interval, by } of rootSections(timed, true)) {
     if (holder !== -1 || depth !== 0) return null;
     if (bodies[body]!.fixed) {
@@ -908,7 +918,7 @@ function baseSteps(timed: ITimed, fixed: boolean): { complete: boolean; owners: 
     if (roots.get(body) === "covered") owners.add(step);
     else complete = false;
   }
-  return owners.size ? { complete, owners } : null;
+  return owners.size && (complete || !distances) ? { complete, owners, distances } : null;
 }
 
 /** From where steps are played, with what those before have made. */

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerStaging,
+  IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
   IAutoMovieStagingBase,
@@ -64,6 +65,7 @@ interface IRead {
   readonly answer: ReturnType<IAutoMovieCompilerStaging["compile"]> | ReturnType<IAutoMovieCompilerStaging["motion"]>;
   readonly checks: number;
   readonly reports: number;
+  readonly services: readonly string[];
 }
 
 function read(staging: IAutoMovieStaging, report: boolean, allow: boolean, success: boolean = true): IRead {
@@ -85,6 +87,8 @@ function read(staging: IAutoMovieStaging, report: boolean, allow: boolean, succe
     answer,
     checks: events.filter((name) => name === "stagingCompilation.check").length,
     reports: events.filter((name) => name === "stagingCompilation.report").length,
+    services: events.filter((name) =>
+      name === "stagingCompilation.clearances" || name === "stagingCompilation.check"),
   };
 }
 
@@ -163,6 +167,79 @@ test.each([false, true])("a partial root keeps the limit finding on the full mov
     [["missed", ["bodies", reverse ? 0 : 1]]]);
 });
 
+/** Rotation about x leaves the surface gap at 0.8 metres throughout the motion. */
+function withGap(row: IAutoMovieRig, gap: number): IAutoMovieRig {
+  return {
+    ...row,
+    materials: [{ id: "steel" }],
+    links: row.links.map((link, x) => ({
+      ...link,
+      solids: [{
+        kind: "sphere", id: "ball" + x, material: "steel", radius: 0.1,
+        transform: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } },
+      }],
+    })),
+    relations: [{ type: "apart", id: "reach", a: ["root"], b: ["hingeLink"], gap, tolerance: 0.001 }],
+  };
+}
+
+function constrained(kind: "stationary" | "shortKeys"): IAutoMovieStaging {
+  const source: IAutoMovieStaging = walk(kind);
+  return {
+    ...source,
+    bodies: [source.bodies[0]!, placeBody("actor", withGap(createRowRig("arm", ["hinge"]), 0.7),
+      { in: onBody("support") })],
+  };
+}
+
+test.each(["stationary", "shortKeys"] as const)("internal distances retain the %s check order", (kind) => {
+  const staging: IAutoMovieStaging = constrained(kind);
+  for (const report of [false, true]) {
+    const ordinary: IRead = read(staging, report, false);
+    assert.equal(ordinary.checks, 3);
+    assert.equal(ordinary.services.filter((name) => name === "stagingCompilation.clearances").length, 3);
+    assert.equal(ordinary.reports, report ? 1 : 0);
+    assert.deepEqual(read(staging, report, true), ordinary);
+  }
+});
+
+test("two missed internal distances retain ordered public body findings", () => {
+  const staging: IAutoMovieStaging = {
+    ...walk("moving"),
+    bodies: ["support", "actor"].map((name) =>
+      placeBody(name, withGap(createRowRig(name + "Rig", ["hinge"]), 0.9))),
+  };
+  const ordinary: IRead = read(staging, true, false, false);
+  assert.deepEqual(read(staging, true, true, false), ordinary);
+  assert.ok(!ordinary.answer.success);
+  assert.deepEqual(ordinary.answer.errors.filter(({ kind }) => kind === "missed").map(({ segments }) => segments),
+    [["bodies", 0], ["bodies", 1]]);
+});
+
+test("refusing the second internal clearance stops the same public play", () => {
+  const staging: IAutoMovieStaging = constrained("stationary");
+  const refused: Error = new Error("Refused clearance");
+  const run = (allow: boolean): string[] => {
+    const play: typeof AutoMovieKinematicsStagingPlaying.play = AutoMovieKinematicsStagingPlaying.play;
+    using observed = vi.spyOn(AutoMovieKinematicsStagingPlaying, "play").mockImplementation((input) =>
+      play(allow ? input : { ...input, passes: { ...input.passes, canPlayBase: () => false } }));
+    const order: string[] = [];
+    let calls: number = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type !== "service") return;
+        order.push(name);
+        if (name === "stagingCompilation.clearances" && ++calls === 2) throw refused;
+      },
+    });
+    assert.throws(() => compiler.staging.compile({ staging }), (error) => error === refused);
+    assert.ok(observed.mock.calls.length > 0);
+    assert.equal(calls, 2);
+    return order;
+  };
+  assert.deepEqual(run(true), run(false));
+});
+
 test.each([0, 3])("the second hinge retimes a shared end with endpoint rates of %i deg/s", (rate) => {
   const names: readonly string[] = ["wheel", "axle"];
   const staging: IAutoMovieStaging = {
@@ -194,6 +271,16 @@ test.each([0, 3])("the second hinge retimes a shared end with endpoint rates of 
   assert.ok(value && "report" in value);
   // Eight degrees at no more than three degrees per second cannot fit the preference.
   assert.equal(value.motion.interval.end, 8 / 3);
+  const measured: IAutoMovieStaging = {
+    ...staging,
+    bodies: [staging.bodies[0]!, placeBody("axle",
+      withGap(createRowRig("axleRig", ["hinge"], { speed: 3 }), 0.7), { place: place(1) })],
+  };
+  const checked: IRead = read(measured, true, false, rate === 3);
+  assert.deepEqual(read(measured, true, true, rate === 3), checked);
+  assert.ok(checked.answer.value && "report" in checked.answer.value);
+  assert.equal(checked.answer.value.motion.interval.end, 8 / 3);
+  assert.ok(checked.services.includes("stagingCompilation.clearances"));
   if (!direct.answer.success)
     assert.deepEqual(direct.answer.errors.map(({ kind, segments }) => [kind, segments]),
       [["missed", ["bodies", 1]]]);
@@ -213,8 +300,8 @@ test("a missed acceleration limit keeps the actor's clock, rounds and ordered fi
     limit.field === "acceleration" && answer.outcome.type === "nearest"));
 });
 
-test("a replaced checker that refuses each step keeps both body indices and the final error", () => {
-  const staging: IAutoMovieStaging = walk("stationary");
+test.each([false, true])("a replaced checker keeps both body indices and the final error with distances %s", (distances) => {
+  const staging: IAutoMovieStaging = distances ? constrained("stationary") : walk("stationary");
   const run = (allow: boolean): ReturnType<IAutoMovieCompilerStaging["compile"]> => {
     const play: typeof AutoMovieKinematicsStagingPlaying.play = AutoMovieKinematicsStagingPlaying.play;
     let calls: number = 0;
