@@ -255,6 +255,52 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     assert.deepEqual(failures, []);
   });
 
+  test("a moving diagonal refreshes its faces while a stationary edge keeps its plane until the final check", (): void => {
+    const { rest, indices, flat } = makePieces(2);
+    const skin = makeGrid(18, 0.01, -0.003);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3);
+    const peak = 3 * (10 * 19 + 10) + 2;
+    const raised = skin.positions.slice();
+    raised[peak] = -0.001;
+    const edge = (rest[12]! + rest[15]!) / 2;
+    const bind = (layered: boolean) => {
+      const skinTouch = prepareGarmentTouch(sheet, skin.positions);
+      let reads = 0;
+      const solver = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [],
+        under: [{ gap: 0.001, solid: true, touch: {
+          ...skinTouch,
+          near(face, x, y, z, out): number {
+            if (x === edge && y === 0) ++reads;
+            return skinTouch.near(face, x, y, z, out);
+          },
+        } }],
+      });
+      // An unreachable lower layer forces full reads without applying a projection.
+      if (layered) solver.addLayer(prepareGarmentTouch(sheet, makeGrid(18, 0.01, -1).positions), 0.001);
+      return (pose: Float64Array) => {
+        skinTouch.pose(pose);
+        const positions = rest.slice();
+        reads = 0;
+        const residual = solver.settle(positions);
+        return { positions, residual, reads };
+      };
+    };
+    const single = bind(false);
+    const full = bind(true);
+    for (const pose of [raised, skin.positions, raised]) {
+      const result = single(pose);
+      const reference = full(pose);
+      assert.deepEqual(result.positions, reference.positions);
+      assert.equal(result.residual, reference.residual);
+      assert.equal(result.reads, 2);
+      if (pose === raised) {
+        assert.ok(result.positions[2]! > 0);
+        assert.ok(reference.reads > result.reads);
+      } else assert.deepEqual(result.positions, rest);
+    }
+  });
+
   test("a coarser rest tolerance saves contact passes on the same stretched positions", () => {
     for (const side of [2, 4]) {
       const skin = makeGrid(8, 0.04, 0);

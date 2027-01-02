@@ -527,7 +527,13 @@ export function prepareGarmentSettle(props: {
       ? partOf(loose)
       : { samples: every, faces, touched: particles };
     for (let round: number = 0; round < FINISH; ++round) {
-      look(positions, part.samples);
+      // Only a full pass has a snapshot of every corner. The skin stays
+      // fixed between projections, including beneath edges and faces.
+      look(
+        positions,
+        part.samples,
+        loose || under.length !== 1 ? undefined : round === 0 ? null : last,
+      );
       if (!loose) last.set(positions);
       else for (const particle of part.touched)
         for (let k: number = 3 *
@@ -562,9 +568,15 @@ export function prepareGarmentSettle(props: {
     return movement;
   }
 
-  function unchanged(rows: Uint32Array, positions: Float64Array, last: Float64Array): boolean {
-    for (const particle of rows) {
-      const at = 3 * particle;
+  function unchanged(
+    rows: Uint32Array,
+    positions: Float64Array,
+    last: Float64Array,
+    start: number = 0,
+    end: number = rows.length,
+  ): boolean {
+    for (let k = start; k < end; ++k) {
+      const at = 3 * rows[k]!;
       if (!Object.is(positions[at], last[at]) ||
           !Object.is(positions[at + 1], last[at + 1]) ||
           !Object.is(positions[at + 2], last[at + 2])) return false;
@@ -629,15 +641,28 @@ export function prepareGarmentSettle(props: {
     };
   }
 
-  /** Read the plane of every surface that some samples may touch. */
-  function look(positions: Float64Array, rows: Uint32Array): void {
-    if (rows === every || rows === particles) aside.faces.fill(-1, 0, rows.length);
-    else for (const i of rows) aside.faces[i] = -1;
+  /**
+   * Read the plane of every surface that some samples may touch.
+   * @param previous Prior full finish pass on one support, null to start one, absent otherwise.
+   */
+  function look(positions: Float64Array, rows: Uint32Array, previous?: Float64Array | null): void {
+    if (!previous) {
+      if (rows === every || rows === particles) aside.faces.fill(-1, 0, rows.length);
+      else for (const i of rows) aside.faces[i] = -1;
+    }
     for (
       const { touch, solid, own, planes, on, rooms, gaps, target, rise } of
       under
     )
       for (const i of rows) {
+        if (previous) {
+          if (aside.faces[i] === LOCAL && unchanged(samples, positions, previous, 3 * i, 3 * i + partsOf(i))) {
+            // A following free-edge miss leaves these three coordinates in place.
+            for (let k = 0; k < 3; ++k) place[k] = aside.planes[4 * i + k]!;
+            continue;
+          }
+          aside.faces[i] = -1;
+        }
         on[i] = 0;
         if (i >= middle) rise.on[i - middle] = 0;
         if (solid && own[i]! < 0) continue;
@@ -676,7 +701,14 @@ export function prepareGarmentSettle(props: {
         if (!solid) continue;
         // Two distinct supports need room for both clearance bands.
         const separation = 2 * (reach + plyAt(i));
-        if (distance < separation) continue;
+        if (distance < separation) {
+          if (previous !== undefined) {
+            // No second support, so push leaves this sample's spare plane untouched.
+            aside.faces[i] = LOCAL;
+            for (let k = 0; k < 3; ++k) aside.planes[4 * i + k] = place[k]!;
+          }
+          continue;
+        }
         const u: number = place[0]!;
         const v: number = place[1]!;
         const w: number = place[2]!;
@@ -907,6 +939,9 @@ const AIM: number = 0.98;
 
 /** Rounds at the end that also keep the middles of edges and faces clear, and no longer draw a held opening. */
 const FINISH: number = 8;
+
+/** No opposing face. The spare plane holds the last local contact point. */
+const LOCAL: number = -2;
 
 /** Turns in which faces that pierce each other are parted. What is left then is told. A guess. */
 const PARTS: number = 4;
