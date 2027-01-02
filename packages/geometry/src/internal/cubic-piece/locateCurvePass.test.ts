@@ -46,10 +46,10 @@ test("shifted knots retain both sides when the first two starts round together",
 
 test("a staged read shares both endpoints across the binary search", () => {
   for (const count of [16, 32]) {
-    let reads = 0;
+    const indices: number[] = [];
     const times = new Proxy(Float64Array.from({ length: count + 1 }, (_, i) => i), {
       get(target, key) {
-        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        if (typeof key === "string" && /^\d+$/.test(key)) indices.push(Number(key));
         return Reflect.get(target, key, target);
       },
     });
@@ -58,21 +58,42 @@ test("a staged read shares both endpoints across the binary search", () => {
     const values = new Float64Array(1);
     const limit = 2 + (31 - Math.clz32(count));
     for (const second of [count - 0.5, 0.5]) {
-      reads = 0;
+      indices.length = 0;
       readStagedCurve({ kind: "scalar", width: 1, times, coefficients }, second, "right", values);
       assert.equal(values[0], second);
-      assert.ok(reads <= limit);
-      // Locating each comparison independently also reads both ends of its pass.
-      reads = 0;
-      let low = 0;
-      let high = count;
-      while (high - low > 1) {
-        const middle = (low + high) / 2;
-        if (curveKnotSecond(times, middle, 0) <= second) low = middle;
-        else high = middle;
+      assert.ok(indices.length <= limit);
+      const shifted: number = count + second;
+      indices.length = 0;
+      assert.equal(locateCurvePass(times, shifted, "right", 2), 1);
+      assert.deepEqual(indices, [0, count]);
+      indices.length = 0;
+      readStagedCurve({
+        kind: "scalar", width: 1, times, coefficients,
+        repeats: { count: 2, rise: Float64Array.of(count) },
+      }, shifted, "right", values);
+      assert.equal(values[0], shifted);
+      assert.ok(indices.length <= limit);
+      const shared: number[] = indices.slice();
+      // Pass zero needs only the middle knot. On pass one an independent
+      // knot lookup reads both ends again for every comparison.
+      for (const pass of [0, 1]) {
+        indices.length = 0;
+        let low: number = 0;
+        let high: number = count;
+        while (high - low > 1) {
+          const middle: number = (low + high) / 2;
+          if (curveKnotSecond(times, middle, pass) <= second + pass * count) low = middle;
+          else high = middle;
+        }
+        assert.equal(low, Math.floor(second));
+        if (pass === 0) {
+          assert.equal(indices.length, limit - 2);
+          assert.deepEqual(shared, [0, count, ...indices]);
+        } else {
+          assert.ok(indices.length > limit);
+          assert.equal(indices.length, 3 * (limit - 2));
+        }
       }
-      assert.equal(low, Math.floor(second));
-      assert.ok(reads > limit);
     }
   }
 });
