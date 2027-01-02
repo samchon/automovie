@@ -444,6 +444,16 @@ export function prepareLoadSearch(
     let w1: number = 0;
     let w2: number = 0;
     let w3: number = 0;
+    // Each exchange writes only the leaving column. Reload its two coordinates
+    // with its weight. A nested climb invalidates the whole snapshot.
+    let p0x: number = 0;
+    let p0z: number = 0;
+    let p1x: number = 0;
+    let p1z: number = 0;
+    let p2x: number = 0;
+    let p2z: number = 0;
+    let p3x: number = 0;
+    let p3z: number = 0;
     const isReach: boolean = missing === 0;
     const maxExcessOpen: number = SUPPORT_RESOLUTION * extent;
     for (let left: number = DIGITS * (bearingCount + ROWS);; --left) {
@@ -451,18 +461,26 @@ export function prepareLoadSearch(
       const s1: number = shares[1]!;
       const s2: number = shares[2]!;
       const s3: number = shares[3]!;
-      const p0x: number = places[0]!;
-      const p0z: number = places[1]!;
-      const p1x: number = places[2]!;
-      const p1z: number = places[3]!;
-      const p2x: number = places[4]!;
-      const p2z: number = places[5]!;
-      const p3x: number = places[6]!;
-      const p3z: number = places[7]!;
-      if (mask & 1) w0 = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
-      if (mask & 2) w1 = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
-      if (mask & 4) w2 = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
-      if (mask & 8) w3 = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
+      if (mask & 1) {
+        p0x = places[0]!;
+        p0z = places[1]!;
+        w0 = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
+      }
+      if (mask & 2) {
+        p1x = places[2]!;
+        p1z = places[3]!;
+        w1 = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
+      }
+      if (mask & 4) {
+        p2x = places[4]!;
+        p2z = places[5]!;
+        w2 = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
+      }
+      if (mask & 8) {
+        p3x = places[6]!;
+        p3z = places[7]!;
+        w3 = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
+      }
       const value: number = isReach ? 0 : w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
       const held: number = s0 + s1 + s2 + s3;
       const c0: number = w0 / lu[0]!;

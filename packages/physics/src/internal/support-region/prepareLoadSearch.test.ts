@@ -29,6 +29,65 @@ function matTVec4(a: Float64Array, y: Float64Array): Float64Array {
 }
 
 describe("SupportLoadSolver4x4 and prepareLoadSearch", (): void => {
+  test.each([4, 8])("reloads only exchanged support coordinates over %i opposite reaches", (count) => {
+    const up = { x: 0, y: 1, z: 0 };
+    const bearings: IBearing[] = [-1, 1].flatMap((x) => [-1, 1].map((z): IBearing => ({
+      arm: { x, y: 0, z }, normal: up, tangent: { x: 1, y: 0, z: 0 },
+      cosine: 1, sine: 0, reach: "cone", pull: 0,
+    })));
+    function run(full: boolean) {
+      let reads = 0;
+      let writes = 0;
+      const Original = Float64Array;
+      const demand = Float64Array.of(0, 1, 0, 0);
+      const warm = full ? {
+        valid: false, owners: new Int32Array(4).fill(-1), forces: new Float64Array(12),
+        push: new Float64Array(3), demand: new Float64Array(4), shares: new Float64Array(4),
+      } : undefined;
+      // An initially invalid warm basis starts cold and requires full column reads.
+      const search = (() => {
+        try {
+          globalThis.Float64Array = new Proxy(Original, {
+            construct(target, args) {
+              const array: Float64Array = Reflect.construct(target, args);
+              if (array.length !== 8) return array;
+              return new Proxy(array, {
+                get(buffer, key) {
+                  if (key === "fill") return buffer.fill.bind(buffer);
+                  if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+                  return Reflect.get(buffer, key);
+                },
+                set(buffer, key, value) {
+                  if (typeof key === "string" && /^\d+$/u.test(key)) ++writes;
+                  return Reflect.set(buffer, key, value);
+                },
+              });
+            },
+          });
+          return prepareLoadSearch(bearings, up, demand, 2, warm);
+        } finally {
+          globalThis.Float64Array = Original;
+        }
+      })();
+      const carry = search.carry();
+      assert.ok(carry.success);
+      const reaches = Array.from({ length: count }, (_, i) => {
+        const sign = i % 2 ? -1 : 1;
+        const result = search.reach(sign, 0);
+        assert.equal(result.x, sign);
+        return { result, loads: search.loads() };
+      });
+      return { carry, reaches, reads, writes };
+    }
+    const direct = run(false);
+    const full = run(true);
+    assert.deepEqual(direct.carry, full.carry);
+    assert.deepEqual(direct.reaches, full.reaches);
+    const bound = 8 * (count + 1) + direct.writes;
+    assert.ok(direct.reads <= bound);
+    assert.ok(full.reads > bound);
+  });
+
   test("solves nonsymmetric row-permuted 4x4 A and A^T with c·x = b·y parity and enforces 34*eps cancellation gate", (): void => {
     // Non-self-inverse row permutation [1, 2, 3, 0] of an asymmetric matrix so P != P^T.
     const A = Float64Array.of(
