@@ -5,10 +5,12 @@ import type { ILevelSide } from "./ILevelSide";
  * Find where two sides of a region meet.
  *
  * @param near Rounding of a place, metres.
+ * @param cyclic Continue around private numeric sides from the last failed side.
  */
 export function listRegionCorners(
   sides: readonly ILevelSide[],
   near: number,
+  cyclic: boolean = false,
 ): readonly ILevelPoint[] {
   /** The side beyond which the last crossing lay. The next one is mostly beyond it too. */
   let last: number = 0;
@@ -19,6 +21,16 @@ export function listRegionCorners(
   ): boolean => nx * x + nz * z <= most + near;
   const isInside = (x: number, z: number): boolean => {
     if (!fits(sides[last]!, x, z)) return false;
+    if (cyclic) {
+      let i: number = last;
+      while (true) {
+        if (++i === sides.length) i = 0;
+        if (i === last) return true;
+        if (fits(sides[i]!, x, z)) continue;
+        last = i;
+        return false;
+      }
+    }
     for (let i = 0; i < sides.length; ++i) {
       if (i === last || fits(sides[i]!, x, z)) continue;
       last = i;

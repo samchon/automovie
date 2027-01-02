@@ -1651,6 +1651,7 @@ export function leanMass(
       regions.flatMap((one) => one ?? []),
       rule,
       close,
+      typeof close === "number",
     );
     return { x, y: 0, z };
   }

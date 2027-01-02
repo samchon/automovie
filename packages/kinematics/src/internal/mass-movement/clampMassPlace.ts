@@ -15,12 +15,14 @@ import { measureRegionReserve } from "./measureRegionReserve";
  * each asks for.
  *
  * @param near Rounding of a place, metres.
+ * @param cyclic Whether the solver owns plain numeric sides that can be checked in any order.
  */
 export function clampMassPlace(
   place: ILevelPoint,
   regions: readonly IKept[],
   rule: "wished" | "kept" | "inner",
   near: number,
+  cyclic: boolean = false,
 ): ILevelPoint {
   if (!regions.length) return place;
   if (regions.length === 1) return clampOne(place, regions[0]!, rule, near);
@@ -29,7 +31,7 @@ export function clampMassPlace(
   const sides: readonly ILevelSide[] = regions.flatMap(
     ({ whole, habit: own }) => (habit && own ? own : whole).sides,
   );
-  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near);
+  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near, cyclic);
   if (!corners.length) {
     const each: readonly ILevelPoint[] = regions.map((region) =>
       clampOne(place, region, rule, near),
