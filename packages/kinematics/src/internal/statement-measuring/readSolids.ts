@@ -5,6 +5,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
+import type { IKeptClearance } from "./IKeptClearance";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { ISolidGap } from "./ISolidGap";
@@ -28,6 +29,7 @@ import { relativeColumns } from "./relativeColumns";
  * @param skipped The number of already answered valid pairs before each request in the full list.
  * @param readMoves The same link columns that bound the step of this pose.
  * @param beyond Whether a pair needs no change at an exact distance. It is returned with a zero change then, and marked.
+ * @param recent Previous distances of one immutable pose search. Columns and findings are read anew.
  */
 export function readSolids(
   scene: IMeasuringScene,
@@ -38,6 +40,7 @@ export function readSolids(
   skipped?: readonly number[],
   readMoves?: Parameters<typeof moveFrameColumns>[2],
   beyond?: (pair: number, distance: number) => boolean,
+  recent?: IKeptClearance,
 ): readonly ISolidGap[] {
   const { bodies, first, pairs } = solids;
   if (numbers.length === 0) return [];
@@ -165,14 +168,29 @@ export function readSolids(
     }
     placedToUnique[i] = index;
   }
-  const clearanceResult = reader.read
-    ? reader.read(places, near ?? undefined, shared ? selection : undefined)
-    : AutoMoviePhysicsClearanceReading.read({
-        bodies,
-        places,
-        pairs: uniquePairs,
-        ...(near === null ? {} : { near }),
-      });
+  // A subset reader expands places into a different link layout. Only
+  // ordinary pairs use the original endpoint numbers without remapping.
+  const previous = recent?.last;
+  const remember = recent && shared && reader.read && valid.length === numbers.length &&
+    reader.width === 7 * bodies.links.length ? recent : undefined;
+  const repeated = remember && previous && previous.read === reader.read &&
+    Object.is(previous.near, near) && previous.selection.length === selection.length &&
+    selection.every((key, i) => key === previous.selection[i]) &&
+    samePlaces(previous.places, places, endpoints.keys());
+  const clearanceResult = repeated
+    ? previous.result
+    : reader.read
+      ? reader.read(places, near ?? undefined, shared ? selection : undefined)
+      : AutoMoviePhysicsClearanceReading.read({
+          bodies,
+          places,
+          pairs: uniquePairs,
+          ...(near === null ? {} : { near }),
+        });
+  if (recent && !repeated)
+    recent.last = remember && reader.read && clearanceResult.success && !clearanceResult.warnings
+      ? { read: reader.read, places, near, selection, result: clearanceResult }
+      : null;
   const start: number = findings.length;
   let readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
   if (uniquePairs.length === valid.length) {
@@ -384,6 +402,16 @@ export function readSolids(
     );
   }
   return out;
+}
+
+/** Physics reads exactly the two link transforms of each selected pair. */
+function samePlaces(before: Float64Array, after: Float64Array, links: Iterable<number>): boolean {
+  for (const link of links) {
+    const start: number = 7 * link;
+    for (let i: number = 0; i < 7; ++i)
+      if (!Object.is(before[start + i], after[start + i])) return false;
+  }
+  return true;
 }
 
 const EMPTY_FINDINGS: readonly StagedFinding[] = [];

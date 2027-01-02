@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
 import type { ICoverMeasure } from "../rig-asking/ICoverMeasure";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IKeptClearance } from "../statement-measuring/IKeptClearance";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import type { IAskedPlace } from "./IAskedPlace";
@@ -18,6 +19,9 @@ import type { IAskedPlace } from "./IAskedPlace";
 export interface IPoseProblem {
   /** Present only while serving the current request. */
   readonly work?: IAutoMovieWorkObserver;
+
+  /** Private to an unmetered search on a play's immutable inputs. */
+  readonly keptClearance?: IKeptClearance;
 
   /** What was asked. */
   readonly props: AutoMovieKinematicsPoseSolve.IProps;

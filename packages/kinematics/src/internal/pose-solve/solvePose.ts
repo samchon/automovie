@@ -136,8 +136,12 @@ function perform(
   // A rate query that failed the identity check starts from a fresh problem.
   const base: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout, ground);
   const problem = work ? { ...base, work } : base;
+  // Only the prepared play owns immutable inputs. Keep the last distance
+  // query off the base saved for a later rate request.
   const searched: ISolvedSteps = reused === null
-    ? searchPose(problem)
+    ? searchPose(save && !previous && !work && base.ground.clearance && props.rounds > 0
+      ? { ...base, keptClearance: { last: null } }
+      : problem)
     : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };
   const { rounds } = searched;
   const pose: IAutoMovieResolvedPose = turnNearer(problem, searched.state.pose);

@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IKeptClearance } from "../statement-measuring/IKeptClearance";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { prepareSolidReader } from "../statement-measuring/prepareSolidReader";
 import { readSolids } from "../statement-measuring/readSolids";
@@ -216,6 +217,60 @@ function watchRows(
 }
 
 describe("Clearance demand at neighbouring poses", () => {
+  test("a changed unselected link is read when the next selection includes it", () => {
+    const { problem, scene } = buildScenario({ xsA: [0, 0], xsB: [0.19], least: 0, most: Infinity });
+    const solids = problem.props.solids!;
+    const recent: IKeptClearance = { last: null };
+    const frames = scene.placing.links[0]!.frames;
+    const query = (numbers: number[], near: number = 1) => {
+      const findings: StagedFinding[] = [];
+      const result = readSolids(scene, solids, numbers, near, findings, undefined, undefined, undefined, recent);
+      const separate: StagedFinding[] = [];
+      assert.deepEqual(result, readSolids(scene, solids, numbers, near, separate));
+      assert.deepEqual(findings, separate);
+      assert.equal(result.length, numbers.length);
+      return result;
+    };
+    const before = query([0]);
+    const first = recent.last;
+    assert.ok(first);
+    frames[7] = -0.4;
+    const repeated = query([0]);
+    assert.equal(recent.last, first);
+    assert.notEqual(repeated[0]!.change, before[0]!.change);
+    const changed = query([1]);
+    assert.notEqual(recent.last, first);
+    assert.ok(changed[0]!.distance > before[0]!.distance);
+    const second = recent.last;
+    query([1], 2);
+    assert.notEqual(recent.last, second);
+    query([0, 1]);
+    const both = recent.last;
+    query([1, 0]);
+    assert.notEqual(recent.last, both);
+    frames[7] = 0;
+    query([1, 0]);
+    const positive = recent.last;
+    frames[7] = -0;
+    query([1, 0]);
+    assert.notEqual(recent.last, positive);
+  });
+
+  test("a refused cutoff preserves its findings and clears the previous answer", () => {
+    const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.19], least: 0, most: Infinity });
+    const solids = problem.props.solids!;
+    const recent: IKeptClearance = { last: null };
+    for (const near of [1, -1, -1, 1]) {
+      const findings: StagedFinding[] = [];
+      const separate: StagedFinding[] = [];
+      const result = readSolids(scene, solids, [0], near, findings, undefined, undefined, undefined, recent);
+      assert.deepEqual(result, readSolids(scene, solids, [0], near, separate));
+      assert.deepEqual(findings, separate);
+      assert.deepEqual(findings.map((finding) => finding.segments), near < 0 ? [["near"]] : []);
+      assert.equal(recent.last === null, near < 0);
+    }
+  });
+
   function nearby(explicit: boolean = false) {
     const { problem: { props } } = buildScenario({ xsA: [2, 0], xsB: [0.19], least: 0.02, most: Infinity });
     const one = props.solids!.pairs[1]!;
@@ -246,6 +301,38 @@ describe("Clearance demand at neighbouring poses", () => {
     // The slide is tangent to the overlapping faces. Neither direction improves the gap.
     assert.equal(leaveSaddle(problem, state, 1).state, null);
     assert.ok(reads() > before);
+  });
+
+  test("only stock unmetered kept distances can supply another pose's rows", () => {
+    const { problem } = nearby();
+    const keptClearance: IKeptClearance = { last: null };
+    const kept = { ...problem, keptClearance };
+    const at = problem.props.near;
+    const first = readState(kept, at, undefined, true);
+    const saved = keptClearance.last;
+    assert.ok(saved);
+    const again = readState(kept, at, undefined, true);
+    assert.equal(keptClearance.last, saved);
+    assert.deepEqual(again.rows, first.rows);
+    const margin = (state: IPoseState) => state.rows.flat().find((row) => row.pair === 0)!;
+    assert.notEqual(margin(again).change, margin(first).change);
+    const clearance = problem.ground.clearance!;
+    const refusal = new Error("reader refused repeated pose");
+    const ground = { ...problem.ground, clearance: { ...clearance, reader: () => { throw refusal; } } };
+    assert.throws(() => readState({ ...kept, ground }, at, undefined, true),
+      (error: unknown) => error === refusal);
+    const unused: IKeptClearance = { last: null };
+    const calls: string[] = [];
+    const metered: IPoseProblem = { ...problem, keptClearance: unused, work: {
+      debit(resource) { calls.push(resource); },
+      reserve() { return () => { calls.push("release"); }; },
+    } };
+    assert.deepEqual(readState(metered, at, undefined, true).rows, first.rows);
+    assert.ok(calls.includes("attempts"));
+    assert.equal(unused.last, null);
+    const explicit = nearby(true).problem;
+    readState({ ...explicit, keptClearance: unused }, explicit.props.near, undefined, true);
+    assert.equal(unused.last, null);
   });
 
   test("only unmetered, unrequested shared margins can be omitted", () => {
