@@ -92,7 +92,7 @@ test("wrap bounds include growth and equality across nested and repeated reads",
   const gaps: number[] = [];
   const read = (limit: number) => around.meet(point, point, limit, (gap) => gaps.push(rounded(gap)));
   read(0.25);
-  assert.deepEqual(gaps, []);
+  assert.deepEqual<number[]>(gaps, []);
   around.meet(point, point, 1, (gap) => {
     gaps.push(rounded(gap));
     if (gaps.length === 1) read(0.375);
