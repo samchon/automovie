@@ -317,16 +317,17 @@ test("Resolve wave prerequisites and isolate missing constraints in showcase mot
   }
 });
 
-test("Inverted balance fails beyond the two palms and crawl load depends on measured mass", () => {
-  const centred = bearing(false, 0);
-  assert.deepEqual(centred.checks, [], centred.report.text);
-  const tipped = bearing(false, 0.3);
-  assert.match(tipped.report.text, /balance, .*0\.1.*short by .* m/);
-  // Four symmetric contacts share 4 kg. The same contact has no known load without the mass.
+test("Support equilibrium and relation force loads report their pure-animator exclusion while surface contacts stay planted", () => {
+  const balance = bearing(false, 0);
+  assert.match(balance.report.text, /balance, .*0\.1.*untested, missing mass-support equilibrium is excluded from Kinematics/);
   const crawl = bearing(true, 0);
-  assert.deepEqual(crawl.checks, [], crawl.report.text);
-  const missing = bearing(true, 0, false);
-  assert.match(missing.report.text, /palmLoad, .*untested.*mass/);
+  assert.match(crawl.report.text, /palmLoad, .*0\.1.*untested, missing relation force loads are excluded from Kinematics/);
+  const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: crawl.motion }).value;
+  for (const second of [0.2, 0, 0.1]) {
+    const sample = reader.read({ second }).bodies[1]!;
+    assert.ok(sample.type === "present");
+    assert.ok(Math.abs(sample.frames[1]! - 0.5) < 1e-8);
+  }
 });
 
 test("A crossing ankle must clear the other knee between the two foot placements", () => {
@@ -365,34 +366,69 @@ test("A crossing ankle must clear the other knee between the two foot placements
   }
 });
 
-test("A rigid tip stays at its stop while a loose tip continues under gravity", () => {
-  for (const loose of [false, true]) {
-    const rig: IAutoMovieRig = {
-      id: "tail", type: "rig", links: [link], materials: [{ id: "fibre" }],
-      loose: loose ? [{
-        type: "cord", id: "cord", material: "fibre", damping: 0.5, closed: false,
-        fixed: [{ link: "root", points: Uint32Array.of(0) }], rest: Float64Array.of(0, 0, 0, 0.2, 0, 0),
-        radius: 0.005, density: 0.2, stretch: null, bend: 0, twist: 0,
-      }] : [],
-      sites: [{ id: "tip", surface: { type: "point" }, on: loose
-        ? { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }] }
-        : { type: "link", id: "root", frame: place(0.2, 0, 0).place } }],
-    };
-    const result = play([{
-      id: "tail", rig, start: place(0, 1, 0), fixed: true, simulates: loose ? ["cord"] : [],
-    }], [demand("heldTip", {
+test("A rigid tip follows its authored curve on arbitrary seeks while loose dynamics simulation is excluded", () => {
+  const rigidRig: IAutoMovieRig = {
+    id: "tail", type: "rig", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "fibre" }],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "root", frame: place(0.2, 0, 0).place } }],
+  };
+  const held = play([{ id: "tail", rig: rigidRig, start: place(0, 1, 0), fixed: true }], [
+    demand("heldTip", {
       type: "distance", from: FLOOR, to: frame("tail", "tip"), along: { x: 0, y: 1, z: 0 },
-    }, { least: 0.999 })]);
-    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.motion }).value;
-    const sample = reader.read({ second: 0.1 }).bodies[1]!;
+    }, { least: 0.999 }),
+  ]);
+  assert.deepEqual(held.checks, [], held.report.text);
+  const heldReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: held.motion }).value;
+  for (const second of [0.2, 0, 0.1]) {
+    const sample = heldReader.read({ second }).bodies[1]!;
     assert.ok(sample.type === "present");
     assert.ok(Math.abs(sample.frames[1]! - 1) < 1e-8);
-    if (loose) {
-      const height = sample.loose[0]![4]!;
-      assert.ok(height < 0.999, JSON.stringify(sample.loose));
-      const miss = /heldTip, .*short by ([\d.]+) m/.exec(result.report.text);
-      if (miss) assert.ok(Math.abs(Number(miss[1]) - (0.999 - height)) < 0.0001);
-      else assert.match(result.report.text, /heldTip, .*untested, missing .*loose part/);
-    } else assert.deepEqual(result.checks, [], result.report.text);
+  }
+
+  const dipped = play([{ id: "tail", rig: rigidRig, start: place(0, 1, 0) }], [
+    { id: "dip", type: "base", body: "tail", during: span, keys: [], pace: { type: "eased" },
+      root: { in: FLOOR, keys: [
+        { at: START, place: place(0, 1, 0).place },
+        { at: span.to, place: place(0, 0.85, 0).place },
+      ] } },
+    demand("heldTip", {
+      type: "distance", from: FLOOR, to: frame("tail", "tip"), along: { x: 0, y: 1, z: 0 },
+    }, { least: 0.999 }),
+  ]);
+  const dipReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: dipped.motion }).value;
+  const forwardMid = dipReader.read({ second: 0.1 }).bodies[1]!;
+  const seekEnd = dipReader.read({ second: 0.2 }).bodies[1]!;
+  const seekMid = dipReader.read({ second: 0.1 }).bodies[1]!;
+  assert.ok(forwardMid.type === "present" && seekEnd.type === "present" && seekMid.type === "present");
+  assert.ok(Math.abs(forwardMid.frames[1]! - 0.925) < 1e-8);
+  assert.ok(Math.abs(seekMid.frames[1]! - forwardMid.frames[1]!) < 1e-12);
+  assert.ok(Math.abs(seekEnd.frames[1]! - 0.85) < 1e-8);
+  const miss = /heldTip, .*short by ([\d.]+) m/.exec(dipped.report.text);
+  assert.ok(miss && Math.abs(Number(miss[1]) - (0.999 - 0.925)) < 0.0001, dipped.report.text);
+
+  const looseRig: IAutoMovieRig = {
+    id: "tail", type: "rig", links: [link], materials: [{ id: "fibre" }],
+    loose: [{
+      type: "cord", id: "cord", material: "fibre", damping: 0.5, closed: false,
+      fixed: [{ link: "root", points: Uint32Array.of(0) }], rest: Float64Array.of(0, 0, 0, 0.2, 0, 0),
+      radius: 0.005, density: 0.2, stretch: null, bend: 0, twist: 0,
+    }],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }] } }],
+  };
+  const { staging } = declare("constraint", {
+    actors: [], end: span.to, statements: [],
+    camera: { eye: { x: 0, y: 1, z: 3 }, target: { x: 0, y: 1, z: 0 } },
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    const simulated = compiler.staging.compile({
+      staging: { ...staging, bodies: [...staging.bodies, { id: "tail", rig: looseRig, start: place(0, 1, 0), fixed: true, simulates: ["cord"] }] },
+    });
+    assert.equal(simulated.success, false);
+    assert.ok(
+      simulated.errors.some(({ reason }) => reason.includes('Loose dynamics simulation of "cord" is excluded from Kinematics')),
+      JSON.stringify(simulated.errors),
+    );
+  } finally {
+    compiler.close();
   }
 });
