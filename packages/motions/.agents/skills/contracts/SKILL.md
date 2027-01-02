@@ -5,7 +5,7 @@ description: Checks how Motions primitives and templates declare pure-animator a
 
 # Motion contracts
 
-Judge each answer from production source per the [evidence rules](../../../../../config/.agents/skills/tooling/evidence.md).
+Judge each answer from production source per `config/.agents/skills/tooling/evidence.md`.
 
 | Task | Read |
 | --- | --- |

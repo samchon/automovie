@@ -5,7 +5,7 @@ description: Checks how Archetypes primitives and templates declare parametric f
 
 # Archetype contracts
 
-Apply the [evidence rules](../../../../../config/.agents/skills/tooling/evidence.md) to authoring responsibilities, pure-animator declaration boundaries, compiler ownership and declaration efficiency.
+Apply the evidence rules in `config/.agents/skills/tooling/evidence.md` to authoring responsibilities, pure-animator declaration boundaries, compiler ownership and declaration efficiency.
 
 | Task | Read |
 | --- | --- |
