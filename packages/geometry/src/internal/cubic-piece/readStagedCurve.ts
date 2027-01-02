@@ -37,6 +37,15 @@ export function readStagedCurve(
   // The first outside interval holds the initial value. Only the final hold
   // sees the outgoing jump, after the last repetition has played.
   const terminal = outside && localSeconds > 0 ? curve.terminal : undefined;
+  if (width === 1 && repeats === undefined) {
+    const at: number = 4 * piece;
+    // The zero rise converts a negative zero value to positive zero.
+    values[offset + 0] =
+      (terminal ? terminal[0]! : cubicValue(coefficients, at, localSeconds)) + 0;
+    if (rates !== null)
+      rates[offset + 0] = outside ? 0 : cubicRate(coefficients, at, localSeconds);
+    return;
+  }
   const riseVec: Float64Array | undefined =
     repeats !== undefined ? repeats.rise : undefined;
   for (let c: number = 0; c < width; ++c) {
