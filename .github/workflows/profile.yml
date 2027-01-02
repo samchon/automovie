@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 35
     env:
       PROFILE_CASES: '["audit-2","audit-2-fresh","audit-1","wall-4","people-2","people-1","wall-2","wall-1","human-first","human-stacks","flat-motion","flat-checked"]'
-      PROFILE_ROOT: ${{ runner.temp }}/motion-profile
       CAPTURE_MINUTES: "5"
       NODE_OPTIONS: --max-old-space-size=4096
       GOMAXPROCS: 2
@@ -49,6 +48,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Capture each case in a fresh process
         timeout-minutes: 25
+        env:
+          PROFILE_ROOT: ${{ runner.temp }}/motion-profile
         run: |
           if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
           New-Item -ItemType Directory -Path $env:PROFILE_ROOT -Force | Out-Null
@@ -114,6 +115,8 @@ jobs:
           if ($failed -gt 0) { Write-Host "$failed capture case(s) exited non-zero or timed out." }
       - name: Summarize completed phases and partial stacks
         if: ${{ always() }}
+        env:
+          PROFILE_ROOT: ${{ runner.temp }}/motion-profile
         run: |
           $activeFile = Join-Path $env:RUNNER_TEMP 'active-capture.json'
           if (Test-Path -LiteralPath $activeFile) {
