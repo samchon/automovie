@@ -44,7 +44,7 @@ export function declarePhonePart(
   const side: Measure = scaled<string>(0.5, width);
   const corner: Measure = scaled<string>(build.corner, width);
   const stroke: Measure = scaled<string>(sideButton.travel, thickness);
-  const keyDepth: Measure = sum<string>(stroke, scaled<string>(sideButton.depth, thickness));
+  const keyStemDepth: Measure = scaled<string>(sideButton.depth, thickness);
   const keyLength: Measure = scaled<string>(sideButton.length, height);
   const keyBreadth: Measure = scaled<string>(sideButton.breadth, thickness);
   const keyAtY: Measure = scaled<string>(sideButton.at, height);
@@ -132,13 +132,26 @@ export function declarePhonePart(
           at: [difference<string>(side, scaled<never>(0.5, RELIEF)), keyAtY, 0],
         },
       ),
+      sideKeyStem: boxPiece(
+        [keyStemDepth, keyLength, keyBreadth],
+        {
+          matter: "aluminium",
+          drawn: true,
+          on: "sideButton",
+          at: [
+            difference<string>(side, scaled<string>(0.5, keyStemDepth)),
+            keyAtY,
+            0,
+          ],
+        },
+      ),
       sideKey: boxPiece(
-        [keyDepth, keyLength, keyBreadth],
+        [stroke, keyLength, keyBreadth],
         {
           matter: "aluminium",
           on: "sideButton",
           at: [
-            difference<string>(sum<string>(side, stroke), scaled<string>(0.5, keyDepth)),
+            sum<string>(side, scaled<string>(0.5, stroke)),
             keyAtY,
             0,
           ],

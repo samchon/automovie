@@ -50,7 +50,12 @@ export function declareFishPart(
   const count = ends.length;
   const segLen: PartMeasure = { operator: "/", left: peduncle, right: count };
   const defaultDorsal: number = count > 1 ? 1 : 0;
-  const dorsalIndex: number = input.dorsal === undefined ? defaultDorsal : input.dorsal - 1;
+  const maxDorsal: number = count > 1 ? count - 1 : 1;
+  const dorsalIndex: number = input.dorsal === undefined
+    ? defaultDorsal
+    : input.dorsal >= 1 && input.dorsal <= maxDorsal
+      ? input.dorsal - 1
+      : -1;
 
   const bodyChain = declareSegmentChainPart({
     segments: ends.map((b, i) => {

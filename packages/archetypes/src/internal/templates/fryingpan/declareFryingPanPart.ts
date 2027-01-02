@@ -166,10 +166,10 @@ export function declareFryingPanPart(
   ]);
   const handleSection = (
     y: Measure,
-    scale: number,
+    widthScale: number,
   ): AutoMovieArchetypeSketch.ISection => {
-    const hx: Measure = AutoMovieArchetypeMeasure.product([0.5, scale, handleWidth]);
-    const hz: Measure = AutoMovieArchetypeMeasure.product([0.5, scale, handleThickness]);
+    const hx: Measure = AutoMovieArchetypeMeasure.product([0.5, widthScale, handleWidth]);
+    const hz: Measure = AutoMovieArchetypeMeasure.product([0.5, handleThickness]);
     return AutoMovieArchetypeSketch.section<string>(y, [
       { point: [AutoMovieArchetypeMeasure.product([-1, hx]), AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
       { point: [hx, AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
@@ -177,15 +177,26 @@ export function declareFryingPanPart(
       { point: [AutoMovieArchetypeMeasure.product([-1, hx]), hz], corner: true },
     ]);
   };
+  const tangEndY: Measure = AutoMovieArchetypeMeasure.product([
+    -0.5,
+    AutoMovieArchetypeMeasure.difference(1, build.ends.tang),
+    gripLen,
+  ]);
+  const tipEndY: Measure = AutoMovieArchetypeMeasure.product([
+    0.5,
+    AutoMovieArchetypeMeasure.difference(1, build.ends.tip),
+    gripLen,
+  ]);
   const handleLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: handleWidth, height: gripLen, depth: handleThickness },
       ...matter("wood", allocated, palette.handle),
     },
     drawing: AutoMovieArchetypeSketch.loft<string>([
-      handleSection(AutoMovieArchetypeMeasure.product([-0.5, gripLen]), build.ends.tang),
-      handleSection(0, 1),
-      handleSection(AutoMovieArchetypeMeasure.product([0.5, gripLen]), build.ends.tip),
+      handleSection(AutoMovieArchetypeMeasure.product([-0.5, gripLen]), 0.96),
+      handleSection(tangEndY, 1),
+      handleSection(tipEndY, 1),
+      handleSection(AutoMovieArchetypeMeasure.product([0.5, gripLen]), 0.96),
     ]),
     ports: {
       base: {

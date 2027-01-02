@@ -33,7 +33,7 @@ const neg = (v: PartMeasure): PartMeasure =>
 const ratio = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.ratio(a, b);
 const degStep = (index: number, count: number): PartMeasure =>
-  AutoMovieArchetypeMeasure.product([index, AutoMovieArchetypeMeasure.ratio(360, count)]);
+  index === 0 ? 0 : AutoMovieArchetypeMeasure.product([index, AutoMovieArchetypeMeasure.ratio(360, count)]);
 const cosDeg = (deg: PartMeasure): PartMeasure =>
   deg === 0 ? 1 : deg === 90 ? 0 : deg === 180 ? -1 : deg === 270 ? 0 : AutoMovieArchetypeMeasure.cos(deg);
 const sinDeg = (deg: PartMeasure): PartMeasure =>

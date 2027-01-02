@@ -192,15 +192,14 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
       AutoMovieArchetypeMeasure.product([lateral, lateral]),
     ]);
     const positive: Measure = AutoMovieArchetypeMeasure.gt(square, 0);
-    const safeSquare: Measure = AutoMovieArchetypeMeasure.sum([
-      AutoMovieArchetypeMeasure.product([positive, square]),
-      AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, positive), 1e-24]),
-    ]);
-    const span: Measure = AutoMovieArchetypeMeasure.sqrt(safeSquare);
-    return AutoMovieArchetypeMeasure.sum([
-      AutoMovieArchetypeMeasure.product([positive, AutoMovieArchetypeMeasure.ratio(lateral, span)]),
-      AutoMovieArchetypeMeasure.difference(1, positive),
-    ]);
+    const span: Measure = AutoMovieArchetypeMeasure.sqrt(AutoMovieArchetypeMeasure.greatest([square, 1e-24]));
+    return AutoMovieArchetypeMeasure.difference(
+      1,
+      AutoMovieArchetypeMeasure.product([
+        positive,
+        AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(lateral, span)),
+      ]),
+    );
   };
   const nutOuter: Measure = nutRatio(nutLateral, nutRise);
   const nutContact: Measure = AutoMovieArchetypeMeasure.product([

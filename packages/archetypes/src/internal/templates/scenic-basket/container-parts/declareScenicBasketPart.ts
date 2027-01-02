@@ -242,8 +242,8 @@ function declareCoilBasket(
         shape: {
           type: "tube",
           stations: [
-            { y: scaled<string>(-1, lipHeight), outer: lipOuter, inner: lipInner },
             { y: 0, outer: lipOuter, inner: lipInner },
+            { y: lipHeight, outer: lipOuter, inner: lipInner },
           ],
         },
       },
