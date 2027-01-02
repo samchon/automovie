@@ -351,31 +351,35 @@ export function prepareLoadSearch(
    *   the basis stays as it is.
    */
   function exchange(leaving: number, leavingRatio?: number): boolean {
-    const lastOnly: boolean = leaving === 3 && prefixValid;
-    // A rejected exchange must leave the next trial all four old entries.
-    const old0: number = basis[leaving]!;
-    const old1: number = basis[4 + leaving]!;
-    const old2: number = basis[8 + leaving]!;
-    const old3: number = basis[12 + leaving]!;
-    let accepted: boolean = false;
-    try {
-      basis[leaving] = column[0]!;
-      basis[4 + leaving] = column[1]!;
-      basis[8 + leaving] = column[2]!;
-      basis[12 + leaving] = column[3]!;
-      accepted = lastOnly
-        ? factorLastColumn(basis, lu, piv)
-        : factor4x4(basis, trialLu, trialPiv);
-    } finally {
-      if (!accepted) {
-        basis[leaving] = old0;
-        basis[4 + leaving] = old1;
-        basis[8 + leaving] = old2;
-        basis[12 + leaving] = old3;
+    if (leaving === 3 && prefixValid) {
+      // The last pivot can be tested before touching the accepted basis.
+      if (!factorLastColumn(column, lu, piv)) return false;
+      basis[3] = column[0]!;
+      basis[7] = column[1]!;
+      basis[11] = column[2]!;
+      basis[15] = column[3]!;
+    } else {
+      // A rejected exchange must leave the next trial all four old entries.
+      const old0: number = basis[leaving]!;
+      const old1: number = basis[4 + leaving]!;
+      const old2: number = basis[8 + leaving]!;
+      const old3: number = basis[12 + leaving]!;
+      let accepted: boolean = false;
+      try {
+        basis[leaving] = column[0]!;
+        basis[4 + leaving] = column[1]!;
+        basis[8 + leaving] = column[2]!;
+        basis[12 + leaving] = column[3]!;
+        accepted = factor4x4(basis, trialLu, trialPiv);
+      } finally {
+        if (!accepted) {
+          basis[leaving] = old0;
+          basis[4 + leaving] = old1;
+          basis[8 + leaving] = old2;
+          basis[12 + leaving] = old3;
+        }
       }
-    }
-    if (!accepted) return false;
-    if (!lastOnly) {
+      if (!accepted) return false;
       const tmpF: Float64Array = lu;
       lu = trialLu;
       trialLu = tmpF;

@@ -29,6 +29,45 @@ function matTVec4(a: Float64Array, y: Float64Array): Float64Array {
 }
 
 describe("SupportLoadSolver4x4 and prepareLoadSearch", (): void => {
+  test("last column trials preserve the row permutation and rejected factors", () => {
+    const basis = Float64Array.of(
+      0, 0, 1, 1,
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 2,
+    );
+    const lu = new Float64Array(16);
+    const piv = new Int32Array(4);
+    assert.ok(factor4x4(basis, lu, piv));
+    let reads = 0;
+    function count(array: Float64Array): Float64Array {
+      return new Proxy(array, {
+        get(buffer, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(buffer, key);
+        },
+      });
+    }
+    for (const delta of [0, 32 * Number.EPSILON, 64 * Number.EPSILON, Infinity, -2]) {
+      const column = Float64Array.of(1, -0, 3, 1 + delta);
+      const trial = basis.slice();
+      column.forEach((value, i) => { trial[4 * i + 3] = value; });
+      const full = new Float64Array(16);
+      const permutation = new Int32Array(4);
+      reads = 0;
+      const expected = factor4x4(count(trial), full, permutation);
+      assert.equal(expected, delta === 64 * Number.EPSILON || delta === -2);
+      assert.ok(reads > column.length);
+      const before = lu.slice();
+      const order = piv.slice();
+      reads = 0;
+      assert.equal(SupportLoadSolver4x4.factorLastColumn(count(column), lu, piv), expected);
+      assert.ok(reads <= column.length);
+      assert.deepEqual(piv, expected ? permutation : order);
+      assert.deepEqual(lu, expected ? full : before);
+    }
+  });
+
   test.each([4, 8])("reloads only exchanged support coordinates over %i opposite reaches", (count) => {
     const up = { x: 0, y: 1, z: 0 };
     const bearings: IBearing[] = [-1, 1].flatMap((x) => [-1, 1].map((z): IBearing => ({
