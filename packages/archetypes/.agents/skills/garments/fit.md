@@ -1,6 +1,6 @@
 # Check the fit
 
-Check the flat cut, seam alignment and initial placement before judging drape.
+Check the flat cut, seam alignment and initial placement before judging worn placement.
 
 Check each arc between draft levels as well as at them. Never infer arc fit from total girth.
 
@@ -14,7 +14,7 @@ Check each opening against the shape of the passing body section and any interve
 
 ## Whole dressing
 
-Check the delivered pose against the whole skin, including regions outside starting supports, and check the settled result wherever cloth settles.
+Check the delivered pose against the whole skin, including regions outside starting supports, and verify authored secondary curves wherever loose regions move.
 
 Verify [combined coverage](layers.md#coverage) by the named layers in every required closure state.
 

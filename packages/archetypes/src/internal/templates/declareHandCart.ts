@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeShoppingTrolley } from "../../../templates/vehicles/AutoMovieArchetypeShoppingTrolley";
-import { AutoMovieArchetypeWheelbarrow } from "../../../templates/vehicles/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeShoppingTrolley } from "../../templates/vehicles/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeWheelbarrow } from "../../templates/vehicles/AutoMovieArchetypeWheelbarrow";
 
 /** Hand carts take their wheel and grip declarations from the chosen carrier. */
 export function declareHandCart(

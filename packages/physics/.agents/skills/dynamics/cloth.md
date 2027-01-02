@@ -15,6 +15,6 @@ Follow material points in their carrier frames. Compare the flat panel with the 
 - Preserve layer order and attachment tracks through handovers.
 - Check self-contact only where declared.
 
-## Contact forces
+## Placement measurements
 
 Report measured gaps and witnesses. Never infer pressure, load or friction from placement.

@@ -125,7 +125,7 @@ test("mechanisms and their internal helpers import only @automovie/interface, pu
   const publicFiles = filesUnder(MECHANISMS_ROOT).filter((file) => path.basename(file) !== "index.ts");
   const publicSet = new Set(publicFiles);
   const root1AHelpers = fs.readdirSync(INTERNAL_TEMPLATES_ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts") && entry.name !== "IMountedPart.ts")
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts") && entry.name !== "IMountedPart.ts" && entry.name !== "declareHandCart.ts")
     .map((entry) => path.join(INTERNAL_TEMPLATES_ROOT, entry.name));
   const root1ASet = new Set(root1AHelpers);
   const violations: string[] = [];

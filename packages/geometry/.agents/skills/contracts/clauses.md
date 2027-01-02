@@ -4,9 +4,11 @@
 
 Trace each [Geometry operation](../mission/SKILL.md) to the caller's inputs and requested result. Identify the binary64 math, shape construction, model or space assembly, static query or headless record the caller needs.
 
-Trace how the same implementation handles different valid inputs, including unrelated shapes and hierarchies where applicable. Derive thresholds and exceptions from geometric properties. Reject rules tailored to one caller, model, body part or mesh.
+Trace how the same implementation handles different valid inputs, including unrelated shapes and hierarchies where applicable. Derive thresholds and exceptions from geometric properties. Reject rules tailored to one caller, action, model, body part or mesh.
 
-Keep static measurements in Geometry. Leave motion compilation to Kinematics and separately requested clearance measurements to Physics.
+Keep static geometric constructions and measurements in Geometry under a single owner per shared algorithm, importing only `@automovie/interface` from workspace packages in shipped source. Leave motion compilation and playback to Kinematics and separately requested clearance measurements to Physics.
+
+For animation and rig assembly, resolve only the requested shapes, joint frames, ranges, local coordinates and attachment sites. Require zero volume, mass or inertia calculations unless a standalone geometric property query explicitly requests them.
 
 ## Calculation, accuracy and efficiency
 
@@ -20,7 +22,7 @@ Derive results, invariants and ordered findings from the implementation and comp
 
 Give an input-derived work bound the optimized operation meets and the unoptimized method exceeds.
 
-- [ ] Requested properties: Derive shape and frame build counts from demand. Show zero work exclusive to a skipped property and positive work for a required calculation unless a valid result is reused.
+- [ ] Requested properties: Derive shape, joint-frame and site build counts from demand. Show zero work exclusive to a skipped property, including zero volume, mass or inertia calculation on animation and rig-assembly paths, and positive work for a required calculation unless a valid result is reused.
 - [ ] Shape construction: Count evaluations and faces saved by simpler formulas or representations. Check the final shape against its generating law. Trace faces through joins and trims.
 - [ ] Spatial queries: Justify pruning with outward-rounded bounds. Count node visits and primitive comparisons. Trace tie order and show why each witness lies on its surface.
 - [ ] Coupling: Use dependencies to justify which direct calculations and solves to couple or separate. Identify unknowns left by stated dimensions and closed forms. Derive stopping bounds from output tolerance.

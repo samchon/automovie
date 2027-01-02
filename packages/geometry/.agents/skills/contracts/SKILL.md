@@ -1,6 +1,6 @@
 ---
 name: contracts
-description: Defines evidence for public Geometry operations.
+description: Defines evidence clauses for public Geometry operations.
 ---
 
 # Geometry evidence

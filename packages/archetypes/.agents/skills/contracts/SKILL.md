@@ -1,11 +1,11 @@
 ---
 name: contracts
-description: Checks how Archetypes primitives and templates compose declarations and respect compiler ownership.
+description: Checks how Archetypes primitives and templates declare parametric forms, rigs and sites under compiler ownership.
 ---
 
 # Archetype contracts
 
-Apply the source review rules in `config/.agents/skills/tooling/evidence.md` to authoring responsibilities, compiler ownership and declaration efficiency.
+Apply the [evidence rules](../../../../../config/.agents/skills/tooling/evidence.md) to authoring responsibilities, pure-animator declaration boundaries, compiler ownership and declaration efficiency.
 
 | Task | Read |
 | --- | --- |
