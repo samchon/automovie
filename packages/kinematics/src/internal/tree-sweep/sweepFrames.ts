@@ -36,6 +36,7 @@ const EMPTY_PARTED: ReadonlySet<number> = new Set();
  *   parent of a link that is read has to be read too.
  * @param speeds Whether velocities are wanted. The pose then has all of them.
  * @param derivatives Whether joint Jacobian columns (`turns`, `shifts`) are wanted.
+ * @param chain Selected links in root-first order, including the root, instead of a skip mask.
  */
 export function sweepFrames(
   rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
@@ -43,6 +44,7 @@ export function sweepFrames(
   skip: Uint8Array | null,
   speeds: boolean,
   derivatives: boolean = true,
+  chain?: readonly number[],
 ): ISweptLinks {
   const linkCount: number = rig.links.length;
   const needColumns: boolean = derivatives;
@@ -58,7 +60,7 @@ export function sweepFrames(
   const velocities: Float64Array | null = speeds
     ? new Float64Array(6 * linkCount)
     : null;
-  if (skip !== null) {
+  if (skip !== null || chain !== undefined) {
     frames.fill(Number.NaN);
     if (velocities !== null) velocities.fill(Number.NaN);
   }
@@ -119,7 +121,9 @@ export function sweepFrames(
   let matrix: Float64Array | undefined;
   let slideCols: Float64Array | null = null;
 
-  for (let link: number = 1; link < linkCount; ++link) {
+  const end = chain?.length ?? linkCount;
+  for (let ordinal: number = 1; ordinal < end; ++ordinal) {
+    const link = chain === undefined ? ordinal : chain[ordinal]!;
     if (skip !== null && skip[link]) continue;
     if (partedList !== null) {
       let off = null;

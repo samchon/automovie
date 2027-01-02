@@ -24,6 +24,7 @@ import { partedAt } from "../least-work/partedAt";
 import { prepareScalarCurveGroupReader } from "../least-work/prepareScalarCurveGroupReader";
 import { readCurveFrame } from "../least-work/readCurveFrame";
 import { holdsAt } from "../staged-motion/holdsAt";
+import { sweepFrames } from "../tree-sweep/sweepFrames";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IRelationSide } from "./IRelationSide";
 import { findBodyPieces } from "./findBodyPieces";
@@ -104,6 +105,7 @@ export function preparePhasePlacing(
         const rig = staging.bodies[body]!.rig;
         const coordMask: Uint8Array = new Uint8Array(rig.coordinates.length);
         const visited: Uint8Array = new Uint8Array(rig.links.length);
+        const chain: number[] | undefined = !alwaysSpeeds && target.length === 1 ? [] : undefined;
         for (let i: number = 0; i < target.length; ++i) {
           for (
             let at: number = target[i]!;
@@ -111,12 +113,13 @@ export function preparePhasePlacing(
             at = rig.links[at]!.parent
           ) {
             visited[at] = 1;
+            chain?.push(at);
             const { first, count } = rig.links[at]!;
             if (first < 0) continue;
             for (let c: number = first; c < first + count; ++c) coordMask[c] = 1;
           }
         }
-        bodyEntry = { wantedLinks: target, mask: coordMask };
+        bodyEntry = { wantedLinks: target, mask: coordMask, chain: chain?.reverse() };
         activeCoordsByBody.set(body, bodyEntry);
       }
       mask = bodyEntry.mask;
@@ -172,6 +175,25 @@ export function preparePhasePlacing(
     };
     const links: Int32Array | null | undefined =
       wantedLinks !== undefined ? wantedLinks : linksByBody?.get(body);
+    if (!withSpeeds && own && parted.length === 0 && links?.length === 1) {
+      // A selection or a parent may have changed since the coordinate mask
+      // was built. Only reuse the order, never a frame from an earlier pose.
+      const chain = activeCoordsByBody.get(body)?.chain;
+      if (chain && chain[0] === 0 && chain.length < rig.links.length) {
+        let at = links[0]!;
+        let i = chain.length - 1;
+        while (i >= 0 && at === chain[i] && at < rig.links.length) {
+          const parent = rig.links[at]!.parent;
+          if (parent >= at) break;
+          at = parent;
+          --i;
+        }
+        if (i < 0 && at < 0) {
+          const { frames } = sweepFrames(rig, pose, null, false, false, chain);
+          return { success: true, value: { frames, velocities: null, derivatives: null, mass: null } };
+        }
+      }
+    }
     const want: AutoMovieKinematicsTreeSweep.IWant =
       links !== null && links !== undefined
         ? withSpeeds
@@ -578,6 +600,7 @@ interface ISideSweepCache {
 interface IActiveBodyCoords {
   readonly wantedLinks: Int32Array;
   readonly mask: Uint8Array;
+  readonly chain: readonly number[] | undefined;
 }
 
 interface IActivePieceCurves {

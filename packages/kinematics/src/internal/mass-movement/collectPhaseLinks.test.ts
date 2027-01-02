@@ -376,6 +376,56 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
       // Only active ancestor chain coordinates are read (2 reads each for value + rate), invariant across N=16 and 2N=32 branches.
       assert.equal(curveReads, 2 * chainDepth);
 
+      // A position-only probe can use the prepared path. Compare every
+      // frame, including NaN holes, against the ordinary rated selection.
+      let selections = 0;
+      const target = new Proxy(Int32Array.of(chainDepth), {
+        get(data, key) {
+          if (key === "0") ++selections;
+          return Reflect.get(data, key, data);
+        },
+      });
+      const selected = new Map([[0, target]]);
+      const probe = preparePhasePlacing("test", staging, pieces, false, selected);
+      const initial = probe(interval, 0.5).now(0);
+      assert.equal(initial.success, true);
+      assert.deepEqual(initial.value.frames, res.value.frames);
+      assert.equal(initial.value.velocities, null);
+      initial.value.frames.fill(99);
+      selections = 0;
+      const replay = probe(interval, 0.5).now(0);
+      assert.equal(replay.success, true);
+      assert.deepEqual(replay.value.frames, res.value.frames);
+      assert.ok(selections <= 1);
+      // Keep the same leaf and skip its immediate parent for one reading.
+      const leaf = rig.links[chainDepth]!;
+      const parent = leaf.parent;
+      Object.assign(leaf, { parent: chainDepth - 2 });
+      try {
+        const changed = probe(interval, 0.5).now(0);
+        const rated = preparePhasePlacing("test", staging, pieces, true, selected)(interval, 0.5).now(0);
+        assert.equal(changed.success, true);
+        assert.equal(rated.success, true);
+        assert.deepEqual(changed.value.frames, rated.value.frames);
+        assert.ok(Number.isNaN(changed.value.frames[7 * parent]));
+      } finally {
+        Object.assign(leaf, { parent });
+      }
+      assert.deepEqual(probe(interval, 0.5).now(0), replay);
+      // Change the leaf in place. The shorter chain must be selected
+      // again, even though the array and the instant have not changed.
+      target[0] = chainDepth - 1;
+      selections = 0;
+      const shorter = probe(interval, 0.5).now(0);
+      assert.equal(shorter.success, true);
+      assert.ok(selections > 1);
+      const expected = preparePhasePlacing("test", staging, pieces, true, selected)(interval, 0.5).now(0);
+      assert.equal(expected.success, true);
+      assert.deepEqual(shorter.value.frames, expected.value.frames);
+      assert.ok(Number.isNaN(shorter.value.frames[7 * chainDepth]));
+      target[0] = chainDepth;
+      assert.deepEqual(probe(interval, 0.5).now(0), replay);
+
       // Count evaluated (finite) links: must be strictly the 1 + chainDepth = 4 ancestor links,
       // invariant between N = 16 and 2N = 32 irrelevant branches!
       let evaluatedLinks: number = 0;

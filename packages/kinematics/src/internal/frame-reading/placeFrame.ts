@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
   AutoMovieGeometryFrameRuleOperations,
 } from "@automovie/geometry";
@@ -103,6 +104,18 @@ export function placeFrame(
       frame.link,
       velocityOnly,
     );
+    // With neither velocity nor derivative columns there is no twist to relay.
+    if (velocityOnly && link?.given === null) {
+      const { position, rotation } = frame.transform;
+      return {
+        success: true,
+        value: {
+          at: AutoMovieGeometryRigidTransform.prepareCompose(link.at)({ position, rotation }),
+          sources: link.sources,
+          given: null,
+        },
+      };
+    }
     return link !== null
       ? { success: true, value: AutoMovieGeometryFrameRuleOperations.fixFrame(link, frame.transform) }
       : refuseFrame(
