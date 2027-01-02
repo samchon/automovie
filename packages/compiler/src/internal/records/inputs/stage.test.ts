@@ -271,6 +271,34 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
+test("map path snapshots preserve holes and reject only the repeated structural key", () => {
+  const hole = new Array<unknown>(1);
+  const own = [undefined];
+  const payload = new Map<unknown[], string>([[own, "present"], [hole, "absent"]]);
+  const input = { ...sequence, payload };
+  const start = emptyForest(DECLARATION_KINDS, 1);
+  const first = stage(start, [input], 2);
+  assert.ok(first.success);
+  const saved = [...first.value.roots.values()][0]!.node.data.payload;
+  assert.ok(saved instanceof Map);
+  assert.deepEqual([...saved], [[Array(1), "absent"], [[undefined], "present"]]);
+  hole[0] = undefined;
+  const duplicate = stage(first.value, { update: [input] }, 3);
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map(({ kind, segments }) => [kind, segments]),
+    [["duplicate", ["update", 0, "payload", 1]]]);
+  assert.deepEqual([...saved], [[Array(1), "absent"], [[undefined], "present"]]);
+  delete hole[0];
+  const restored = stage(first.value, { update: [input] }, 4);
+  const fresh = stage(start, [input], 4);
+  assert.ok(restored.success && fresh.success);
+  for (const result of [restored, fresh]) {
+    const current = [...result.value.roots.values()][0]!.node.data.payload;
+    assert.ok(current instanceof Map);
+    assert.deepEqual([...current], [...saved]);
+  }
+});
+
 test("replacing transferred bytes with an empty view revises the field and its digest", () => {
   const input = (payload: Float32Array) => ({ ...sequence, payload });
   const start = emptyForest(DECLARATION_KINDS, 1);

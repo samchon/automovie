@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
 import { PLAIN_LARGE } from "./PLAIN_LARGE";
+import { comparePlainKeys } from "./comparePlainKeys";
 import { decodePlainContent } from "./decodePlainContent";
 import { digestPlainContent } from "./digestPlainContent";
 import { digestPlainPart } from "./digestPlainPart";
@@ -28,6 +29,56 @@ test("canonical identity preserves SameValue, field presence and boundaries", ()
   assert.notEqual(digestPlainContent(new Float64Array([-0])), digestPlainContent(new Float64Array([0])));
   assert.equal(digestPlainContent(new Float32Array([NaN])), digestPlainContent(new Float32Array(new Uint32Array([0xffc00001]).buffer)));
   assert.equal(digestPlainContent(new Float64Array([NaN])), digestPlainContent(new Float64Array(new BigUint64Array([0xfff8000000000012n]).buffer)));
+});
+
+test("sparse map paths use slot presence only after the whole value order ties", () => {
+  const hole = new Array<unknown>(1);
+  const own = [undefined];
+  const ordered = [
+    [hole], [own],
+    [hole, -0], [own, -0], [hole, 0], [own, 0],
+    [hole, 1], [own, 1], [hole, 2], [own, 2],
+    [hole, hole], [hole, own], [own, hole], [own, own],
+  ];
+  // Check both directions and every non-adjacent pair of this total order.
+  for (const [i, a] of ordered.entries())
+    for (const [j, b] of ordered.entries())
+      assert.equal(Math.sign(comparePlainKeys(a, b)), Math.sign(i - j));
+  assert.equal(comparePlainKeys([hole, hole], [Array(1), Array(1)]), 0);
+  assert.equal(comparePlainKeys([own, own], [[undefined], [undefined]]), 0);
+  assert.equal(comparePlainKeys([own], [hole, 0, 1]), -2);
+  assert.equal(comparePlainKeys([hole, 2], [own, 1]), 1);
+  const entries = [[hole, 1], [own, 2]] as const;
+  const bytes = Uint8Array.of(9, 2, 7, 1, 0, 13, 1, 7, 1, 1, 13, 2);
+  for (const pairs of [entries, [...entries].reverse()]) {
+    const encoded = encodePlainContent(new Map<readonly unknown[], number>(pairs)).bytes;
+    assert.deepEqual(encoded, bytes);
+    assert.deepEqual(decodePlainContent(encoded), new Map<readonly unknown[], number>(entries));
+  }
+  assert.throws(() => encodePlainContent(new Map([[hole, 1], [Array(1), 2]])),
+    /Duplicate structural map key/u);
+});
+
+test("map ordering reads slot values once and leaves losing suffixes untouched", () => {
+  let reads = 0;
+  const key = Object.defineProperty([undefined], 0, {
+    get() { ++reads; return undefined; },
+  });
+  assert.equal(comparePlainKeys(key, Array(1)), 1);
+  assert.equal(reads, 1);
+  const inherited = Object.setPrototypeOf(Array(1), [7]);
+  assert.equal(comparePlainKeys(inherited, [7]), 0);
+  assert.equal(comparePlainKeys(Object.setPrototypeOf(Array(1), [undefined]), [undefined]), -1);
+  const guarded = new Proxy([undefined, 1, 3], {
+    getOwnPropertyDescriptor() { throw new Error("premature presence check"); },
+    get(target, name, receiver) {
+      if (name === "2") throw new Error("unneeded suffix");
+      return Reflect.get(target, name, receiver);
+    },
+  });
+  const sparse = new Array<number>(3);
+  sparse[1] = 2;
+  assert.equal(comparePlainKeys(guarded, sparse), -1);
 });
 
 test("Evaluate repeated plain record shapes and primitive key ordering", (): void => {
