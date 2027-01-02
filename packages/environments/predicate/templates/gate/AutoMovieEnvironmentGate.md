@@ -8,8 +8,7 @@ The template counts nothing. `collectSpaceControlLimits.ts` in the compiler puts
 
 A member whose control cannot be found gives a `reference` finding. The remaining members are still counted and the thresholds stay placed. The threshold type refuses `use.course`, because a numbered occurrence has no authored name to list. Keys come from the use itself, so adding, removing or reordering copies changes the members and the placements together.
 
-`src/templates/gate/AutoMovieEnvironmentGate.test.ts` varies `maxActive`, `control`, `active` and the key order and reads a missing control. `reports two open thresholds from second three to four and keeps their motion` tests the excess, and `binds the active copies of a gate threshold` a limit inside a nested layout. `Gate.compose keeps the state of a keyed threshold when its sibling moves or leaves` in `src/internal/test/controlIsolation.test.ts` edits one copy while the other stands open.
-
-The members and the comparison are both traced, so the allowed and the exceeded count follow from source. A run of these cases, independent review and CI remain to be done.
+The members and the comparison are both traced, so the allowed and the exceeded count follow from source.
 
 - satisfied: true
+

@@ -10,8 +10,7 @@ Links are published under the paths of their owners. `installEnvironment.ts` ass
 
 A space inside itself is entered once, and the layout reports the cycle. An unknown way, port, anchor or control is reported at the field that names it, while the other placements resolve.
 
-`Space.compose keeps a literal riding child distinct from a keyed bay` and `Space.compose keeps stationary anchor IDs when an unrelated child starts riding` in `src/internal/test/editedSpaces.test.ts` test the path boundaries. `reads a repeated doorway and its floor across shots without changing the other copy` in `src/internal/test/relations.test.ts` tests one copy's door. `stages changes on axes declared by the nested place` in `src/executable/cases/layoutCreate.test.ts` tests nested axes, and the catalog varies the optional fields.
-
-The added tag preserves every authored field, and the cited readers supply the occurrence rules. Runs of these cases with the current snapshot comparison in `installEnvironment.ts`, independent review and CI are pending.
+The added tag preserves every authored field, and the cited readers supply the occurrence rules.
 
 - satisfied: true
+

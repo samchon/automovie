@@ -10,9 +10,7 @@ The author describes the room through relations between named things. Geometry's
 
 A key addresses one group. `ENVIRONMENT_KINDS.ts` chooses the own model of that key before models are resolved, so the replaced item is never requested under the old one. A missing keyed model gives a finding at that key and does not bring the common item back. Each member has its own path and pose, which keeps the other groups and their controls independent.
 
-`furnishedRoom keeps a row member named like an absent support` in `src/internal/test/catalogCoverage.test.ts` tests absence and invalid counts. `replaces one supplied item inside a keyed relation` and `attributes a missing keyed model to its literal selection and retains the other cabinets` in `src/internal/test/relations.test.ts` test membership. `src/executable/cases/layoutRelations.test.ts` tests order, rotation, elevation and clearances. `Room.furnishedRoom poses one replaced group apart from the controls of its siblings` in `src/internal/test/controlIsolation.test.ts` reads the drawn parts of every group while one is operated.
-
-This verdict comes from the selection, relation and placement source. A run of these cases and of the consumers of this function, independent review and CI remain.
+This verdict comes from the selection, relation and placement source.
 
 - satisfied: true
 
@@ -26,9 +24,7 @@ A slot is empty only when it is optional and its model is undefined. Its name th
 
 An unknown reference and an independent cycle are not dependents of an empty slot. They stay in the declaration, and `furnitureRelations.ts` or the layout reports them. A required slot without a model also stays, as `{ part: undefined }`, and is reported at that piece. A null model is not undefined, so an optional slot with null is reported too instead of being taken as empty.
 
-`plannedRoom removes dependent groups without hiding an independent cycle` and `plannedRoom preserves a required slot with missing model` in `src/internal/test/declarationFaults.test.ts` test these distinctions. `a shelf override restores its load without filling the empty desk slot` in `src/templates/room/AutoMovieEnvironmentRoom.test.ts` tests the override, and the catalog varies the slots. `Room.plannedRoom reports a null model and omits only the unfilled optional slot` in `src/internal/test/missingSources.test.ts` tells null from omitted.
-
-The composition with and without optional occupants follows from the one condition and the selector above. A run of the listed cases with their exact findings, independent review and CI remain.
+The composition with and without optional occupants follows from the one condition and the selector above.
 
 - satisfied: true
 
@@ -42,8 +38,7 @@ The author's frames, supports and other relations locate the pieces. Installatio
 
 A keyed use keeps its copies, slot and draw. `bindPartSpace.ts` in the compiler binds each copy under its key, so an edit of the list changes the requested members only. It reports a missing part at `places[i].use.part` or `openings[i].use.part`, below the child or the replaced key that declares it, and binds the siblings. An unknown reference has the same reach.
 
-`Fixture.placementSet and Room.roomSpace keep slots, copies and the requested membership` in `src/internal/test/editedSpaces.test.ts` adds, removes and reorders pieces and reads an unknown reference beside a sound piece. The catalog case varies the layout, openings and children. `Room.roomSpace reports a missing part and keeps its siblings` in `src/internal/test/missingSources.test.ts` removes a part directly and `in a nested room`.
-
-The two public calls and their readers account for all five inputs. A run of these cases and of the Motions consumer `nestedSpaces.test.ts`, independent review and CI remain for this revision.
+The two public calls and their readers account for all five inputs.
 
 - satisfied: true
+

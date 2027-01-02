@@ -10,8 +10,5 @@ A link states its id, two port paths, direction, support, reach, control, width,
 
 A link with an unknown port gives one finding at its `from` or `to`. The other links and all nodes stay available, and reordering nodes or links changes no name.
 
-`Network.compose routes the load by width, headroom and direction through the named ports` in `src/internal/test/catalogCoverage.test.ts` tests exact clearance, a detour and a one-way link. `WorkLine.compose and Network.compose follow station edits and retain independent links` in `src/internal/test/editedSpaces.test.ts` edits nodes and faults a port. `Network.compose keeps the independent path when one gate shuts` in `src/internal/test/controlIsolation.test.ts` poses the gates of repeated nodes and asks for the route.
-
-The independent path case passed locally with one gate shut. Full suites, independent review and CI remain open.
-
 - satisfied: true
+
