@@ -12,23 +12,38 @@
 export function measureHumanConjunctiva(
   tint: Float32Array, size: number, scale: number, equator: number,
 ): [number, number, number] {
-  const sum: [number, number, number] = [0, 0, 0];
+  let sum0: number = 0;
+  let sum1: number = 0;
+  let sum2: number = 0;
   let count: number = 0;
-  for (let y: number = 0; y < size; ++y)
+  const half: number = size / 2;
+  const minR: number = 0.9 * equator;
+  const maxR: number = equator;
+  // Conservative squared-pixel bounds skip > 85% of pixels without `Math.sqrt`,
+  // while keeping exact `scale * Math.sqrt(d2)` boundary checks near the ring.
+  const minPx: number = minR / scale;
+  const maxPx: number = maxR / scale;
+  const minD2: number = minPx * minPx * (1 - 1e-12);
+  const maxD2: number = maxPx * maxPx * (1 + 1e-12);
+  for (let y: number = 0; y < size; ++y) {
+    const up: number = y + 0.5 - half;
+    const up2: number = up * up;
+    if (up2 > maxD2) continue;
+    const rowBase: number = size * y;
     for (let x: number = 0; x < size; ++x) {
-      const [aside, up]: [number, number] = [
-        x + 0.5 - size / 2,
-        y + 0.5 - size / 2,
-      ];
-      const r: number = scale * Math.sqrt(aside * aside + up * up);
-      if (r < 0.9 * equator || r > equator) continue;
+      const aside: number = x + 0.5 - half;
+      const d2: number = aside * aside + up2;
+      if (d2 < minD2 || d2 > maxD2) continue;
+      const r: number = scale * Math.sqrt(d2);
+      if (r < minR || r > maxR) continue;
       ++count;
-      for (let c: number = 0; c < 3; ++c)
-        sum[c]! += tint[3 * (size * y +
-        x) +
-        c]!;
+      const o: number = 3 * (rowBase + x);
+      sum0 += tint[o]!;
+      sum1 += tint[o + 1]!;
+      sum2 += tint[o + 2]!;
     }
+  }
   return count === 0
     ? [1, 1, 1]
-    : [sum[0] / count, sum[1] / count, sum[2] / count];
+    : [sum0 / count, sum1 / count, sum2 / count];
 }

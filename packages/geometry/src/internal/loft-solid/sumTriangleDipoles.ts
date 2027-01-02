@@ -78,23 +78,37 @@ export function sumTriangleDipoles(
       areas[node] = totalArea;
     }
     const denom: number = areas[node]! || 1;
-    for (let a = 0; a < 3; ++a) out[o + 3 + a]! /= denom;
-    const squared = (at: Float64Array, from: number): number => {
-      const x: number = at[from]! - out[o + 3]!;
-      const y: number = at[from + 1]! - out[o + 4]!;
-      const z: number = at[from + 2]! - out[o + 5]!;
-      return x * x + y * y + z * z;
-    };
-    if (second > 0)
+    const cx0: number = out[o + 3]! / denom;
+    const cy0: number = out[o + 4]! / denom;
+    const cz0: number = out[o + 5]! / denom;
+    out[o + 3] = cx0;
+    out[o + 4] = cy0;
+    out[o + 5] = cz0;
+    if (second > 0) {
+      const f3: number = 7 * first + 3;
+      const fx: number = out[f3]! - cx0;
+      const fy: number = out[f3 + 1]! - cy0;
+      const fz: number = out[f3 + 2]! - cz0;
+      const s3: number = 7 * second + 3;
+      const sx: number = out[s3]! - cx0;
+      const sy: number = out[s3 + 1]! - cy0;
+      const sz: number = out[s3 + 2]! - cz0;
       out[o + 6] = Math.max(
-        Math.sqrt(squared(out, 7 * first + 3)) + out[7 * first + 6]!,
-        Math.sqrt(squared(out, 7 * second + 3)) + out[7 * second + 6]!,
+        Math.sqrt(fx * fx + fy * fy + fz * fz) + out[f3 + 3]!,
+        Math.sqrt(sx * sx + sy * sy + sz * sz) + out[s3 + 3]!,
       );
-    else {
+    } else {
       // The same increasing square root applies to all corners of a leaf.
       let farthest: number = 0;
-      for (let k = 3 * first; k < 3 * (first - second); ++k)
-        farthest = Math.max(farthest, squared(positions, 3 * triangles[k]!));
+      const end: number = 3 * (first - second);
+      for (let k = 3 * first; k < end; ++k) {
+        const p: number = 3 * triangles[k]!;
+        const dx: number = positions[p]! - cx0;
+        const dy: number = positions[p + 1]! - cy0;
+        const dz: number = positions[p + 2]! - cz0;
+        const sq: number = dx * dx + dy * dy + dz * dz;
+        if (sq > farthest) farthest = sq;
+      }
       out[o + 6] = Math.sqrt(farthest);
     }
   }

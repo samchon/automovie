@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryUnitStepOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
  * Grow the vessels of the white of an eye over an image centred on its iris.
@@ -27,6 +24,9 @@ export function growHumanVessels(
   draw: boolean = true,
 ): Float32Array | null {
   const field: Float32Array | null = draw ? new Float32Array(size * size) : null;
+  const invPixel: number = 1 / pixel;
+  const half: number = size / 2;
+  const maxIndex: number = size - 1;
   const grow = (
     x: number,
     y: number,
@@ -39,29 +39,48 @@ export function growHumanVessels(
     let bearing: number = angle;
     let turn: number = 0;
     const phase: number = 2 * Math.PI * random();
+    const invLength: number = 1 / length;
+    const widthGain: number = Math.min(1, 25 * width);
     for (let d: number = 0; d < length; d += STEP) {
       const square: number = x * x + y * y;
-      if (square < 23 || square > 18 * 18) break;
-      if (field) {
-        const taper: number = AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 0.55, 1 - d / length);
-        const radius: number = (FINEST + width * (0.24 + 0.58 * taper)) / pixel;
-        const gain: number = taper *
-          Math.min(1, 25 * width) *
-          (level === 2 ? AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 2.5, d) : 1);
-        const u: number = x / pixel + size / 2;
-        const v: number = y / pixel + size / 2;
+      if (square < 23 || square > 324) break;
+      if (field !== null) {
+        const remain: number = 1 - d * invLength;
+        let taper: number;
+        if (remain <= 0) taper = 0;
+        else if (remain >= 0.55) taper = 1;
+        else {
+          const t: number = remain / 0.55;
+          taper = t * t * (3 - 2 * t);
+        }
+        const radius: number = (FINEST + width * (0.24 + 0.58 * taper)) * invPixel;
+        let head: number = 1;
+        if (level === 2) {
+          if (d <= 0) head = 0;
+          else if (d < 2.5) {
+            const t: number = d / 2.5;
+            head = t * t * (3 - 2 * t);
+          }
+        }
+        const gain: number = taper * widthGain * head;
+        const u: number = x * invPixel + half;
+        const v: number = y * invPixel + half;
         const span: number = Math.ceil(1.65 * radius);
         const left: number = Math.max(0, Math.floor(u) - span);
-        const right: number = Math.min(size - 1, u + span);
-        const bottom: number = Math.min(size - 1, v + span);
-        const squared: number = radius * radius;
-        for (let j: number = Math.max(0, Math.floor(v) - span); j <= bottom; ++j) {
+        const right: number = Math.min(maxIndex, u + span);
+        const top: number = Math.max(0, Math.floor(v) - span);
+        const bottom: number = Math.min(maxIndex, v + span);
+        const invSquared: number = 1 / (radius * radius);
+        for (let j: number = top; j <= bottom; ++j) {
           const dy: number = j - v;
+          const dy2: number = dy * dy;
           const row: number = size * j;
           for (let i: number = left; i <= right; ++i) {
             const dx: number = i - u;
-            const q: number = (dx * dx + dy * dy) / squared;
-            field[row + i] = Math.max(field[row + i]!, gain / (1 + q * (1 + 0.6 * q)));
+            const q: number = (dx * dx + dy2) * invSquared;
+            const val: number = gain / (1 + q * (1 + 0.6 * q));
+            const idx: number = row + i;
+            if (val > field[idx]!) field[idx] = val;
           }
         }
       }

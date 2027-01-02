@@ -148,8 +148,23 @@ export function nearestLoftTriangle(
                 const square: number = gap * gap;
                 if (square < Infinity) {
                   if (square * (1 - 4 * Number.EPSILON) > ceiling) continue;
-                  leafDist =
-                    refineLoftBoxDistance(slabs, s, bounds, leaf, x, y, z, leafDist, ceiling);
+                  const shift: number = dot < lo ? -gap : gap;
+                  const k6: number = 6 * leaf;
+                  const sx: number = shift * ux;
+                  const sy: number = shift * uy;
+                  const sz: number = shift * uz;
+                  const ax: number = bounds[k6]! - x + sx;
+                  const bx: number = x - bounds[k6 + 3]! - sx;
+                  const rdx: number = ax > 0 ? (bx > ax ? bx : ax) : (bx > 0 ? bx : 0);
+                  const ay: number = bounds[k6 + 1]! - y + sy;
+                  const by: number = y - bounds[k6 + 4]! - sy;
+                  const rdy: number = ay > 0 ? (by > ay ? by : ay) : (by > 0 ? by : 0);
+                  const az: number = bounds[k6 + 2]! - z + sz;
+                  const bz: number = z - bounds[k6 + 5]! - sz;
+                  const rdz: number = az > 0 ? (bz > az ? bz : az) : (bz > 0 ? bz : 0);
+                  const lower: number = (square + rdx * rdx + rdy * rdy + rdz * rdz) *
+                    (1 - 64 * Number.EPSILON) - 16 * Number.MIN_VALUE;
+                  if (lower > leafDist && lower < Infinity) leafDist = lower;
                   if (leafDist > ceiling) continue;
                 }
               }

@@ -443,7 +443,17 @@ function drawEyes(
       size,
       scale,
       tissue(): Float32Array {
-        tissue ??= tintHumanSclera(size, scale, look.seed, look.pattern);
+        if (tissue === undefined) {
+          const equator: number = globe.radial / globe.limbusRadius;
+          const aa: number = scale > 1e-5 ? scale : 1e-5;
+          // Inside the iris (`r <= 1 - aa`) sclera is fully covered by the iris;
+          // at or beyond the equator (`r >= equator`) `fadeHumanSclera` overwrites
+          // the tissue with the conjunctival wall colour.
+          tissue = tintHumanSclera(size, scale, look.seed, look.pattern, [
+            Math.max(0, 1 - 2 * aa),
+            equator * (1 + 1e-6),
+          ]);
+        }
         return tissue;
       },
     };

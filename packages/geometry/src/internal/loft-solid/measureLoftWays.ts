@@ -56,7 +56,8 @@ export function measureLoftWays(
   };
   const pop = (): void => {
     --size;
-    const [way, node]: [number, number] = [heapWay[size]!, heapNode[size]!];
+    const way: number = heapWay[size]!;
+    const node: number = heapNode[size]!;
     let i: number = 0;
     for (;;) {
       let next: number = 2 * i + 1;

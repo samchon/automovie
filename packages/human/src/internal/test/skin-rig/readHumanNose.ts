@@ -86,7 +86,9 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let openedMesh: ((left: number, up: number) => number | null) | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
   const cut: IDistance = (point) => (opened ??= prepare(cutNode))(point);
-  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose!))(point);
+  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance({
+    type: "part", name: "nose", sketch: sketches.nose!,
+  }))(point);
   function prepareMesh(part: IHumanSkinNode.IBlend): (left: number, up: number) => number | null {
     const { tree, mirror } = composeHumanSkin(part, sketches);
     // Mesh without the optional face-bound diagnostic pass: the triangles are identical.
@@ -136,7 +138,7 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   }
   function originals(): NonNullable<typeof leaves> {
     return leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
-      [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
+      [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance({ type: "part", name: key, sketch })] as const);
   }
   function prefixes(): NonNullable<typeof stages> {
     return stages ??= joins(node.children[0]!);

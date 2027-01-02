@@ -6,7 +6,6 @@ import {
 import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import { HUMAN_SKIN_GRAIN } from "./HUMAN_SKIN_GRAIN";
 import { fadeHumanRelief } from "./fadeHumanRelief";
-import { grainTexel } from "./grainTexel";
 import { prepareGrainFurrows } from "./prepareGrainFurrows";
 import { scanGrainNoise } from "./scanGrainNoise";
 
@@ -153,6 +152,7 @@ function pressPits(
   field: INoise,
   coarse: INoise,
 ): void {
+  const mask: number = N - 1;
   for (let i: number = 0; i < 12400; ++i) {
     const px: number = random() * N;
     const py: number = random() * N;
@@ -168,17 +168,37 @@ function pressPits(
     const reach: number = Math.ceil(2.65 * r);
     const centerX: number = Math.round(px);
     const centerY: number = Math.round(py);
-    for (let y: number = centerY - reach; y <= centerY + reach; ++y) {
+    const invR: number = 1 / r;
+    const stretchInvR: number = stretch * invR;
+    const cInvR: number = c * invR;
+    const sStretchInvR: number = s * stretchInvR;
+    const xStart: number = centerX - reach;
+    const xEnd: number = centerX + reach;
+    const yStart: number = centerY - reach;
+    const yEnd: number = centerY + reach;
+    for (let y: number = yStart; y <= yEnd; ++y) {
       const dy: number = y - py;
-      const along: number = dy * s;
-      const across: number = dy * c;
-      for (let x: number = centerX - reach; x <= centerX + reach; ++x) {
+      const along: number = dy * s * invR;
+      const across: number = dy * c * stretchInvR;
+      const rowBase: number = N * (y & mask);
+      for (let x: number = xStart; x <= xEnd; ++x) {
         const dx: number = x - px;
-        const u: number = (dx * c + along) / r;
-        const v: number = ((across - dx * s) * stretch) / r;
+        const u: number = dx * cInvR + along;
+        const v: number = across - dx * sStretchInvR;
         const d2: number = u * u + v * v;
+        // All four `fadeHumanRelief` terms vanish identically beyond `d2 >= 33.51` (`0.36 * d2 >= 12.0625`).
+        if (d2 >= 33.6) continue;
+        const k: number = rowBase + (x & mask);
+        // Both `pit` (`1.75 * d2 >= 12.0625` -> `d2 >= 6.893`) and `rim`
+        // (`(|sqrt(d2) - 1.13| * 2.3)^2 >= 12.0625` -> `d2 >= 6.971`) vanish identically for `d2 >= 7.0`.
+        if (d2 >= 7.0) {
+          const hBasin: number = d2 < 29.5 ? fadeHumanRelief(0.41 * d2) : 0;
+          const cBasin: number = fadeHumanRelief(0.36 * d2);
+          if (hBasin !== 0) height[k] = height[k]! - depth * 0.077 * hBasin;
+          if (cBasin !== 0) cavity[k] = cavity[k]! + depth * 0.17 * cBasin;
+          continue;
+        }
         const lip: number = (Math.sqrt(d2) - 1.13) * 2.3;
-        const k: number = grainTexel(x, y);
         const rim: number = fadeHumanRelief(lip * lip);
         const pit: number = fadeHumanRelief(1.75 * d2);
         height[k] = height[k]! + depth *

@@ -1,7 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { addBernsteinVector } from "../bernstein-polynomials/addBernsteinVector";
-import { multiplyBernsteinVector } from "../bernstein-polynomials/multiplyBernsteinVector";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { composeLoftOutline } from "./composeLoftOutline";
@@ -219,19 +217,46 @@ function strayAcross(
   return [bend * rate * rate + speed * change, jumps * rate];
 }
 
+const PASS_BIN3: readonly number[] = [1, 3, 3, 1];
+const PASS_BIN9: readonly number[] = [1, 9, 36, 84, 126, 126, 84, 36, 9, 1];
+const PASS_BIN12: readonly number[] = [1, 12, 66, 220, 495, 792, 924, 792, 495, 220, 66, 12, 1];
+const PASS_W0: Float64Array = Float64Array.from({ length: 13 }, (_, k: number): number =>
+  k <= 9 ? (PASS_BIN3[0]! * PASS_BIN9[k]!) / PASS_BIN12[k]! : 0);
+const PASS_W1: Float64Array = Float64Array.from({ length: 13 }, (_, k: number): number =>
+  k >= 1 && k <= 10 ? (PASS_BIN3[1]! * PASS_BIN9[k - 1]!) / PASS_BIN12[k]! : 0);
+const PASS_W2: Float64Array = Float64Array.from({ length: 13 }, (_, k: number): number =>
+  k >= 2 && k <= 11 ? (PASS_BIN3[2]! * PASS_BIN9[k - 2]!) / PASS_BIN12[k]! : 0);
+const PASS_W3: Float64Array = Float64Array.from({ length: 13 }, (_, k: number): number =>
+  k >= 3 && k <= 12 ? (PASS_BIN3[3]! * PASS_BIN9[k - 3]!) / PASS_BIN12[k]! : 0);
+
 /** Let one row of pieces pass over into another by 3 s^2 - 2 s^3. The degree rises by three. */
 function passOver(one: Float64Array, other: Float64Array): Float64Array {
   const size: number = one.length / PIECE;
-  const out: Float64Array = new Float64Array(size * (PIECE + 9));
-  const pointsOf = (row: Float64Array, e: number): AutoMovieVector3Tuple[] =>
-    Array.from({ length: PIECE / 3 }, (_, k): AutoMovieVector3Tuple => {
-      const at: number = e * PIECE + 3 * k;
-      return [row[at]!, row[at + 1]!, row[at + 2]!];
-    });
-  for (let e: number = 0; e < size; ++e)
-    addBernsteinVector(
-      multiplyBernsteinVector([1, 1, 0, 0], pointsOf(one, e)),
-      multiplyBernsteinVector([0, 0, 1, 1], pointsOf(other, e)),
-    ).forEach((at, k) => out.set(at, e * (PIECE + 9) + 3 * k));
+  const outStride: number = PIECE + 9;
+  const out: Float64Array = new Float64Array(size * outStride);
+  for (let e: number = 0; e < size; ++e) {
+    const srcBase: number = e * PIECE;
+    const dstBase: number = e * outStride;
+    for (let k: number = 0; k < 13; ++k) {
+      const w0: number = PASS_W0[k]!;
+      const w1: number = PASS_W1[k]!;
+      const w2: number = PASS_W2[k]!;
+      const w3: number = PASS_W3[k]!;
+      const dst: number = dstBase + 3 * k;
+      const i0: number = srcBase + 3 * k;
+      const i1: number = srcBase + 3 * (k - 1);
+      const i2: number = srcBase + 3 * (k - 2);
+      const i3: number = srcBase + 3 * (k - 3);
+      for (let a: number = 0; a < 3; ++a) {
+        const sOne: number =
+          (w0 !== 0 ? w0 * one[i0 + a]! : 0) +
+          (w1 !== 0 ? w1 * one[i1 + a]! : 0);
+        const sOther: number =
+          (w2 !== 0 ? w2 * other[i2 + a]! : 0) +
+          (w3 !== 0 ? w3 * other[i3 + a]! : 0);
+        out[dst + a] = sOne + sOther;
+      }
+    }
+  }
   return out;
 }
