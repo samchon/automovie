@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, matchesGlob } from "node:path";
 import { test } from "vitest";
 
 import type { ISdkManifest } from "../internal/surface/ISdkManifest";
@@ -60,6 +60,10 @@ test("expects each file the manifest promises, though neither the disk nor the a
     [],
   );
   assert.deepEqual(
+    sdkArchiveErrors(manifest, complete, complete.slice(0, 3)),
+    ["Missing packed file guides/one.md", "No packed file matches guides/*.md"],
+  );
+  assert.deepEqual(
     sdkArchiveErrors(
       manifest,
       ["src/index.ts", "lib/index.d.ts"],
@@ -73,15 +77,18 @@ test("checks packed members independently of the barrel and the SDK symbol walk"
   const places: ISdkManifest = JSON.parse(readFileSync(
     join(findWorkspaceRoot(process.cwd()), "packages/environments/package.json"), "utf8",
   ));
-  const guide = ".agents/skills/contracts/primitives.md";
+  const guide = ".agents/skills/contracts/SKILL.md";
   const suite = "src/primitives/AutoMovieEnvironmentOpening.test.ts";
   const entries = ["src/index.ts", "lib/index.js", "lib/index.mjs", "lib/index.d.ts",
     "package.json", "AGENTS.md", guide];
   const tree = [...entries, suite];
   assert.deepEqual(sdkArchiveErrors(places, tree, entries), []);
   assert.deepEqual(sdkArchiveErrors(places, tree, tree), [`Unexpected packed file ${suite}`]);
-  assert.deepEqual(sdkArchiveErrors(places, tree, entries.filter((file) => file !== guide)),
-    [`Missing packed file ${guide}`, "No packed file matches .agents/skills/*.md"]);
+  for (const missing of ["AGENTS.md", guide]) {
+    assert.ok(places.files.some((pattern) => matchesGlob(missing, pattern)), missing);
+    assert.deepEqual(sdkArchiveErrors(places, tree, entries.filter((file) => file !== missing)),
+      [`Missing packed file ${missing}`]);
+  }
   const manifest: ISdkManifest = {
     name: "@automovie/unit",
     files: ["src", "lib", "!src/**/private.*", "!lib/**/private.*"],
